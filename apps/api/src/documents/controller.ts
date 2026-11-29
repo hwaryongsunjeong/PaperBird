@@ -1,4 +1,5 @@
 import {
+  Query,
   Body,
   Controller,
   Delete,
@@ -10,6 +11,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { SpacesController } from '../spaces/controller.js';
 import { type User } from '@paperbird/schemas';
 import { CurrentUser, AuthGuard, AuthStubModule } from '../auth-stub/auth.js';
 import { WorkspaceService } from '../documents/service.js';
@@ -18,11 +20,11 @@ import { RepositoryModule } from '../documents/repository.js';
 @Controller('documents')
 export class DocumentsController {
   constructor(@Inject(WorkspaceService) private service: WorkspaceService) {}
-  @Get('tree') tree(@CurrentUser() u: User) {
-    return this.service.list(u);
+  @Get('tree') tree(@CurrentUser() u: User, @Query('space_id') space?: string) {
+    return this.service.list(u, false, space);
   }
-  @Get('mine') mine(@CurrentUser() u: User) {
-    return this.service.list(u, true);
+  @Get('mine') mine(@CurrentUser() u: User, @Query('space_id') space?: string) {
+    return this.service.list(u, true, space);
   }
   @Get(':id') read(@CurrentUser() u: User, @Param('id') id: string) {
     return this.service.read(u, id);
@@ -60,7 +62,7 @@ export class DocumentsController {
 }
 @Module({
   imports: [RepositoryModule, AuthStubModule],
-  controllers: [DocumentsController],
+  controllers: [DocumentsController, SpacesController],
   providers: [WorkspaceService],
 })
 export class DocumentsModule {}

@@ -1,3 +1,4 @@
+import { SpaceStore } from '../spaces/store.js';
 import { Module } from '@nestjs/common';
 import {
   defaultTemplates,
@@ -29,6 +30,7 @@ export const DOCS = Symbol('documents'),
   TEMPLATES = Symbol('templates');
 @Module({
   providers: [
+    SpaceStore,
     { provide: DOCS, useFactory: () => new MemoryRepository<Document>() },
     {
       provide: TEMPLATES,
@@ -39,6 +41,6 @@ export const DOCS = Symbol('documents'),
       },
     },
   ],
-  exports: [DOCS, TEMPLATES],
+  exports: [SpaceStore, DOCS, TEMPLATES],
 })
 export class RepositoryModule {}

@@ -35,9 +35,11 @@ function input<T>(
     throw new BadRequestException('입력 형식을 확인해 주세요.');
   return result.data;
 }
+import { SpaceStore } from '../spaces/store.js';
 @Injectable()
 export class WorkspaceService {
   constructor(
+    @Inject(SpaceStore) private spaces: SpaceStore,
     @Inject(DOCS) private docs: Repository<Document>,
     @Inject(TEMPLATES) private templates: Repository<Template>,
   ) {}
@@ -92,12 +94,14 @@ export class WorkspaceService {
       ? metadataSchema.parse(d)
       : documentSchema.parse(d);
   }
-  list(u: User, mine = false) {
+  list(u: User, mine = false, space?: string) {
+    if (space) this.spaces.get(u, space);
     const docs = this.docs
       .list()
       .filter(
         (d) =>
           d.workspace_id === u.workspace_id &&
+          (!space || (d.space_id ?? 'default') === space) &&
           this.visible(u, d) &&
           (!mine || d.authors.includes(u.id)),
       );
@@ -122,10 +126,17 @@ export class WorkspaceService {
   create(u: User, body: unknown) {
     if (u.role === 'admin') throw new ForbiddenException();
     const v = input(createDocumentSchema, body);
-    if (v.parent_id) this.editable(u, v.parent_id);
+    const parent = v.parent_id ? this.editable(u, v.parent_id) : null;
+    const space = this.spaces.get(
+      u,
+      v.space_id ?? parent?.space_id ?? 'default',
+    );
+    if (parent && (parent.space_id ?? 'default') !== space.space_id)
+      throw new BadRequestException('다른 스페이스의 문서입니다.');
     const t = v.template_id ? this.template(u, v.template_id) : null;
     return this.persist({
       document_id: crypto.randomUUID(),
+      space_id: space.space_id,
       workspace_id: u.workspace_id,
       parent_id: v.parent_id ?? null,
       template_id: t?.id ?? null,
@@ -241,7 +252,12 @@ export class WorkspaceService {
     const d = this.editable(u, id),
       v = input(moveSchema, body);
     let cursor = v.parent_id;
-    if (cursor) this.editable(u, cursor);
+    if (
+      cursor &&
+      (this.editable(u, cursor).space_id ?? 'default') !==
+        (d.space_id ?? 'default')
+    )
+      throw new BadRequestException('같은 스페이스 안에서 이동할 수 있습니다.');
     while (cursor) {
       if (cursor === id)
         throw new BadRequestException('하위 문서로 이동할 수 없습니다.');
