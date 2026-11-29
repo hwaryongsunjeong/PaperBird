@@ -39,24 +39,31 @@ const roles = {
   executive: '임원',
   admin: '관리자',
 } as const;
-export default function Workspace() {
+export default function Workspace({ initialId }: { initialId: string }) {
   const [role, setRole] = useState<User['role']>('member');
   return (
     <div className={css.layout}>
-      <WorkspaceContent key={role} role={role} setRole={setRole} />
+      <WorkspaceContent
+        key={role}
+        initialId={initialId}
+        role={role}
+        setRole={setRole}
+      />
     </div>
   );
 }
 function WorkspaceContent({
+  initialId,
   role,
   setRole,
 }: {
+  initialId: string;
   role: User['role'];
   setRole: (r: User['role']) => void;
 }) {
   const user = { id: 'demo-' + role, role, workspace_id: 'studio' };
-  const [view, setView] = useState('home'),
-    [id, setId] = useState(''),
+  const [view, setView] = useState(initialId ? 'doc' : 'home'),
+    [id, setId] = useState(initialId),
     [preview, setPreview] = useState<Template | null>(null),
     [search, setSearch] = useState(''),
     [treeFilter, setTreeFilter] = useState(''),
@@ -492,6 +499,16 @@ function WorkspaceContent({
                   showActions={treeActions}
                   clearActions={() => setTreeActions(false)}
                 />
+              ) : current.data ? (
+                <section className={css.section}>
+                  <h1>{current.data.title || '제목 없는 문서'}</h1>
+                  <p>
+                    작성자 {current.data.authors.join(', ')} ·{' '}
+                    {current.data.updated_at.slice(0, 10)} 수정
+                  </p>
+                </section>
+              ) : current.isError ? (
+                <p>문서를 열 수 없습니다.</p>
               ) : (
                 <div className={css.skeleton} aria-label="문서 불러오는 중" />
               )

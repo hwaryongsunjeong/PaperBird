@@ -34,6 +34,8 @@ import { Button, Menu, Input, Dialog, Badge } from './UI';
 import { body } from './ui.css';
 import * as c from './workspace.css';
 import {
+  Link as LinkIcon,
+  Users,
   CloudCheck,
   Ellipsis,
   PenLine,
@@ -243,6 +245,16 @@ export function DocumentView({
     },
   });
 
+  async function copyLink() {
+    const url = new URL(location.href);
+    url.searchParams.set('document', doc.document_id);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setState('링크 복사됨');
+    } catch {
+      setState('클립보드를 사용할 수 없습니다.');
+    }
+  }
   function close() {
     setDialog('');
     clearActions();
@@ -313,13 +325,40 @@ export function DocumentView({
                   편집
                 </Button>
               )}
-              <Menu
-                label="페이지 더보기"
-                variant="icon"
-                trigger={<Ellipsis size={18} />}
-                choices={actions}
-              />
             </>
+          )}
+          <Menu
+            label="공유 정보"
+            variant="secondary"
+            trigger={
+              <>
+                <Users size={14} />
+                공유
+              </>
+            }
+            note={
+              '작성자: ' +
+              doc.authors.join(', ') +
+              ' · 참조자: ' +
+              (doc.reader_ids.join(', ') || '없음')
+            }
+            choices={[{ label: '문서 링크 복사', run: () => void copyLink() }]}
+          />
+          <Button
+            variant="icon"
+            title="문서 링크 복사"
+            aria-label="문서 링크 복사"
+            onClick={() => void copyLink()}
+          >
+            <LinkIcon size={15} />
+          </Button>
+          {canEdit && (
+            <Menu
+              label="페이지 더보기"
+              variant="icon"
+              trigger={<Ellipsis size={18} />}
+              choices={actions}
+            />
           )}
         </div>
       </header>
