@@ -21,6 +21,9 @@
 | 린트 | `apps/api`, `packages/*` | oxlint (`--deny-warnings` — 경고도 실패) | `[확정]` |
 | 린트 (web) | `apps/web` | ESLint (`eslint-config-next`) | `[확정]` |
 | TypeScript | TS 전체 | ~6.0.3 (tsup 9 호환 확인 버전) | `[확정]` |
+| 블록 에디터 (web) | `apps/web` | BlockNote 코어 (XL 패키지 금지) — ADR-12-block-editor | `[확정]` |
+| 문서 저장 (api) | `apps/api` | 메모리 저장소 + 리포지토리 인터페이스 (임시) — ADR-12-in-memory-storage | `[확정]` |
+| DB·ORM | `apps/api` | TODO: MySQL(기획서) + ORM — 후속 ADR | `[설계 필요]` |
 | 클라이언트 전역 상태 (web) | `apps/web` | 별도 라이브러리 없음 (React 기본 상태). Jotai 등은 도입하지 않음 — 필요하면 ADR | `[확정]` |
 | Python 도구 (ai) | `apps/ai` | TODO: uv / poetry | `[설계 필요]` |
 | 인프라 | `infra/` | TODO: 사용 도구 (k8s / helm / terraform 등) | `[설계 필요]` |

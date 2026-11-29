@@ -372,3 +372,27 @@ PaperBird PR 전 코드 리뷰. 구현자는 Codex다. 읽기 전용 — 파일 
 - 워커가 만든 워크트리는 Orca가 관리한다. 직접 체크아웃을 만들거나 지우지 않는다.
 - 같은 이슈에서 리뷰를 맡은 `verifier`는 PR 후 `/verify`에 다시 쓰지 않는다 (새 세션).
 
+## 13. REA 분석 절차 (#12 기준)
+
+외부 서비스의 **동작·상호작용 패턴**을 관찰해 우리 코드로 구현할 때 쓴다. 근거: `docs/journal/2026-11-27-rea-confluence-and-stack.md`, REA `DISCLAIMER.md`.
+
+### 준비 (각자 1회)
+- REA: Codex 플러그인 (`codex plugin marketplace add morluto/rea` → `codex plugin add rea@rea`). Claude Code에 쓸 때는 `rea setup`과 플러그인 중 하나만
+- 분석 전용 Chrome 프로필로 실행:
+  `open -na "Google Chrome" --args --remote-debugging-port=9222 --user-data-dir=$HOME/.rea-chrome`
+- 그 Chrome에서 **팀 소유 계정**으로 대상 서비스에 로그인한다 (로그인·2FA는 사람이 직접)
+
+### 허용 범위
+| 허용 | 금지 |
+|---|---|
+| `list_browser_targets`, `inspect_web_page`(DOM·접근성 구조), `observe_web_session`, `capture_browser_scenario`(선언한 조작을 에이전트가 실행), `capture_web_screenshot` | `analyze_web_bundle`, `export_web_scripts`, 스크립트 소스 캡처 — 대상의 JS 코드 파싱·추출 |
+| 팀 소유 계정·사이트 | 다른 사람·다른 조직의 사이트 |
+| 동작·흐름·구조를 분석해 **우리 코드로 구현** | 대상의 코드·에셋·아이콘·폰트·문구·브랜딩 복사 |
+
+- 자동 조작(`capture_browser_scenario`)은 분석에 필요한 기능 흐름만, 적은 횟수로 한다. 대량 반복·크롤링 금지
+- 분석 결과는 모델 제공자에게 전달된다. 민감한 데이터가 있는 페이지는 분석하지 않는다
+- 끝나면 디버깅 포트를 연 Chrome을 닫는다 (같은 PC의 다른 프로그램이 조작할 수 있음)
+
+### 산출물
+`tracks/fullstack/docs/rea-<이슈번호>-<slug>.md` — 기능별로: 관찰한 흐름(단계), 화면 구조, 근거(REA Evidence 요약), 한계(관찰 못 한 것), PaperBird 구현 명세(기획서 기준으로 바꾼 점)
+
