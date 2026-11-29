@@ -690,3 +690,31 @@ globalStyle(startCard + ':nth-child(3) ' + artSheet, {
 globalStyle(startCard + ':nth-child(4) ' + artSheet, {
   transform: 'rotate(3deg)',
 });
+globalStyle(inner + '[data-view=home]', { paddingTop: 12 });
+globalStyle(
+  inner +
+    '[data-view=recent] > .' +
+    row +
+    ' button, ' +
+    inner +
+    '[data-view=mine] > .' +
+    row +
+    ' button',
+  {
+    borderRadius: v.radius.pill,
+    fontSize: v.fontSize.sm,
+    background: v.color.bar,
+    minHeight: 28,
+  },
+);
+globalStyle(
+  inner +
+    '[data-view=recent] > .' +
+    row +
+    ' button[aria-pressed=true], ' +
+    inner +
+    '[data-view=mine] > .' +
+    row +
+    ' button[aria-pressed=true]',
+  { color: v.color.burgundy, background: v.color.selected },
+);
