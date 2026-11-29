@@ -153,8 +153,35 @@ API 3000, 웹 3001에서 실제 Chrome으로 주간 업무 보고 카드를 선�
 
 원본 카탈로그 미조사 형식과 개별 레이아웃의 상세 대조, 실제 계정 세션 교체(#27), 칸반 전이(#2)가 남아 있다. 메모리 저장소의 문서는 서버 종료 시 사라진다.
 
-## PaperBird 화면 검증
+## 3단계 PaperBird 화면 검증
 
 실제 Chrome에서 워크스페이스 홈 → 템플릿 갤러리 → 문서 편집 → 제출 후 읽기 → 이동 대화상자 순서로 확인했다. 1440×960 PNG와 토큰의 명도 대비 계산을 함께 남긴다.
 
 [홈](screenshots/12/home.png) · [갤러리](screenshots/12/gallery.png) · [편집](screenshots/12/edit.png) · [읽기](screenshots/12/read.png) · [문서 이동](screenshots/12/move.png) · [디자인 결정 및 대비표](adr/ADR-12-design-tokens-icons-fonts.md)
+
+## 화면 대조 명세
+
+4단계에서는 같은 1440×900 뷰포트에서 분석용 스페이스의 스크린샷과 DOM·접근성 구조를 비교했다. 좌표와 색은 PNG 기준이다. 글꼴의 정확한 제품명과 CSS 선언은 확인하지 않았다. 원본 증거 이미지에서는 계정·콘텐츠 식별 정보를 가렸다.
+
+상단 바는 높이 48px, 왼쪽 탐색은 너비 320px다. 검색 입력은 x=352에서 시작하고 높이는 32px다. 문서 작업 줄은 56px, 편집 도구 줄은 45px다. 배경은 흰색, 구분선은 #DDDEDD, 본문은 #292A2E, 보조 글자는 #505258, 주요 버튼은 #1868DB, 선택 배경은 #E9F2FE로 측정했다. 입력·메뉴의 모서리는 약 4~8px다. 본문은 약 14px, 보조 정보는 12px, 페이지 제목은 28~32px의 산세리프 위계다. 트리 행은 약 30~32px이고 하위 항목은 12~16px씩 들여쓴다. 선택한 행은 옅은 파랑으로 유지하고 포커스와 호버는 별도로 표현한다.
+
+### 화면별 대조표
+
+| 화면 | 원본 / 구현 | 관찰값과 재현한 동작 | 남은 차이와 이유 |
+|---|---|---|---|
+| 홈 | [원본](screenshots/12/confluence/01-home.png) · [구현](screenshots/12/paperbird/01-home.png) | 본문은 x=352에서 시작한다. 안내 카드 4개, 추천 카드, 최근 문서 순으로 배치했다. | 제품 일러스트와 연결 서비스 대신 자체 아이콘과 보고서 데이터를 표시한다. |
+| 만들기 | [원본](screenshots/12/confluence/02-create.png) · [구현](screenshots/12/paperbird/02-create.png) | 상단 버튼 아래 약 245px 메뉴에서 페이지를 만들면 편집기로 이동한다. | 지원하는 문서 형식만 생성한다. |
+| 스페이스 | [원본](screenshots/12/confluence/03-space.png) · [구현](screenshots/12/paperbird/03-space.png) | 작업 줄 아래 약 186px 배너와 하단에 걸친 스페이스 아이콘, 왼쪽 콘텐츠 트리를 배치했다. | 배너와 워크스페이스 아이콘은 자체 표현이다. |
+| 트리 호버 | [원본](screenshots/12/confluence/03b-tree.png) · [구현](screenshots/12/paperbird/03b-tree.png) | 행 호버 시 추가·더보기 작업과 항목 정보를 제공하고 화살표로 자식을 접거나 펼친다. | 표시하는 소유자와 시간은 임시 사용자·메모리 데이터 기준이다. |
+| 읽기 | [원본](screenshots/12/confluence/04-read.png) · [구현](screenshots/12/paperbird/04-read.png) | 브레드크럼과 우측 작업 줄 아래 제목·작성자·본문을 정렬했다. 원본 텍스트 폭은 약 760px, 넓은 표는 약 976px다. | 보고서 섹션과 상태·기간 속성은 PaperBird 문서 모델을 따른다. |
+| 빈 편집기 | [원본](screenshots/12/confluence/05-editor.png) · [구현](screenshots/12/paperbird/05-editor.png) | 오른쪽 패널을 닫으면 제목이 x≈500에 놓이고 본문 위에 고정 서식 도구, 우측에 게시·닫기 작업이 보인다. | 새 문서 진입 시에는 템플릿을 바로 선택할 수 있도록 패널을 연다. |
+| 슬래시 메뉴 | [원본](screenshots/12/confluence/06-slash.png) · [구현](screenshots/12/paperbird/06-slash.png) | 본문에서 / 입력 시 커서 부근에 블록 선택 목록을 연다. 키보드 검색·선택을 지원한다. | 제공 블록과 아이콘은 BlockNote 및 보고서 스키마 범위다. |
+| 전체 템플릿 | [원본](screenshots/12/confluence/07-templates.png) · [구현](screenshots/12/paperbird/07-templates.png) | 편집 화면 안에서 x=1040부터 너비 400px의 검색·범주·카드 패널을 연다. 제목은 x≈390으로 이동한다. | 카탈로그와 설명은 게임 개발팀용 자체 데이터다. |
+| 미리보기·적용 | [원본](screenshots/12/confluence/07b-apply.png) · [구현](screenshots/12/paperbird/07b-apply.png) | 카드를 선택하면 패널 옆에 미리보기가 뜬다. 적용하면 현재 편집 페이지의 본문이 바뀐다. | 필수 섹션을 표시하고 먼저 입력한 내용과 문서 ID를 보존한다. |
+| 더보기 | [원본](screenshots/12/confluence/08a-more.png) · [구현](screenshots/12/paperbird/08a-more.png) | 우측 작업 버튼에서 약 260px 메뉴를 열어 문서 작업을 선택한다. | 권한과 제출 상태에 따라 지원하는 작업만 노출한다. |
+| 이동 | [원본](screenshots/12/confluence/08b-move.png) · [구현](screenshots/12/paperbird/08b-move.png) | 중앙 상단 약 800px 대화상자에 스페이스·목적지 트리·하단 확인 버튼을 배치한다. 선택 후 트리가 갱신된다. | 이동은 동일 워크스페이스 안에서만 허용한다. |
+| 최근 문서 | [원본](screenshots/12/confluence/09-recent.png) · [구현](screenshots/12/paperbird/09-recent.png) | 상단 필터(약 216px), 분류 버튼과 약 54px 목록 행을 배치했다. | 목록 데이터와 내 문서 필터에는 PaperBird 조회 권한이 적용된다. |
+
+### 적용과 검증
+
+편집기에서 워크스페이스 템플릿을 현재 초안에 적용하는 요청은 `POST /documents/:id/templates/:templateId`다. 기존 초안 ID와 입력 내용을 보존하고 필수 규칙을 복사한다. 실제 브라우저에서 새 페이지 생성, 패널 닫기·다시 열기, 슬래시 메뉴, 템플릿 미리보기·적용, 게시된 문서 열람, 하위 문서를 루트로 이동한 뒤 최근 목록까지 확인했다. 기존 문서 링크는 조회 권한을 확인한 뒤 연다.

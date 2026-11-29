@@ -40,3 +40,9 @@ sRGB 채널을 선형화한 상대 휘도 L로 (L밝음 + 0.05) / (L어두움 + 
 ## 화면 검증
 
 1440×960 Chrome에서 실제 메모리 API에 검증용 보고서를 만들고 홈, 갤러리, 편집, 제출 후 읽기, 문서 이동 대화상자를 캡처했다. PNG는 `tracks/fullstack/docs/screenshots/12/`에 있다. Confluence의 스페이스 전환과 복수 서비스 탐색은 단일 개발 스튜디오로 단순화했다. 트리는 버튼으로 접고 문서 이동은 대화상자로 처리한다. 계정 메뉴는 #27 연결 전 임시 역할을 쓴다.
+
+## 4단계 결정 · 2026-11-29
+
+팀장 피드백에 따라 이번 릴리스의 시각 기준을 동일 뷰포트에서 관찰한 Confluence 화면으로 바꿨다. 위 3단계 대비표와 폰트 결정은 당시 구현의 기록이다. 루트 DESIGN.md는 향후 리디자인 기준으로 보관한다. 이번 화면의 색과 글꼴은 theme.css.ts에 모아 다음 리디자인에서 값을 교체할 수 있게 했다.
+
+화면은 운영체제 산세리프와 고정폭 대체 서체를 사용한다. 셀프 호스팅 의존성 pretendard, @fontsource-variable/noto-serif-kr, @fontsource-variable/inter, @fontsource-variable/jetbrains-mono를 제거했다. 추가 의존성은 없다. 아이콘은 기존 Lucide, 편집기는 기존 BlockNote를 사용한다. 원본 로고·폰트·일러스트는 앱에 포함하지 않는다. 영역별 측정값과 전후 캡처는 [화면 대조 명세](../rea-12-confluence-docs.md#화면-대조-명세)에 있다.
