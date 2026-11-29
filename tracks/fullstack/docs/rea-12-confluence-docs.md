@@ -152,3 +152,9 @@ API 3000, 웹 3001에서 실제 Chrome으로 주간 업무 보고 카드를 선�
 ## 남은 검증
 
 원본 카탈로그 미조사 형식과 개별 레이아웃의 상세 대조, 실제 계정 세션 교체(#27), 칸반 전이(#2)가 남아 있다. 메모리 저장소의 문서는 서버 종료 시 사라진다.
+
+## PaperBird 화면 검증
+
+실제 Chrome에서 워크스페이스 홈 → 템플릿 갤러리 → 문서 편집 → 제출 후 읽기 → 이동 대화상자 순서로 확인했다. 1440×960 PNG와 토큰의 명도 대비 계산을 함께 남긴다.
+
+[홈](screenshots/12/home.png) · [갤러리](screenshots/12/gallery.png) · [편집](screenshots/12/edit.png) · [읽기](screenshots/12/read.png) · [문서 이동](screenshots/12/move.png) · [디자인 결정 및 대비표](adr/ADR-12-design-tokens-icons-fonts.md)
