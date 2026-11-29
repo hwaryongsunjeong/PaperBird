@@ -15,6 +15,7 @@ import { request } from './client';
 import { Gallery } from './Gallery';
 import type { Format, FormatCommand } from './SectionEditor';
 import {
+  FileText,
   Bold,
   Italic,
   Underline,
@@ -65,6 +66,7 @@ export function DocumentView({
   showActions: boolean;
   clearActions: () => void;
 }) {
+  const [railOpen, setRailOpen] = useState(true);
   const [doc, setDoc] = useState(initial),
     [edit, setEdit] = useState(!initial.is_submitted),
     [notice, setNotice] = useState<string[]>([]),
@@ -344,7 +346,6 @@ export function DocumentView({
           />
           <Button
             variant="icon"
-            title="문서 링크 복사"
             aria-label="문서 링크 복사"
             onClick={() => void copyLink()}
           >
@@ -377,9 +378,17 @@ export function DocumentView({
               <h1>{doc.title || '제목 없는 문서'}</h1>
             )}
             <div className={c.byline}>
-              <span>
-                <UserRound size={15} /> {doc.authors.join(', ')}
-              </span>
+              <Menu
+                label="작성자 정보"
+                trigger={
+                  <>
+                    <UserRound size={15} />
+                    {doc.authors.join(', ')}
+                  </>
+                }
+                note={doc.authors.join(', ')}
+                choices={[]}
+              />
               <Badge status={doc.status} />
               <time>{initial.updated_at.slice(0, 10)}</time>
             </div>
@@ -482,6 +491,51 @@ export function DocumentView({
               템플릿 전체 보기
             </Button>
           </div>
+        )}
+        {edit && (
+          <aside className={c.editorRail} aria-label="페이지 보조 도구">
+            <Button
+              variant="icon"
+              aria-expanded={railOpen}
+              aria-label={railOpen ? '도구 접기' : '도구 펼치기'}
+              onClick={() => setRailOpen(!railOpen)}
+            >
+              {railOpen ? '›' : '‹'}
+            </Button>
+            {railOpen && (
+              <>
+                <Menu
+                  label="목차"
+                  variant="icon"
+                  trigger={<List size={16} />}
+                  choices={doc.sections.map((section) => ({
+                    id: section.section_id,
+                    label: section.heading,
+                    run: () =>
+                      document
+                        .getElementById(section.section_id)
+                        ?.scrollIntoView({ block: 'center' }),
+                  }))}
+                />
+                <Menu
+                  label="문서 정보"
+                  variant="icon"
+                  trigger={<FileText size={16} />}
+                  choices={[]}
+                  note={
+                    doc.authors.join(', ') + ' · ' + doc.updated_at.slice(0, 10)
+                  }
+                />
+                <Menu
+                  label="댓글"
+                  variant="icon"
+                  trigger={<MessageSquare size={16} />}
+                  choices={[]}
+                  note="댓글 기능은 준비 중입니다."
+                />
+              </>
+            )}
+          </aside>
         )}
         {edit && panel && (
           <Gallery

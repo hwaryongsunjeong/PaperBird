@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
+import { FloatingLayer } from './FloatingLayer';
+import { useId, useState, useRef, useEffect } from 'react';
 import {
   submissionMessage,
   type Template,
@@ -88,9 +89,9 @@ export function DocumentTree({
   const [hidden, setHidden] = useState<string[]>([]);
   const [peek, setPeek] = useState<{
     doc: TreeItem;
-    x: number;
-    y: number;
+    anchor: HTMLElement;
   } | null>(null);
+  const previewId = useId();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   function hide() {
@@ -100,16 +101,24 @@ export function DocumentTree({
   function show(doc: TreeItem, node: HTMLElement) {
     if (!more) return;
     clearTimeout(timer.current);
-    const box = node.getBoundingClientRect();
+
     timer.current = setTimeout(
       () =>
         setPeek({
           doc,
-          x: Math.min(box.right + 14, window.innerWidth - 310),
-          y: Math.max(60, Math.min(box.top - 35, window.innerHeight - 110)),
+          anchor: node,
         }),
       380,
     );
+  }
+  function canDrop(source: string | null, destination: string) {
+    if (!source || !move) return false;
+    let current: string | null = destination;
+    while (current) {
+      if (current === source) return false;
+      current = items.find((d) => d.document_id === current)?.parent_id ?? null;
+    }
+    return true;
   }
   function children(parent: string | null): React.ReactNode {
     return (
@@ -132,7 +141,7 @@ export function DocumentTree({
                     e.dataTransfer.setData('text/plain', id);
                   }}
                   onDragOver={(e) => {
-                    if (source && source !== id && move) {
+                    if (canDrop(source, id)) {
                       e.preventDefault();
                       e.dataTransfer.dropEffect = 'move';
                       setTarget(id);
@@ -146,7 +155,7 @@ export function DocumentTree({
                   }}
                   onDrop={(e) => {
                     e.preventDefault();
-                    if (source && source !== id) move?.(source, id);
+                    if (source && canDrop(source, id)) move?.(source, id);
                     setSource(null);
                     setTarget(null);
                   }}
@@ -161,7 +170,11 @@ export function DocumentTree({
                   className={
                     c.treeRow +
                     ' ' +
-                    (target === id ? c.dropTarget : '') +
+                    (target === id
+                      ? c.dropTarget
+                      : source === id
+                        ? c.draggedRow
+                        : '') +
                     ' ' +
                     (id === current ? c.active : '')
                   }
@@ -200,7 +213,12 @@ export function DocumentTree({
                   {d.is_submitted === false && (
                     <small className={c.small}>초안</small>
                   )}
-                  <span className={c.treeAction}>
+                  <span
+                    className={c.treeAction}
+                    onFocus={hide}
+                    onPointerEnter={hide}
+                    onClick={hide}
+                  >
                     {child && (
                       <Button
                         aria-label="하위 문서 추가"
@@ -234,13 +252,19 @@ export function DocumentTree({
     <>
       {children(null)}
       {peek && (
-        <aside className={c.hoverPreview} style={{ left: peek.x, top: peek.y }}>
+        <FloatingLayer
+          anchor={peek.anchor}
+          side
+          id={previewId}
+          role="tooltip"
+          className={c.hoverPreview}
+        >
           <strong>
             <FileText size={16} /> {peek.doc.title || '제목 없는 문서'}
           </strong>
           <p>작성자 {peek.doc.authors.join(', ')}</p>
           <small>{peek.doc.updated_at.slice(0, 10)} 수정</small>
-        </aside>
+        </FloatingLayer>
       )}
     </>
   );

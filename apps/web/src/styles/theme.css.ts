@@ -18,6 +18,7 @@ const color = {
   paperText: '#292A2E',
   success: '#2E7D4F',
   warning: '#C97A1A',
+  dropOutline: '#E56910',
   error: '#C0392B',
   info: '#3B6EA5',
 };

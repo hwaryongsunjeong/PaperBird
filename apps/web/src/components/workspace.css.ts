@@ -738,9 +738,10 @@ export const resize = style({
   },
   '@media': { '(max-width:850px)': { display: 'none' } },
 });
+export const draggedRow = style({ opacity: 0.45 });
 export const dropTarget = style({
-  outline: '2px solid ' + v.color.burgundy,
-  background: v.color.selected,
+  outline: '2px solid ' + v.color.dropOutline,
+  outlineOffset: -2,
 });
 export const headingAnchor = style({
   opacity: 0,
@@ -770,4 +771,17 @@ export const edgeCollapse = style({
       { opacity: 1 },
   },
   '@media': { '(max-width:850px)': { display: 'none' } },
+});
+
+export const editorRail = style({
+  position: 'fixed',
+  bottom: 24,
+  right: 12,
+  display: 'grid',
+  zIndex: 2,
+  padding: 3,
+  background: v.color.background,
+  border: line,
+  borderRadius: v.radius.md,
+  boxShadow: v.shadow.panel,
 });
