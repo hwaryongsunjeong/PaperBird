@@ -21,20 +21,21 @@ disable-model-invocation: true
 ## 1. 이슈 확인 (`/seq`와 같음)
 1. `gh issue view <번호> --json number,title,body,labels,state,projectItems`
 2. `범위` / `범위 밖` / `수용 기준`이 없으면 중단하고 보완을 요청한다.
-3. 메인 라벨 1개(`fullstack` 또는 `harness`), 서브 라벨 확인. `candidate`(승인 전)·`mode:unleashed`이면 멈춘다.
+3. 메인 라벨 1개(`fullstack` 또는 `harness`), 서브 라벨 확인. `candidate`(승인 전)이면 멈춘다.
+   - `mode:unleashed`이면: `.claude/unleashed`가 있고 그 `issue`가 이 이슈와 같을 때만 **해제 모드로** 진행한다 (다르거나 없으면 멈춘다). 해제 모드에서는 루트 `CLAUDE.md` §6을 따른다 — 범위 제한·계획 승인 대기가 풀리고, 풀리지 않는 규칙은 그대로다. `mode:codex` 라벨을 붙이지 않고 `mode:unleashed`를 유지하며, PR은 팀장 리뷰 대상으로 표시하고, 끝나면 사람에게 `/leash`를 요청한다.
 4. Orca가 없거나(`orca status` 실패) Codex 계정이 없으면(`orca account list`) 멈추고 workflow.md §11 "최초 1회 — GPT(Codex) 연결"을 안내한다.
 
 ## 2. 모드 기록과 계획
-1. `mode:codex` 라벨을 붙이고 다른 `mode:*`는 제거한다. Status `In progress`.
+1. `mode:codex` 라벨을 붙이고 다른 `mode:*`는 제거한다 (해제 모드면 라벨을 바꾸지 않는다). Status `In progress`.
 2. 구현 계획과 **변경 파일 목록**을 한국어로 제시한다. 범위 밖·하네스 경로 규칙은 `/seq` §4와 같다.
-3. 동작·보안·데이터에 영향을 주는 변경이면 **사람의 승인 전에는 워커를 띄우지 않는다.**
+3. 동작·보안·데이터에 영향을 주는 변경이면 **사람의 승인 전에는 워커를 띄우지 않는다** (해제 모드는 §6에 따라 계획 승인 대기가 풀리지만, 이슈 수용 기준에 사람 승인 관문이 있으면 그 관문은 지킨다).
 
 ## 3. Codex 워커 시작
 1. workflow.md §12 "구현 브리프"를 채워 파일로 저장한다 (스크래치 디렉토리).
 2. 새 워크트리에서 Codex 워커를 띄운다:
 
 ```bash
-orca orchestration worker-start --agent codex --worktree new-child --name pb-<번호> \
+orca orchestration worker-start --agent codex --model gpt-6.2-astra --worktree new-child --name pb-<번호> \
   --task-title "#<번호> <제목>" --spec-file <브리프 파일>
 ```
 
