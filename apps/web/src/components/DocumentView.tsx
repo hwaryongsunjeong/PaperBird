@@ -19,8 +19,6 @@ import {
   Italic,
   Underline,
   List,
-  ListOrdered,
-  ListChecks,
   Table2,
   Image as ImageIcon,
   MessageSquare,
@@ -30,7 +28,7 @@ import {
   Type,
 } from 'lucide-react';
 import { DocumentTree, MissingNotice } from './DocumentParts';
-import { Button, Menu, Input, Dialog, Badge } from './UI';
+import { Button, Menu, Input, Dialog, Badge, Tooltip } from './UI';
 import { body } from './ui.css';
 import * as c from './workspace.css';
 import {
@@ -412,10 +410,30 @@ export function DocumentView({
               </div>
             </details>
             {doc.sections.map((s) => (
-              <section className={c.docSection} key={s.section_id}>
+              <section
+                className={c.docSection}
+                id={s.section_id}
+                key={s.section_id}
+              >
                 <div className={c.row}>
                   {(doc.template_id || s.heading !== '본문') && (
-                    <h2>{s.heading}</h2>
+                    <h2>
+                      {s.heading}{' '}
+                      {!edit && (
+                        <a
+                          className={c.headingAnchor}
+                          aria-label={s.heading + ' 위치 링크'}
+                          href={
+                            '?document=' +
+                            encodeURIComponent(doc.document_id) +
+                            '#' +
+                            encodeURIComponent(s.section_id)
+                          }
+                        >
+                          #
+                        </a>
+                      )}
+                    </h2>
                   )}
                   {doc.required_section_ids.includes(s.section_id) && (
                     <small className={c.small}>필수</small>
@@ -624,19 +642,49 @@ function FormatToolbar({
           run: () => onCommand(k),
         }))}
       />
+      <Menu
+        label="목록"
+        trigger={<List size={16} />}
+        choices={[
+          { label: '글머리 목록', run: () => onCommand('bulletListItem') },
+          { label: '번호 목록', run: () => onCommand('numberedListItem') },
+          { label: '체크리스트', run: () => onCommand('checkListItem') },
+        ]}
+      />
+      <Menu
+        label="문단 정렬"
+        trigger="정렬 ▾"
+        choices={(['left', 'center', 'right'] as const).map((k, i) => ({
+          label: ['왼쪽', '가운데', '오른쪽'][i],
+          run: () => onCommand(k),
+        }))}
+      />
+      <Menu
+        label="글자색"
+        trigger="색 ▾"
+        choices={(['default', 'blue', 'red'] as const).map((k, i) => ({
+          label: ['기본', '파랑', '빨강'][i],
+          run: () => onCommand(k),
+        }))}
+      />
+      <Menu
+        label="표 크기"
+        trigger={<Table2 size={16} />}
+        choices={Array.from({ length: 9 }, (_, i) => {
+          const rows = Math.floor(i / 3) + 1,
+            cols = (i % 3) + 1;
+          return {
+            label: rows + '행 × ' + cols + '열',
+            run: () => onCommand(`table:${rows}x${cols}`),
+          };
+        })}
+      />
       {(
         [
           { key: 'bold', label: '굵게', Icon: Bold },
           { key: 'italic', label: '기울임', Icon: Italic },
           { key: 'underline', label: '밑줄', Icon: Underline },
-          { key: 'bulletListItem', label: '글머리 목록', Icon: List },
-          {
-            key: 'numberedListItem',
-            label: '번호 목록',
-            Icon: ListOrdered,
-          },
-          { key: 'checkListItem', label: '체크리스트', Icon: ListChecks },
-          { key: 'table', label: '표', Icon: Table2 },
+
           { key: 'image', label: '이미지', Icon: ImageIcon },
           { key: 'callout', label: '콜아웃', Icon: MessageSquare },
           { key: 'undo', label: '실행 취소', Icon: Undo },
@@ -647,16 +695,30 @@ function FormatToolbar({
           Icon: typeof Bold;
         }[]
       ).map(({ key, label, Icon }) => (
-        <Button
-          variant="icon"
+        <Tooltip
           key={key}
-          aria-label={label}
-          title={label}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => onCommand(key)}
+          label={
+            label +
+            ((
+              {
+                bold: ' (⌘/Ctrl+B)',
+                italic: ' (⌘/Ctrl+I)',
+                underline: ' (⌘/Ctrl+U)',
+                undo: ' (⌘/Ctrl+Z)',
+                redo: ' (⌘/Ctrl+Shift+Z)',
+              } as Record<string, string>
+            )[key] ?? '')
+          }
         >
-          <Icon size={16} />
-        </Button>
+          <Button
+            variant="icon"
+            aria-label={label}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onCommand(key)}
+          >
+            <Icon size={16} />
+          </Button>
+        </Tooltip>
       ))}
     </div>
   );

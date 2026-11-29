@@ -45,6 +45,13 @@ const schema = BlockNoteSchema.create({
 });
 type Content = Document['sections'][number]['content'];
 export type FormatCommand =
+  | 'left'
+  | 'center'
+  | 'right'
+  | 'blue'
+  | 'red'
+  | 'default'
+  | `table:${number}x${number}`
   | 'paragraph'
   | 'heading'
   | 'heading2'
@@ -97,14 +104,27 @@ export default function SectionEditor({
       });
       return;
     }
-    if (key === 'table') {
+    if (key === 'blue' || key === 'red' || key === 'default') {
+      editor.addStyles({ textColor: key });
+      return;
+    }
+    if (key === 'left' || key === 'right' || key === 'center') {
+      if ('textAlignment' in block.props)
+        editor.updateBlock(block, { props: { textAlignment: key } });
+      return;
+    }
+    if (key === 'table' || key.startsWith('table:')) {
+      const [rows, cols] =
+        key === 'table' ? [2, 2] : key.slice(6).split('x').map(Number);
       editor.insertBlocks(
         [
           {
             type: 'table',
             content: {
               type: 'tableContent',
-              rows: [{ cells: ['', ''] }, { cells: ['', ''] }],
+              rows: Array.from({ length: rows }, () => ({
+                cells: Array.from({ length: cols }, () => ''),
+              })),
             },
           },
         ],
@@ -117,7 +137,14 @@ export default function SectionEditor({
       editor.insertBlocks([{ type: 'image' }], block, 'after');
       return;
     }
-    editor.updateBlock(block, { type: key });
+    if (
+      key === 'paragraph' ||
+      key === 'bulletListItem' ||
+      key === 'numberedListItem' ||
+      key === 'checkListItem' ||
+      key === 'callout'
+    )
+      editor.updateBlock(block, { type: key });
   }
   useEffect(() => {
     onActivate(format, false);
