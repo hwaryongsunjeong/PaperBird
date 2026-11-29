@@ -41,7 +41,20 @@ function WorkspaceContent({
     [preview, setPreview] = useState<Template | null>(null),
     [search, setSearch] = useState(''),
     [category, setCategory] = useState(''),
-    [recent, setRecent] = useState<string[]>([]);
+    [recent, setRecent] = useState<string[]>(() => {
+      if (typeof window === 'undefined') return [];
+      try {
+        const value: unknown = JSON.parse(
+          localStorage.getItem('recent:' + user.workspace_id + ':' + user.id) ??
+            '[]',
+        );
+        return Array.isArray(value)
+          ? value.filter((id): id is string => typeof id === 'string')
+          : [];
+      } catch {
+        return [];
+      }
+    });
   const qc = useQueryClient();
   const prefix = ['workspace', user.id];
   const catalog = useQuery({
@@ -68,7 +81,16 @@ function WorkspaceContent({
   function open(id: string) {
     setId(id);
     setView('doc');
-    setRecent((r) => [id, ...r.filter((x) => x !== id)].slice(0, 25));
+    const next = [id, ...recent.filter((x) => x !== id)].slice(0, 25);
+    setRecent(next);
+    try {
+      localStorage.setItem(
+        'recent:' + user.workspace_id + ':' + user.id,
+        JSON.stringify(next),
+      );
+    } catch {
+      /* 브라우저 저장소가 차단되면 현재 세션만 사용한다. */
+    }
   }
   const create = useMutation({
     mutationFn: ({

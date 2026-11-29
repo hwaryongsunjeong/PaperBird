@@ -95,3 +95,34 @@ it('카탈로그의 템플릿 및 각 섹션 식별자가 고유하다', () => {
     expect(templateSchema.parse(t)).toEqual(t);
   }
 });
+it('보고 범주와 비보고 범주의 보고 유형을 제한한다', () => {
+  const report = defaultTemplates[0],
+    meeting = defaultTemplates.find((t) => t.id === 'one-on-one')!;
+  expect(
+    templateSchema.safeParse({ ...report, report_type: 'playerFeedback' })
+      .success,
+  ).toBe(false);
+  expect(
+    templateSchema.safeParse({ ...meeting, report_type: report.report_type })
+      .success,
+  ).toBe(false);
+  expect(
+    templateSchema.safeParse({ ...report, report_type: null }).success,
+  ).toBe(false);
+});
+it('표의 열 이름만 있는 면담 문서는 필수 섹션을 채워야 한다', () => {
+  const t = defaultTemplates.find((t) => t.id === 'one-on-one')!;
+  expect(
+    getSubmissionReadiness({
+      title: '면담',
+      period_start: '2026-11-01',
+      period_end: '2026-11-01',
+      required_fields: t.required_fields,
+      required_section_ids: [t.sections[0].id],
+      sections: t.sections.map((s) => ({
+        section_id: s.id,
+        content: s.initial_blocks,
+      })),
+    }).missingSections,
+  ).toEqual([t.sections[0].id]);
+});

@@ -49,9 +49,9 @@ export const treeItemSchema = metadataSchema.extend({
 export type TreeItem = z.infer<typeof treeItemSchema>;
 export const listingSchema = z.union([
   z.array(treeItemSchema),
-  z.array(metadataSchema),
+  z.array(metadataSchema.strict()),
 ]);
-export const readSchema = z.union([documentSchema, metadataSchema]);
+export const readSchema = z.union([documentSchema, metadataSchema.strict()]);
 export const templatesSchema = z.array(templateSchema);
 export const submissionMessage =
   '필수 항목을 채우면 제출할 수 있어요. 지금은 임시저장만 가능합니다.';

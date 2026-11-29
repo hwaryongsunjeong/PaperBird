@@ -78,4 +78,37 @@ describe('문서 권한과 트리', () => {
       service.move(author, child.document_id, { parent_id: null }).parent_id,
     ).toBeNull();
   });
+  it('템플릿 스냅샷, 독립 섹션 저장, 워크스페이스 템플릿 경계를 유지한다', () => {
+    const d = service.create(author, { template_id: 'weekly-work' });
+    expect(d.required_section_ids).toEqual(['progress', 'plan']);
+    expect(d.required_fields).toEqual(['title', 'period_start', 'period_end']);
+    const edited = {
+      ...d.sections[0],
+      content: [{ type: 'paragraph', content: '이번 주 작업' }],
+    };
+    const after = service.patch(author, d.document_id, {
+      sections: [edited],
+      reader_ids: ['c'],
+    });
+    expect(after.sections).toEqual([edited, ...d.sections.slice(1)]);
+    const t = service.saveTemplate(author, {
+      document_id: d.document_id,
+      name: '팀 보고',
+      description: '',
+      category: '보고',
+      report_type: 'weeklyProgress',
+    });
+    expect(t).not.toHaveProperty('authors');
+    expect(t).not.toHaveProperty('reader_ids');
+    expect(service.create(author, { template_id: t.id }).sections).toEqual(
+      after.sections,
+    );
+    expect(() =>
+      service.template({ ...author, workspace_id: 'other' }, t.id),
+    ).toThrow();
+    const blank = service.create(author, {});
+    expect(blank.template_id).toBeNull();
+    expect(blank.status).toBe('writing');
+    expect(blank).not.toHaveProperty('saveMode');
+  });
 });
