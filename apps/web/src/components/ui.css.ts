@@ -47,8 +47,7 @@ export const pop = style({ position: 'relative', display: 'inline-flex' });
 export const menu = style({
   position: 'absolute',
   zIndex: 6,
-  right: 0,
-  top: 'calc(100% + 4px)',
+
   minWidth: '180px',
   maxHeight: 'min(48vh,400px)',
   overflow: 'auto',
@@ -109,38 +108,16 @@ export const dots = styleVariants({
   in_review: { background: v.status.in_review },
   confirmed: { background: v.status.confirmed },
 });
-export const hint = style({
-  display: 'inline-flex',
-  position: 'relative',
-  selectors: {
-    '&::after': {
-      opacity: 0,
-      pointerEvents: 'none',
-      transition: 'opacity 80ms ease 380ms',
-      content: 'attr(data-tip)',
-      position: 'absolute',
-      zIndex: 8,
-      top: 'calc(100% + 4px)',
-      left: 0,
-      color: v.color.background,
-      background: v.color.text,
-      padding: v.inset.tooltip,
-      borderRadius: v.radius.sm,
-      fontSize: v.fontSize.sm,
-      whiteSpace: 'nowrap',
-    },
-    '&:hover::after,&:focus-within::after': { opacity: 1 },
-  },
+export const hint = style({ display: 'inline-flex' });
+export const tip = style({
+  pointerEvents: 'none',
+  color: v.color.background,
+  background: v.color.text,
+  padding: v.inset.tooltip,
+  borderRadius: v.radius.sm,
+  fontSize: v.fontSize.sm,
+  overflowWrap: 'anywhere',
 });
-
-export const sideMenu = style({
-  position: 'fixed',
-  left: 'auto',
-  right: 'auto',
-  top: 'auto',
-  marginLeft: 30,
-});
-
 export const gridMenu = style({
   display: 'grid',
   gridTemplateColumns: 'repeat(3,1fr)',

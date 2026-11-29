@@ -1,3 +1,5 @@
+import { placeLayer } from './FloatingLayer';
+import { visibleTooltipAnchor } from './UI';
 import { renderToString } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { Button, Menu, menuFocusIndex, Tooltip, Badge, Dialog } from './UI';
@@ -49,4 +51,37 @@ it('서식 버튼의 툴팁에 단축키를 표시한다', () => {
       </Tooltip>,
     ),
   ).toContain('data-tip="굵게 (Ctrl+B)"');
+});
+
+it.each([1024, 1280, 1440])(
+  '뷰포트 %i에서 가장자리 메뉴를 뒤집고 상단 도구 설명을 아래에 배치한다',
+  (width) => {
+    const first = { left: 60, right: 92, top: 8, bottom: 40 };
+    expect(placeLayer(first, 180, 100, width, 900)).toEqual({
+      left: 60,
+      top: 44,
+    });
+    expect(
+      placeLayer(
+        { ...first, left: width - 42, right: width - 10 },
+        180,
+        100,
+        width,
+        900,
+      ).left,
+    ).toBe(width - 190);
+    expect(
+      placeLayer(
+        { left: 8, right: 40, top: 850, bottom: 880 },
+        90,
+        64,
+        width,
+        900,
+      ).top,
+    ).toBe(782);
+  },
+);
+it('툴팁 지연 타이머가 이미 끝났어도 열린 메뉴에 툴팁을 겹치지 않는다', () => {
+  expect(visibleTooltipAnchor('버튼', true)).toBeNull();
+  expect(visibleTooltipAnchor('버튼', false)).toBe('버튼');
 });
