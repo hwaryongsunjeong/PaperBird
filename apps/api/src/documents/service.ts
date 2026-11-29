@@ -175,7 +175,19 @@ export class WorkspaceService {
   }
   patch(u: User, id: string, body: unknown) {
     const current = this.editable(u, id);
-    const d = { ...current, ...input(editDocumentSchema, body) };
+    const patch = input(editDocumentSchema, body);
+    const d = { ...current, ...patch };
+    if (patch.sections) {
+      const updates = new Map(patch.sections.map((s) => [s.section_id, s]));
+      if (updates.size !== patch.sections.length)
+        throw new BadRequestException('중복된 섹션입니다.');
+      d.sections = current.sections.map((s) => {
+        const update = updates.get(s.section_id);
+        updates.delete(s.section_id);
+        return update ?? s;
+      });
+      d.sections.push(...updates.values());
+    }
     if (!d.authors.includes(d.created_by))
       throw new BadRequestException('생성자를 작성자에 포함해야 합니다.');
     if (d.is_submitted) this.validateSubmission(d);
@@ -184,7 +196,11 @@ export class WorkspaceService {
   submit(u: User, id: string) {
     const d = this.editable(u, id);
     this.validateSubmission(d);
-    return this.persist({ ...d, is_submitted: true, status: 'written' });
+    return this.persist({
+      ...d,
+      is_submitted: true,
+      status: d.is_submitted ? d.status : 'written',
+    });
   }
   move(u: User, id: string, body: unknown) {
     const d = this.editable(u, id),
