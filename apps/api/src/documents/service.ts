@@ -151,20 +151,55 @@ export class WorkspaceService {
       updated_at: new Date().toISOString(),
       summary: '',
       keywords: [],
-      sections: t?.sections.map((s) => ({
-        section_id: s.id,
-        heading: s.heading,
-        summary: '',
-        key_facts: [],
-        content: structuredClone(s.initial_blocks),
-      })) ?? [
-        {
-          section_id: crypto.randomUUID(),
-          heading: '본문',
-          summary: '',
-          key_facts: [],
-          content: [],
-        },
+      sections: t
+        ? this.initialSections(t)
+        : [
+            {
+              section_id: crypto.randomUUID(),
+              heading: '본문',
+              summary: '',
+              key_facts: [],
+              content: [],
+            },
+          ],
+    });
+  }
+  private initialSections(t: Template) {
+    return t.sections.map((s) => ({
+      section_id: s.id,
+      heading: s.heading,
+      summary: '',
+      key_facts: [],
+      content: structuredClone(s.initial_blocks),
+    }));
+  }
+  applyTemplate(u: User, id: string, templateId: string) {
+    const d = this.editable(u, id);
+    if (d.is_submitted || d.template_id)
+      throw new BadRequestException(
+        '빈 문서 초안에만 템플릿을 적용할 수 있습니다.',
+      );
+    const t = this.template(u, templateId);
+    const empty = (section: Document['sections'][number]) =>
+      section.heading === '본문' &&
+      section.content.every(
+        (block) =>
+          block.type === 'paragraph' &&
+          !block.children?.length &&
+          (!block.content ||
+            (Array.isArray(block.content) && !block.content.length)),
+      );
+    return this.persist({
+      ...d,
+      template_id: t.id,
+      type: t.report_type,
+      required_fields: [...t.required_fields],
+      required_section_ids: t.sections
+        .filter((s) => s.required)
+        .map((s) => s.id),
+      sections: [
+        ...d.sections.filter((s) => !empty(s)),
+        ...this.initialSections(t),
       ],
     });
   }

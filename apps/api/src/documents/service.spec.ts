@@ -111,4 +111,23 @@ describe('문서 권한과 트리', () => {
     expect(blank.status).toBe('writing');
     expect(blank).not.toHaveProperty('saveMode');
   });
+  it('초안 ID와 작성한 내용을 보존하고 템플릿을 한 번 적용한다', () => {
+    const draft = service.create(author, {});
+    const content = [{ type: 'paragraph', content: '기존 메모' }];
+    service.patch(author, draft.document_id, {
+      title: '제목',
+      sections: [{ ...draft.sections[0], content }],
+    });
+    const applied = controller.applyTemplate(
+      author,
+      draft.document_id,
+      'weekly-work',
+    );
+    expect(applied.document_id).toBe(draft.document_id);
+    expect(applied.sections[0].content).toEqual(content);
+    expect(applied.required_section_ids).toEqual(['progress', 'plan']);
+    expect(() =>
+      controller.applyTemplate(author, draft.document_id, 'weekly-work'),
+    ).toThrow();
+  });
 });

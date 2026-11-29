@@ -37,6 +37,13 @@ export class DocumentsController {
   ) {
     return this.service.patch(u, id, body);
   }
+  @Post(':id/templates/:templateId') applyTemplate(
+    @CurrentUser() u: User,
+    @Param('id') id: string,
+    @Param('templateId') templateId: string,
+  ) {
+    return this.service.applyTemplate(u, id, templateId);
+  }
   @Post(':id/submit') submit(@CurrentUser() u: User, @Param('id') id: string) {
     return this.service.submit(u, id);
   }
