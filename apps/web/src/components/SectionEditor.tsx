@@ -15,7 +15,22 @@ import {
 } from '@blocknote/react';
 import type { Document } from '@paperbird/schemas';
 import '@blocknote/mantine/style.css';
+import { vars as v } from '@/styles/theme.css';
 import { calloutStyle } from './workspace.css';
+const paperTheme = {
+  fontFamily: v.font.body,
+  colors: {
+    editor: { text: v.color.paperText, background: v.color.paper },
+    menu: { text: v.color.text, background: v.color.background },
+    tooltip: { text: v.color.background, background: v.color.text },
+    hovered: { text: v.color.text, background: v.color.surface },
+    selected: { text: v.color.background, background: v.color.slate },
+    disabled: { text: v.color.muted, background: v.color.surface },
+    border: v.color.softLine,
+    sideMenu: v.color.muted,
+    shadow: v.color.softLine,
+  },
+};
 const callout = createReactBlockSpec(
   { type: 'callout', propSchema: {}, content: 'inline' },
   {
@@ -48,7 +63,7 @@ export default function SectionEditor({
     <BlockNoteView
       editor={editor}
       editable={editable}
-      theme="light"
+      theme={paperTheme}
       slashMenu={false}
       onChange={() => onChange(editor.document as Content)}
     >

@@ -9,6 +9,7 @@ const withVanillaExtract = createVanillaExtractPlugin({
 
 const nextConfig: NextConfig = {
   // 워크스페이스 패키지(@paperbird/schemas)를 Next가 함께 처리한다
+  devIndicators: false,
   transpilePackages: ['@paperbird/schemas'],
 };
 

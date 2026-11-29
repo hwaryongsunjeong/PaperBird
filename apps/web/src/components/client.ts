@@ -19,10 +19,11 @@ export async function request<T>(
       body: body === undefined ? undefined : JSON.stringify(body),
     },
   );
-  const data = await res.json();
+  const raw = await res.text();
+  const data = raw ? JSON.parse(raw) : null;
   if (!res.ok)
     throw new Error(
-      typeof data.message === 'string'
+      typeof data?.message === 'string'
         ? data.message
         : '요청을 완료할 수 없습니다.',
     );

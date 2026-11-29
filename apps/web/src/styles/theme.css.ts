@@ -1,9 +1,88 @@
-import {createGlobalTheme} from '@vanilla-extract/css';
-const color={background:'#FFFFFF',text:'#1A1A1A',muted:'#4D4D4D',ink40:'#999999',line:'#E6E6E6',surface:'#F5F4F2',burgundy:'#7A1F2E',burgundyDark:'#5E1723',selected:'#F3E6E8',slate:'#5B6B7A',paper:'#F1ECE3',bar:'#E7E0D4',paperLine:'#B5A892',softLine:'#D9D0C1',paperText:'#4A3F35',success:'#2E7D4F',warning:'#C97A1A',error:'#C0392B',info:'#3B6EA5'};
-export const vars=createGlobalTheme(':root',{
- color,status:{writing:color.ink40,written:color.muted,pending_review:color.surface,in_review:color.slate,confirmed:color.burgundy},
- font:{body:'"Pretendard Variable", SUIT, sans-serif',display:'"Noto Serif KR Variable", 리디바탕, serif',number:'"Inter Variable", "Pretendard Variable", SUIT, sans-serif',code:'"JetBrains Mono Variable", "IBM Plex Mono", monospace'},
- fontSize:{display:'32px',heading:'20px',md:'15px',sm:'12px'},leading:{display:'40px',heading:'28px',body:'24px',caption:'18px'},weight:{display:'700',heading:'700',body:'400',caption:'500'},
- // DESIGN.md 미정 — 임시: 편집 도구와 탐색 행의 밀도 및 대화상자 부상 깊이.
- space:{xs:'4px',sm:'8px',md:'16px',lg:'32px',xl:'48px'},radius:{sm:'5px',md:'9px',lg:'14px',pill:'999px'},size:{top:'64px',side:'252px',main:'1080px',page:'870px',control:'36px'},shadow:{panel:'0 12px 44px rgb(26 26 26 / 15%)',paper:'0 2px 7px rgb(26 26 26 / 6%)'},overlay:'rgb(26 26 26 / 38%)'
+import { createGlobalTheme } from '@vanilla-extract/css';
+const color = {
+  background: '#FFFFFF',
+  text: '#1A1A1A',
+  muted: '#4D4D4D',
+  ink40: '#999999',
+  line: '#E6E6E6',
+  surface: '#F5F4F2',
+  burgundy: '#7A1F2E',
+  burgundyDark: '#5E1723',
+  selected: '#F3E6E8',
+  slate: '#5B6B7A',
+  paper: '#F1ECE3',
+  bar: '#E7E0D4',
+  paperLine: '#B5A892',
+  softLine: '#D9D0C1',
+  paperText: '#4A3F35',
+  success: '#2E7D4F',
+  warning: '#C97A1A',
+  error: '#C0392B',
+  info: '#3B6EA5',
+};
+export const vars = createGlobalTheme(':root', {
+  color,
+  status: {
+    writing: color.ink40,
+    written: color.muted,
+    pending_review: color.surface,
+    in_review: color.slate,
+    confirmed: color.burgundy,
+  },
+  font: {
+    body: '"Inter Variable", "Pretendard Variable", SUIT, sans-serif',
+    display: '"Noto Serif KR Variable", 리디바탕, serif',
+    number: '"Inter Variable", "Pretendard Variable", SUIT, sans-serif',
+    code: '"JetBrains Mono Variable", "IBM Plex Mono", monospace',
+  },
+  fontSize: {
+    wordmark: '24px',
+    display: '32px',
+    heading: '20px',
+    md: '15px',
+    sm: '12px',
+  },
+  leading: { display: '40px', heading: '28px', body: '24px', caption: '18px' },
+  weight: { display: '700', heading: '700', body: '400', caption: '500' },
+  // DESIGN.md 미정 — 임시: 편집 도구와 탐색 행의 밀도 및 대화상자 부상 깊이.
+  space: { xs: '4px', sm: '8px', md: '16px', lg: '32px', xl: '48px' },
+  inset: {
+    button: '4px 12px',
+    input: '5px 10px',
+    dialogHead: '18px 24px',
+    tooltip: '2px 8px',
+    gnb: '0 24px',
+    sidebar: '20px 12px',
+    spaceTitle: '0 8px 20px',
+    divider: '18px 4px',
+    treeRow: '2px 3px',
+    canvas: '24px clamp(18px,4vw,66px) 56px',
+    crumb: '2px 4px',
+    cover: '18px 24px 0',
+    sheet: '10px 13px',
+    listRow: '12px 8px',
+    empty: '22px 16px',
+    pageMargin: '18px auto',
+    paperBar: '10px 24px',
+    paperBody: 'clamp(18px,4vw,54px)',
+  },
+  radius: {
+    sheet: '3px 3px 0 0',
+    sm: '5px',
+    md: '9px',
+    lg: '14px',
+    pill: '999px',
+  },
+  size: {
+    top: '64px',
+    side: '252px',
+    main: '1080px',
+    page: '870px',
+    control: '36px',
+  },
+  shadow: {
+    panel: '0 12px 44px rgb(26 26 26 / 15%)',
+    paper: '0 2px 7px rgb(26 26 26 / 6%)',
+  },
+  overlay: 'rgb(26 26 26 / 38%)',
 });

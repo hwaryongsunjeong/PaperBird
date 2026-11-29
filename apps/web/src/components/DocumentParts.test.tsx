@@ -28,6 +28,8 @@ describe('문서 화면', () => {
         open={() => {}}
       />,
     );
-    expect(html).toContain('부모</button><ul><li><button>자식');
+    expect(html).toContain('aria-expanded="true"');
+    expect(html.indexOf('부모')).toBeLessThan(html.indexOf('자식'));
+    expect(html.match(/<ul/g)).toHaveLength(2);
   });
 });
