@@ -1,7 +1,3 @@
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-import '@fontsource-variable/noto-serif-kr';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/jetbrains-mono';
 import type { Metadata, Viewport } from 'next';
 import '@/styles/global.css';
 import { Providers } from './providers';
