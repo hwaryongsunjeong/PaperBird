@@ -71,7 +71,7 @@ export function Menu({
   choices: Choice[];
   variant?: keyof typeof c.variants;
   note?: string;
-  placement?: 'side';
+  placement?: 'side' | 'grid';
 }) {
   const [shown, setShown] = useState(false);
   const root = useRef<HTMLSpanElement>(null),
@@ -104,7 +104,9 @@ export function Menu({
           toggle.current?.focus();
         } else if (
           shown &&
-          ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)
+          (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key) ||
+            (placement === 'grid' &&
+              ['ArrowLeft', 'ArrowRight'].includes(e.key)))
         ) {
           e.preventDefault();
           const all = Array.from(
@@ -113,7 +115,22 @@ export function Menu({
             ) ?? [],
           );
           const i = all.indexOf(document.activeElement as HTMLButtonElement);
-          all[menuFocusIndex(e.key, i, all.length)]?.focus();
+          const step =
+            placement === 'grid'
+              ? (
+                  {
+                    ArrowDown: 3,
+                    ArrowUp: -3,
+                    ArrowLeft: -1,
+                    ArrowRight: 1,
+                  } as Record<string, number>
+                )[e.key]
+              : undefined;
+          all[
+            step === undefined
+              ? menuFocusIndex(e.key, i, all.length)
+              : (i + step + all.length) % all.length
+          ]?.focus();
         }
       }}
     >
@@ -140,7 +157,15 @@ export function Menu({
           id={id}
           role="menu"
           aria-label={label}
-          className={c.menu + ' ' + (placement === 'side' ? c.sideMenu : '')}
+          className={
+            c.menu +
+            ' ' +
+            (placement === 'side'
+              ? c.sideMenu
+              : placement === 'grid'
+                ? c.gridMenu
+                : '')
+          }
         >
           {note && <small>{note}</small>}
           {choices.map((x) => (

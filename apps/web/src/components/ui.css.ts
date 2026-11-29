@@ -140,3 +140,9 @@ export const sideMenu = style({
   top: 'auto',
   marginLeft: 30,
 });
+
+export const gridMenu = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3,1fr)',
+  gap: 2,
+});

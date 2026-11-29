@@ -669,6 +669,7 @@ function FormatToolbar({
       />
       <Menu
         label="표 크기"
+        placement="grid"
         trigger={<Table2 size={16} />}
         choices={Array.from({ length: 9 }, (_, i) => {
           const rows = Math.floor(i / 3) + 1,
