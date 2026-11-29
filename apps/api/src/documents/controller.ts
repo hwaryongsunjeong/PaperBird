@@ -1,0 +1,59 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Module,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { type User } from '@paperbird/schemas';
+import { CurrentUser, AuthGuard, AuthStubModule } from '../auth-stub/auth.js';
+import { WorkspaceService } from '../documents/service.js';
+import { RepositoryModule } from '../documents/repository.js';
+@UseGuards(AuthGuard)
+@Controller('documents')
+export class DocumentsController {
+  constructor(@Inject(WorkspaceService) private service: WorkspaceService) {}
+  @Get('tree') tree(@CurrentUser() u: User) {
+    return this.service.list(u);
+  }
+  @Get('mine') mine(@CurrentUser() u: User) {
+    return this.service.list(u, true);
+  }
+  @Get(':id') read(@CurrentUser() u: User, @Param('id') id: string) {
+    return this.service.read(u, id);
+  }
+  @Post('') create(@CurrentUser() u: User, @Body() body: unknown) {
+    return this.service.create(u, body);
+  }
+  @Patch(':id') patch(
+    @CurrentUser() u: User,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.patch(u, id, body);
+  }
+  @Post(':id/submit') submit(@CurrentUser() u: User, @Param('id') id: string) {
+    return this.service.submit(u, id);
+  }
+  @Patch(':id/move') move(
+    @CurrentUser() u: User,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.move(u, id, body);
+  }
+  @Delete(':id') remove(@CurrentUser() u: User, @Param('id') id: string) {
+    return this.service.remove(u, id);
+  }
+}
+@Module({
+  imports: [RepositoryModule, AuthStubModule],
+  controllers: [DocumentsController],
+  providers: [WorkspaceService],
+})
+export class DocumentsModule {}

@@ -1,0 +1,234 @@
+import {
+  Inject,
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import {
+  type User,
+  type Document,
+  type Template,
+  documentSchema,
+  metadataSchema,
+  treeItemSchema,
+  createDocumentSchema,
+  editDocumentSchema,
+  moveSchema,
+  saveTemplateSchema,
+  templateQuerySchema,
+  templatesSchema,
+  templateSchema,
+  getSubmissionReadiness,
+  submissionMessage,
+} from '@paperbird/schemas';
+import { DOCS, TEMPLATES, type Repository } from './repository.js';
+function input<T>(
+  schema: {
+    safeParse: (v: unknown) => { success: true; data: T } | { success: false };
+  },
+  v: unknown,
+): T {
+  const result = schema.safeParse(v);
+  if (!result.success)
+    throw new BadRequestException('입력 형식을 확인해 주세요.');
+  return result.data;
+}
+@Injectable()
+export class WorkspaceService {
+  constructor(
+    @Inject(DOCS) private docs: Repository<Document>,
+    @Inject(TEMPLATES) private templates: Repository<Template>,
+  ) {}
+  template(u: User, id: string) {
+    const t = this.templates.get(id);
+    if (!t || (t.scope === 'workspace' && t.workspace_id !== u.workspace_id))
+      throw new NotFoundException();
+    return templateSchema.parse(t);
+  }
+  catalog(u: User, query: unknown) {
+    const q = input(templateQuerySchema, query);
+    return templatesSchema.parse(
+      this.templates
+        .list()
+        .filter(
+          (t) =>
+            (t.scope === 'default' || t.workspace_id === u.workspace_id) &&
+            (!q.category || q.category === t.category) &&
+            (!q.search ||
+              (t.name + ' ' + t.description)
+                .toLowerCase()
+                .includes(q.search.toLowerCase())),
+        ),
+    );
+  }
+  private row(u: User, id: string) {
+    const d = this.docs.get(id);
+    if (!d || d.workspace_id !== u.workspace_id) throw new NotFoundException();
+    return d;
+  }
+  private visible(u: User, d: Document) {
+    return (
+      u.role === 'admin' ||
+      d.authors.includes(u.id) ||
+      d.reader_ids.includes(u.id)
+    );
+  }
+  private editable(u: User, id: string) {
+    const d = this.row(u, id);
+    if (
+      u.role === 'admin' ||
+      !d.authors.includes(u.id) ||
+      ['pending_review', 'in_review'].includes(d.status)
+    )
+      throw new ForbiddenException();
+    return d;
+  }
+  read(u: User, id: string) {
+    const d = this.row(u, id);
+    if (!this.visible(u, d)) throw new ForbiddenException();
+    return u.role === 'admin'
+      ? metadataSchema.parse(d)
+      : documentSchema.parse(d);
+  }
+  list(u: User, mine = false) {
+    const docs = this.docs
+      .list()
+      .filter(
+        (d) =>
+          d.workspace_id === u.workspace_id &&
+          this.visible(u, d) &&
+          (!mine || d.authors.includes(u.id)),
+      );
+    const ids = new Set(docs.map((d) => d.document_id));
+    return docs.map((d) =>
+      u.role === 'admin'
+        ? metadataSchema.parse(d)
+        : treeItemSchema.parse({
+            ...d,
+            parent_id: d.parent_id && ids.has(d.parent_id) ? d.parent_id : null,
+          }),
+    );
+  }
+  private persist(d: Document) {
+    const v = input(documentSchema, {
+      ...d,
+      updated_at: new Date().toISOString(),
+    });
+    this.docs.set(v.document_id, v);
+    return v;
+  }
+  create(u: User, body: unknown) {
+    if (u.role === 'admin') throw new ForbiddenException();
+    const v = input(createDocumentSchema, body);
+    if (v.parent_id) this.editable(u, v.parent_id);
+    const t = v.template_id ? this.template(u, v.template_id) : null;
+    return this.persist({
+      document_id: crypto.randomUUID(),
+      workspace_id: u.workspace_id,
+      parent_id: v.parent_id ?? null,
+      template_id: t?.id ?? null,
+      title: '',
+      type: t?.report_type ?? null,
+      created_by: u.id,
+      authors: [u.id],
+      reader_ids: [],
+      team_ids: [],
+      lead_author_team_ids: [],
+      status: 'writing',
+      is_submitted: false,
+      required_fields: [
+        ...(t?.required_fields ?? ['title', 'period_start', 'period_end']),
+      ],
+      required_section_ids:
+        t?.sections.filter((s) => s.required).map((s) => s.id) ?? [],
+      period_start: null,
+      period_end: null,
+      approved_by: null,
+      approved_at: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      summary: '',
+      keywords: [],
+      sections: t?.sections.map((s) => ({
+        section_id: s.id,
+        heading: s.heading,
+        summary: '',
+        key_facts: [],
+        content: structuredClone(s.initial_blocks),
+      })) ?? [
+        {
+          section_id: crypto.randomUUID(),
+          heading: '본문',
+          summary: '',
+          key_facts: [],
+          content: [],
+        },
+      ],
+    });
+  }
+  private validateSubmission(d: Document) {
+    const result = getSubmissionReadiness(d);
+    if (!result.canSubmit)
+      throw new BadRequestException({ message: submissionMessage, ...result });
+  }
+  patch(u: User, id: string, body: unknown) {
+    const current = this.editable(u, id);
+    const d = { ...current, ...input(editDocumentSchema, body) };
+    if (!d.authors.includes(d.created_by))
+      throw new BadRequestException('생성자를 작성자에 포함해야 합니다.');
+    if (d.is_submitted) this.validateSubmission(d);
+    return this.persist(d);
+  }
+  submit(u: User, id: string) {
+    const d = this.editable(u, id);
+    this.validateSubmission(d);
+    return this.persist({ ...d, is_submitted: true, status: 'written' });
+  }
+  move(u: User, id: string, body: unknown) {
+    const d = this.editable(u, id),
+      v = input(moveSchema, body);
+    let cursor = v.parent_id;
+    if (cursor) this.editable(u, cursor);
+    while (cursor) {
+      if (cursor === id)
+        throw new BadRequestException('하위 문서로 이동할 수 없습니다.');
+      cursor = this.row(u, cursor).parent_id;
+    }
+    return this.persist({ ...d, parent_id: v.parent_id });
+  }
+  remove(u: User, id: string) {
+    const d = this.row(u, id);
+    if (u.role === 'admin' || d.created_by !== u.id || d.is_submitted)
+      throw new ForbiddenException();
+    if (this.docs.list().some((x) => x.parent_id === id))
+      throw new ConflictException('하위 문서를 먼저 이동해 주세요.');
+    this.docs.delete(id);
+  }
+  saveTemplate(u: User, body: unknown) {
+    const v = input(saveTemplateSchema, body);
+    const d = this.editable(u, v.document_id);
+    const t = input(templateSchema, {
+      id: crypto.randomUUID(),
+      name: v.name,
+      category: v.category,
+      report_type: v.report_type,
+      description: v.description,
+      scope: 'workspace',
+      workspace_id: u.workspace_id,
+      created_by: u.id,
+      created_at: new Date().toISOString(),
+      required_fields: [...d.required_fields],
+      sections: d.sections.map((s) => ({
+        id: s.section_id,
+        heading: s.heading,
+        required: d.required_section_ids.includes(s.section_id),
+        description: '',
+        initial_blocks: structuredClone(s.content),
+      })),
+    });
+    this.templates.set(t.id, t);
+    return t;
+  }
+}
