@@ -45,3 +45,11 @@ export const sessionSchema = z.object({
   expires_at: z.number(),
 });
 export const logoutSchema = z.object({ success: z.boolean() });
+export type Workspace = z.infer<typeof workspaceSchema>;
+export type Team = z.infer<typeof teamSchema>;
+export type Invite = z.infer<typeof inviteSchema>;
+export type Session = z.infer<typeof sessionSchema>;
+export type CreateInvite = z.infer<typeof createInviteSchema>;
+export type AcceptInvite = z.infer<typeof acceptInviteSchema>;
+export type Login = z.infer<typeof loginSchema>;
+export type Signup = z.infer<typeof signupSchema>;

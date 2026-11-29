@@ -12,7 +12,7 @@
     "start:prod": "node dist/main",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
-    "lint": "oxlint --type-aware --deny-warnings src/",
+    "lint": "pnpm deps:build && oxlint --type-aware --deny-warnings src/",
     "typecheck": "pnpm deps:build && tsc --noEmit -p tsconfig.json",
     "test": "pnpm deps:build && vitest run",
     "test:watch": "pnpm deps:build && vitest"

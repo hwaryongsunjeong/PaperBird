@@ -14,16 +14,31 @@ import {
   timingSafeEqual,
   createHash,
 } from 'node:crypto';
-import { promisify } from 'node:util';
 import type {
   Account,
-  acceptInviteSchema,
-  signupSchema,
-  loginSchema,
-  createInviteSchema,
+  AcceptInvite,
+  Signup,
+  Login,
+  CreateInvite,
 } from '@paperbird/schemas';
-import { AccountRepository } from './repository.js';
-const derive = promisify(scrypt);
+import { AccountRepository, type ScryptParameters } from './repository.js';
+const defaultParams: ScryptParameters = {
+  N: 2 ** 17,
+  r: 8,
+  p: 1,
+  maxmem: 256 * 1024 * 1024,
+};
+function derive(
+  password: string,
+  salt: string,
+  params: ScryptParameters,
+): Promise<Buffer> {
+  return new Promise((resolve, reject) =>
+    scrypt(password, salt, 64, params, (error, hash) =>
+      error ? reject(error) : resolve(hash),
+    ),
+  );
+}
 export const webOrigin = () =>
   process.env.WEB_DEV_ORIGIN ?? 'http://localhost:3001';
 export const sessionLifetime = 86400000;
@@ -31,12 +46,16 @@ const digest = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 async function credential(password: string) {
   const salt = randomBytes(16).toString('hex');
-  return { salt, hash: (await derive(password, salt, 64)) as Buffer };
+  return {
+    salt,
+    params: defaultParams,
+    hash: await derive(password, salt, defaultParams),
+  };
 }
 @Injectable()
 export class Accounts {
   constructor(@Inject(AccountRepository) readonly repo: AccountRepository) {}
-  async signup(input: typeof signupSchema._output) {
+  async signup(input: Signup) {
     const secret = await credential(input.password);
     if (this.repo.workspace)
       throw new ConflictException('이미 워크스페이스가 있습니다.');
@@ -64,16 +83,16 @@ export class Accounts {
     this.repo.passwords.set(user.id, secret);
     return user;
   }
-  async login(input: typeof loginSchema._output) {
+  async login(input: Login) {
     const user = Array.from(this.repo.accounts.values()).find(
       (u) => u.email === input.email,
     );
     const secret = user && this.repo.passwords.get(user.id);
-    const candidate = (await derive(
+    const candidate = await derive(
       input.password,
       secret?.salt ?? 'paperbird-missing',
-      64,
-    )) as Buffer;
+      secret?.params ?? defaultParams,
+    );
     if (
       !secret ||
       !timingSafeEqual(candidate, secret.hash) ||
@@ -111,7 +130,7 @@ export class Accounts {
     this.repo.teams.set(team.id, team);
     return team;
   }
-  invite(user: Account, input: typeof createInviteSchema._output) {
+  invite(user: Account, input: CreateInvite) {
     if (this.repo.teams.get(input.team_id)?.workspace_id !== user.workspace_id)
       throw new BadRequestException('팀을 확인하세요.');
     const token = randomBytes(32).toString('hex'),
@@ -127,7 +146,7 @@ export class Accounts {
     if (process.env.NODE_ENV !== 'test') new Logger('초대').log(invite_url);
     return { ...result, invite_url };
   }
-  async accept(input: typeof acceptInviteSchema._output) {
+  async accept(input: AcceptInvite) {
     const key = digest(input.token);
     const check = () => {
       const invite = this.repo.invites.get(key);

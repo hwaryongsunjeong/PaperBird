@@ -1,8 +1,18 @@
 import { Test } from '@nestjs/testing';
 import { AccountRepository } from './repository.js';
 import { AppModule } from '../app.module.js';
-import type { INestApplication } from '@nestjs/common';
-import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { scryptSync } from 'node:crypto';
+import { inspect } from 'node:util';
+import { Logger, type INestApplication } from '@nestjs/common';
+import {
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  afterEach,
+  vi,
+} from 'vitest';
 import type { AddressInfo } from 'node:net';
 
 describe('계정과 문서 세션', () => {
@@ -36,6 +46,10 @@ describe('계정과 문서 세션', () => {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   }
+  afterEach(() => vi.restoreAllMocks());
+  function expectPublic(value: unknown) {
+    expect(JSON.stringify(value)).not.toMatch(/"(password|hash|salt)"\s*:/);
+  }
   it('Origin을 우선하고 없을 때만 Referer의 출처를 확인한다', async () => {
     async function status(headers: Record<string, string>) {
       return (await fetch(base + '/auth/login', { method: 'POST', headers }))
@@ -49,6 +63,17 @@ describe('계정과 문서 세션', () => {
     expect(await status({ Referer: origin + '/login' })).toBe(400);
   });
   it('가입·초대·문서 접근·세션 만료와 폐기 정책을 적용한다', async () => {
+    const spies = [
+      ...(
+        ['log', 'error', 'warn', 'debug', 'verbose', 'fatal'] as const
+      ).flatMap((method) => [
+        vi.spyOn(Logger.prototype, method),
+        vi.spyOn(Logger, method),
+      ]),
+      ...(
+        ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir'] as const
+      ).map((method) => vi.spyOn(console, method)),
+    ];
     const admin = {
       name: '관리자',
       email: 'admin@example.com',
@@ -64,6 +89,7 @@ describe('계정과 문서 세션', () => {
     expect(registered.status).toBe(201);
     let a = registered.headers.get('set-cookie')!.split(';')[0];
     const owner = await registered.json();
+    expectPublic(owner);
     expect(owner.role).toBe('admin');
     expect(await (await call('/workspace', undefined, a)).json()).toMatchObject(
       { id: owner.workspace_id, name: admin.workspace_name },
@@ -82,7 +108,15 @@ describe('계정과 문서 세션', () => {
     const stored = app.get(AccountRepository).passwords.get(owner.id)!;
     expect(stored.hash).toHaveLength(64);
     expect(stored.salt).toHaveLength(32);
-    expect(stored.hash.toString()).not.toBe(admin.password);
+    expect(stored.params).toEqual({
+      N: 2 ** 17,
+      r: 8,
+      p: 1,
+      maxmem: 256 * 1024 * 1024,
+    });
+    expect(stored.hash).toEqual(
+      scryptSync(admin.password, stored.salt, 64, stored.params),
+    );
     expect(registered.headers.get('set-cookie')).toMatch(/HttpOnly/i);
     expect(registered.headers.get('set-cookie')).toMatch(/SameSite=Lax/i);
     const missing = await call('/auth/login', {
@@ -126,14 +160,28 @@ describe('계정과 문서 세션', () => {
     } finally {
       now.mockRestore();
     }
+    const priorLogin = await call('/auth/login', {
+      email: admin.email,
+      password: admin.password,
+    });
+    const priorCookie = priorLogin.headers.get('set-cookie')!.split(';')[0];
     const old = vi
       .spyOn(Date, 'now')
       .mockReturnValue(Date.now() + 2 * 86400000);
     try {
-      expect((await call('/auth/me', undefined, a)).status).toBe(401);
+      expect((await call('/auth/me', undefined, priorCookie)).status).toBe(401);
+      const expiredLogout = await call('/auth/logout', {}, a);
+      expect(expiredLogout.ok).toBe(true);
+      expect(expiredLogout.headers.get('set-cookie')).toMatch(
+        /^pb_session=;.*Expires=Thu, 01 Jan 1970/i,
+      );
     } finally {
       old.mockRestore();
     }
+    expect((await call('/auth/me', undefined, a)).status).toBe(401);
+    const anonymousLogout = await call('/auth/logout', {});
+    expect(anonymousLogout.ok).toBe(true);
+    expect(anonymousLogout.headers.get('set-cookie')).toMatch(/^pb_session=;/);
     const renewed = await call('/auth/login', {
       email: admin.email,
       password: admin.password,
@@ -149,17 +197,48 @@ describe('계정과 문서 세션', () => {
         })
       ).status,
     ).toBe(400);
-    const joined = await call('/auth/accept', { ...accept, token });
-    expect(await joined.json()).toMatchObject({
+    const otherBrowser = await call('/auth/login', {
+      email: admin.email,
+      password: admin.password,
+    });
+    const previousCookie = otherBrowser.headers
+      .get('set-cookie')!
+      .split(';')[0];
+    const joined = await call(
+      '/auth/accept',
+      { ...accept, token },
+      previousCookie,
+    );
+    expect((await call('/auth/me', undefined, previousCookie)).status).toBe(
+      401,
+    );
+    const joinedBody = await joined.json();
+    expectPublic(joinedBody);
+    const acceptedCookie = joined.headers.get('set-cookie')!.split(';')[0];
+    expect(
+      await (await call('/auth/me', undefined, acceptedCookie)).json(),
+    ).toEqual(joinedBody);
+    expect(joinedBody).toMatchObject({
       role: 'member',
       team_id: team.id,
       workspace_id: owner.workspace_id,
     });
     expect((await call('/auth/accept', { ...accept, token })).status).toBe(400);
-    const login = await call('/auth/login', {
-      email: accept.email,
-      password: accept.password,
-    });
+    const login = await call(
+      '/auth/login',
+      {
+        email: accept.email,
+        password: accept.password,
+      },
+      acceptedCookie,
+    );
+    expectPublic(await login.json());
+    expect((await call('/auth/me', undefined, acceptedCookie)).status).toBe(
+      401,
+    );
+    const users = await call('/users', undefined, a);
+    expect(users.ok).toBe(true);
+    expectPublic(await users.json());
     const m = login.headers.get('set-cookie')!.split(';')[0];
     expect((await call('/invites', invite, m)).status).toBe(403);
     expect((await call('/documents', {}, a)).status).toBe(403);
@@ -220,5 +299,15 @@ describe('계정과 문서 세션', () => {
     expect((await call('/auth/me', undefined, m)).status).toBe(401);
     expect((await call('/auth/logout', {}, a)).ok).toBe(true);
     expect((await call('/auth/me', undefined, a)).status).toBe(401);
-  });
+    const logged = inspect(
+      spies.flatMap((spy) => spy.mock.calls),
+      { depth: null },
+    );
+    for (const secret of [
+      admin.password,
+      accept.password,
+      'incorrect-password',
+    ])
+      expect(logged).not.toContain(secret);
+  }, 30000);
 });

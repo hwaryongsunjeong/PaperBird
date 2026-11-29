@@ -11,5 +11,10 @@
 - 상황: `apps/api`에 교훈대로 `deps:build`를 `dev`·`build`·`typecheck`에만 붙이고 `test`·`start`에는 빠뜨림. api 테스트는 스키마 **값**을 실행해서(web 테스트는 타입만 import) `dist` 없이 실패했고, `start`도 모듈을 찾지 못함
 - 원인: 교훈의 예방 문구가 "dev·build·typecheck"로 스크립트를 나열해서, 나열되지 않은 스크립트를 놓침
 - 수정: `apps/api`의 `start`·`test`·`test:watch`에도 `deps:build` 추가
-- 예방(갱신): 공유 패키지를 쓰는 앱은 **공유 패키지를 불러오는 모든 실행 스크립트**(dev·build·start·typecheck·test·test:watch)에 `deps:build`를 붙인다. 검사는 `packages/*/dist`를 지운 뒤 스크립트마다 돌린다
+- 예방(갱신): 공유 패키지를 쓰는 앱은 **공유 패키지를 읽는 모든 스크립트(lint 포함)**에 `deps:build`를 붙인다. 검사는 `packages/*/dist`를 지운 뒤 스크립트마다 돌린다
 - 방어 수준: L2 → **L3 제안** — 재발했으므로 자동 검사로 올린다. 제안: 루트에 `packages/*/dist`를 지운 뒤 전체 검사를 돌리는 스크립트(예: `check:clean`)를 두고 `/finish`가 실행. 루트 `package.json`은 `harness` 경로라 후보 티켓으로 분리
+
+## 두 번째 재발 — 2026-11-29 #27
+
+- API의 타입 기반 lint가 공유 패키지를 미리 빌드하지 않아 새 체크아웃에서 실패했다. 기존 교훈은 “실행 스크립트”라고 표현해 정적 분석 스크립트인 lint를 놓쳤다.
+- API lint에도 선행 빌드를 추가하고, 저장소에서 사용하는 타입을 공유 스키마의 명시적인 export로 제공했다. 재발 2회로 L3 자동 검사 도입이 필요하다.

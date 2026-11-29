@@ -97,7 +97,9 @@ export const CurrentUser = createParamDecorator(
 @Controller('auth')
 class AuthController {
   constructor(@Inject(Accounts) private accounts: Accounts) {}
-  private session(user: Account, res: Response) {
+  private session(user: Account, req: Request, res: Response) {
+    const previous = token(req);
+    if (previous) this.accounts.end(previous);
     res.cookie(cookieName, this.accounts.start(user), {
       ...cookieOptions(),
       maxAge: sessionLifetime,
@@ -106,29 +108,41 @@ class AuthController {
   }
   @Post('signup') async signup(
     @Body() body: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.session(
       await this.accounts.signup(parse(signupSchema, body)),
+      req,
       res,
     );
   }
   @Post('login') async login(
     @Body() body: unknown,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.session(
       await this.accounts.login(parse(loginSchema, body)),
+      req,
       res,
     );
   }
-  @Post('accept') async accept(@Body() body: unknown) {
-    return this.accounts.accept(parse(acceptInviteSchema, body));
+  @Post('accept') async accept(
+    @Body() body: unknown,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.session(
+      await this.accounts.accept(parse(acceptInviteSchema, body)),
+      req,
+      res,
+    );
   }
   @UseGuards(AuthGuard) @Get('me') me(@CurrentUser() user: Account) {
     return user;
   }
-  @UseGuards(AuthGuard) @Post('logout') logout(
+  @Post('logout') logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
