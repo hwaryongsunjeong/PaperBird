@@ -15,6 +15,7 @@ import { TemplateCard, DocumentTree } from './DocumentParts';
 import { request } from './client';
 import { Button, Input, Menu, Tooltip } from './UI';
 import { Gallery } from './Gallery';
+import { Bell, CircleHelp, Settings, Grid2X2, BookOpen } from 'lucide-react';
 import {
   PanelLeft,
   Search,
@@ -58,7 +59,9 @@ function WorkspaceContent({
     [id, setId] = useState(''),
     [preview, setPreview] = useState<Template | null>(null),
     [search, setSearch] = useState(''),
-    [gallery, setGallery] = useState(false),
+    [treeFilter, setTreeFilter] = useState(''),
+    [recentFilter, setRecentFilter] = useState(''),
+    [recentKind, setRecentKind] = useState('전체'),
     [sidebar, setSidebar] = useState(false),
     [treeActions, setTreeActions] = useState(false),
     [recent, setRecent] = useState<string[]>(() => {
@@ -129,8 +132,7 @@ function WorkspaceContent({
     onSuccess: (d) => {
       qc.setQueryData([...prefix, 'doc', d.document_id], d);
       void qc.invalidateQueries({ queryKey: prefix });
-      setPreview(null);
-      setGallery(false);
+
       open(d.document_id);
     },
   });
@@ -149,8 +151,12 @@ function WorkspaceContent({
   ];
   function showGallery(t: Template | null = null) {
     setPreview(t);
-    setGallery(true);
     setSearch('');
+    if (role === 'admin') {
+      setView('gallery');
+      return;
+    }
+    create.mutate({});
   }
   function navigate(key: string) {
     if (key === 'gallery') showGallery();
@@ -210,6 +216,12 @@ function WorkspaceContent({
             <PanelLeft size={19} />
           </Button>
         </Tooltip>
+        <Menu
+          label="워크스페이스 바로가기"
+          variant="icon"
+          trigger={<Grid2X2 size={17} />}
+          choices={[{ label: '개발 스튜디오', run: () => navigate('space') }]}
+        />
         <Button className={css.brand} onClick={() => navigate('home')}>
           PaperBird
         </Button>
@@ -262,14 +274,47 @@ function WorkspaceContent({
           )}
         </div>
         {role !== 'admin' && (
-          <Button
-            variant={activeDoc?.status === 'confirmed' ? 'solid' : 'primary'}
-            onClick={() => showGallery()}
-          >
-            <Plus size={16} />
-            만들기
-          </Button>
+          <Menu
+            label="만들기"
+            variant="primary"
+            trigger={
+              <>
+                <Plus size={16} />
+                만들기
+              </>
+            }
+            choices={[
+              { label: '문서 페이지', run: () => showGallery() },
+              {
+                label: '템플릿으로 시작',
+                run: () => showGallery(catalog.data?.[0] ?? null),
+              },
+            ]}
+          />
         )}
+        <span className={css.push} />
+        <Menu
+          label="알림"
+          variant="icon"
+          trigger={<Bell size={17} />}
+          choices={[]}
+          note="새 알림이 없습니다."
+        />
+        <Menu
+          label="도움말"
+          variant="icon"
+          trigger={<CircleHelp size={17} />}
+          choices={[]}
+          note="문서 본문에서 / 를 입력해 블록을 추가하세요."
+        />
+        <Menu
+          label="환경 설정"
+          variant="icon"
+          trigger={<Settings size={17} />}
+          choices={[
+            { label: '사이드바 전환', run: () => setSidebar(!sidebar) },
+          ]}
+        />
         <Menu
           label="계정 메뉴"
           trigger={
@@ -295,15 +340,6 @@ function WorkspaceContent({
             (sidebar ? css.collapsed + ' ' + css.mobileOpen : '')
           }
         >
-          <div className={css.sideTitle}>
-            <span className={css.tile}>
-              <Layers size={19} />
-            </span>
-            <div>
-              <strong>개발 스튜디오</strong>
-              <p className={css.small}>워크스페이스</p>
-            </div>
-          </div>
           <nav aria-label="바로가기">
             {nav.map(({ id: key, label, Icon }) => (
               <Button
@@ -317,73 +353,116 @@ function WorkspaceContent({
             ))}
           </nav>
           <hr className={css.divider} />
-          <div className={css.between}>
-            <strong className={css.small}>문서 트리</strong>
-            {role !== 'admin' && (
-              <Button
-                variant="icon"
-                aria-label="문서 추가"
-                onClick={() => showGallery()}
-              >
-                <Plus size={15} />
+          <Button
+            className={css.navItem + ' ' + (view === 'space' ? css.active : '')}
+            onClick={() => navigate('space')}
+          >
+            <Layers size={16} />
+            개발 스튜디오
+          </Button>
+          {(view === 'doc' || view === 'space') && (
+            <>
+              <Button className={css.navItem} onClick={() => navigate('mine')}>
+                <BookOpen size={15} />내 작업 바로가기
               </Button>
-            )}
-          </div>
-          {tree.isLoading ? (
-            <div className={css.skeleton} />
-          ) : role === 'admin' ? (
-            tree.data?.map((d, i) => (
-              <div key={i}>
-                <strong>{d.title || '제목 없는 문서'}</strong>
-                <p className={css.small}>
-                  {d.authors.join(', ')} · {d.created_at.slice(0, 10)} /{' '}
-                  {d.updated_at.slice(0, 10)}
-                </p>
+              <div className={css.between}>
+                <strong className={css.small}>문서 트리</strong>
+                {role !== 'admin' && (
+                  <Button
+                    variant="icon"
+                    aria-label="문서 추가"
+                    onClick={() => showGallery()}
+                  >
+                    <Plus size={15} />
+                  </Button>
+                )}
               </div>
-            ))
-          ) : items.length ? (
-            <DocumentTree
-              items={items}
-              open={open}
-              current={view === 'doc' ? id : undefined}
-              child={(docId) => create.mutate({ parent_id: docId })}
-              more={(docId) => {
-                open(docId);
-                setTreeActions(true);
-              }}
-            />
-          ) : (
-            <p className={css.small}>아직 문서가 없습니다.</p>
+              <Input
+                aria-label="트리 검색"
+                placeholder="페이지 제목 검색"
+                value={treeFilter}
+                onChange={(e) => setTreeFilter(e.target.value)}
+              />
+              {treeFilter ? (
+                items
+                  .filter((d) => d.title.includes(treeFilter))
+                  .map((d) => (
+                    <Button
+                      className={css.navItem}
+                      key={d.document_id}
+                      onClick={() => open(d.document_id)}
+                    >
+                      {d.title}
+                    </Button>
+                  ))
+              ) : tree.isLoading ? (
+                <div className={css.skeleton} />
+              ) : role === 'admin' ? (
+                tree.data?.map((d, i) => (
+                  <div key={i}>
+                    <strong>{d.title || '제목 없는 문서'}</strong>
+                    <p className={css.small}>
+                      {d.authors.join(', ')} · {d.created_at.slice(0, 10)} /{' '}
+                      {d.updated_at.slice(0, 10)}
+                    </p>
+                  </div>
+                ))
+              ) : items.length ? (
+                <DocumentTree
+                  items={items}
+                  open={open}
+                  current={view === 'doc' ? id : undefined}
+                  child={(docId) => create.mutate({ parent_id: docId })}
+                  more={(docId) => {
+                    open(docId);
+                    setTreeActions(true);
+                  }}
+                />
+              ) : (
+                <p className={css.small}>아직 문서가 없습니다.</p>
+              )}
+            </>
           )}
         </aside>
-        <main className={css.main}>
+        <main
+          className={
+            css.main +
+            (view === 'doc' || view === 'space' ? ' ' + css.docMain : '')
+          }
+        >
           <div className={css.inner}>
-            <nav className={css.crumb} aria-label="현재 위치">
-              <Layers size={14} />
-              <Button onClick={() => navigate('home')}>개발 스튜디오</Button>
-              {view === 'doc' ? (
-                ancestors.map((d, i) => (
-                  <span key={d.document_id} className={css.row}>
-                    <ChevronRight size={12} />
-                    {i === ancestors.length - 1 ? (
-                      d.title || '제목 없는 문서'
-                    ) : (
-                      <Button onClick={() => open(d.document_id)}>
-                        {d.title || '제목 없는 문서'}
-                      </Button>
-                    )}
-                  </span>
-                ))
-              ) : (
-                <>
-                  <ChevronRight size={12} />
-                  {heading}
-                </>
-              )}
-            </nav>
             {view === 'doc' ? (
               activeDoc ? (
                 <DocumentView
+                  breadcrumb={
+                    <nav className={css.crumb} aria-label="현재 위치">
+                      <Layers size={14} />
+                      <Button onClick={() => navigate('space')}>
+                        개발 스튜디오
+                      </Button>
+                      {view === 'doc' ? (
+                        ancestors.map((d, i) => (
+                          <span key={d.document_id} className={css.row}>
+                            <ChevronRight size={12} />
+                            {i === ancestors.length - 1 ? (
+                              d.title || '제목 없는 문서'
+                            ) : (
+                              <Button onClick={() => open(d.document_id)}>
+                                {d.title || '제목 없는 문서'}
+                              </Button>
+                            )}
+                          </span>
+                        ))
+                      ) : (
+                        <>
+                          <ChevronRight size={12} />
+                          {heading}
+                        </>
+                      )}
+                    </nav>
+                  }
+                  templates={catalog.data ?? []}
+                  suggested={preview}
                   key={id}
                   initial={activeDoc}
                   items={items}
@@ -396,9 +475,81 @@ function WorkspaceContent({
               ) : (
                 <div className={css.skeleton} aria-label="문서 불러오는 중" />
               )
+            ) : view === 'space' ? (
+              <>
+                <div className={css.spaceCrumb}>개발 스튜디오</div>
+                <div className={css.spaceBanner} />
+                <div className={css.spaceBody}>
+                  <div className={css.spaceMark}>
+                    <Layers size={36} />
+                  </div>
+                  <h1>개발 스튜디오</h1>
+                  <section>
+                    <h2>워크스페이스 소개</h2>
+                    <p className={css.empty}>
+                      개발 문서와 보고서를 관리하는 팀 공간입니다.
+                    </p>
+                  </section>
+                  <section>
+                    <h2>최근 변경한 문서</h2>
+                    {rows(
+                      [...items]
+                        .sort((a, b) =>
+                          b.updated_at.localeCompare(a.updated_at),
+                        )
+                        .slice(0, 5),
+                      '아직 문서가 없습니다.',
+                    )}
+                  </section>
+                </div>
+              </>
+            ) : view === 'gallery' ? (
+              <Gallery
+                templates={catalog.data ?? []}
+                initial={preview}
+                close={() => navigate('home')}
+                pending={false}
+                loading={catalog.isLoading}
+              />
             ) : view === 'home' ? (
               <>
-                <h1>워크스페이스 홈</h1>
+                <h2>스튜디오 시작하기</h2>
+                <div className={css.grid}>
+                  {[
+                    {
+                      label: '페이지 작성',
+                      Icon: FileText,
+                      run: () => showGallery(),
+                      desc: '새 문서에서 작업을 시작합니다.',
+                    },
+                    {
+                      label: '스페이스 열기',
+                      Icon: Layers,
+                      run: () => navigate('space'),
+                      desc: '팀의 문서 구조를 확인합니다.',
+                    },
+                    {
+                      label: '템플릿 살펴보기',
+                      Icon: LayoutTemplate,
+                      run: () => showGallery(),
+                      desc: '업무에 맞는 문서 형식을 고릅니다.',
+                    },
+                    {
+                      label: '내 문서 열기',
+                      Icon: Files,
+                      run: () => navigate('mine'),
+                      desc: '작성 중인 문서를 이어서 편집합니다.',
+                    },
+                  ].map(({ Icon, label, run, desc }) => (
+                    <button className={css.startCard} key={label} onClick={run}>
+                      <span>
+                        <Icon size={34} />
+                      </span>
+                      <strong>{label}</strong>
+                      <small>{desc}</small>
+                    </button>
+                  ))}
+                </div>
                 <section className={css.section}>
                   <div className={css.between}>
                     <h2>추천 템플릿</h2>
@@ -460,9 +611,30 @@ function WorkspaceContent({
                   <FolderOpen size={26} />
                   <h1>{heading}</h1>
                 </div>
+                <div className={css.row}>
+                  <Input
+                    aria-label="최근 문서 필터"
+                    placeholder="제목으로 필터"
+                    value={recentFilter}
+                    onChange={(e) => setRecentFilter(e.target.value)}
+                  />
+                  {['전체', '내가 작성'].map((k) => (
+                    <Button
+                      key={k}
+                      aria-pressed={k === recentKind}
+                      onClick={() => setRecentKind(k)}
+                    >
+                      {k}
+                    </Button>
+                  ))}
+                </div>
                 <section className={css.section}>
                   {rows(
-                    view === 'mine' ? myDocs : recentDocs,
+                    (view === 'mine' ? myDocs : recentDocs).filter(
+                      (d) =>
+                        d.title.includes(recentFilter) &&
+                        (recentKind === '전체' || d.authors.includes(user.id)),
+                    ),
                     '표시할 문서가 없습니다.',
                   )}
                 </section>
@@ -484,21 +656,6 @@ function WorkspaceContent({
           </div>
         </main>
       </div>
-      {gallery && (
-        <Gallery
-          templates={catalog.data ?? []}
-          initial={preview}
-          close={() => setGallery(false)}
-          create={
-            role === 'admin'
-              ? undefined
-              : (template_id) => create.mutate({ template_id })
-          }
-          pending={create.isPending}
-          loading={catalog.isLoading}
-          error={create.error?.message ?? catalog.error?.message}
-        />
-      )}
     </>
   );
 }

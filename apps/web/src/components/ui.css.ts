@@ -72,7 +72,10 @@ export const dialog = style({
   background: v.color.background,
   selectors: { '&::backdrop': { background: v.overlay } },
 });
-export const wide = style({ width: 'min(1160px,94vw)' });
+export const wide = style({
+  width: 'min(800px,94vw)',
+  margin: '60px auto auto',
+});
 export const dialogHead = style({
   display: 'flex',
   alignItems: 'center',

@@ -30,7 +30,12 @@ export const vars = createGlobalTheme(':root', {
     in_review: color.slate,
     confirmed: color.burgundy,
   },
-  font: { body:'-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',display:'-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',number:'system-ui,sans-serif',code:'ui-monospace,monospace' },
+  font: {
+    body: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
+    display: '-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
+    number: 'system-ui,sans-serif',
+    code: 'ui-monospace,monospace',
+  },
   fontSize: {
     wordmark: '16px',
     display: '32px',

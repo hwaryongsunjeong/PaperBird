@@ -5,6 +5,7 @@ import {
   filterSuggestionItems,
   insertOrUpdateBlockForSlashMenu,
 } from '@blocknote/core';
+import { useEffect } from 'react';
 import { ko } from '@blocknote/core/locales';
 import { BlockNoteView } from '@blocknote/mantine';
 import {
@@ -43,12 +44,31 @@ const schema = BlockNoteSchema.create({
   blockSpecs: { ...defaultBlockSpecs, callout: callout() },
 });
 type Content = Document['sections'][number]['content'];
+export type FormatCommand =
+  | 'paragraph'
+  | 'heading'
+  | 'heading2'
+  | 'heading3'
+  | 'bold'
+  | 'italic'
+  | 'underline'
+  | 'bulletListItem'
+  | 'numberedListItem'
+  | 'checkListItem'
+  | 'table'
+  | 'image'
+  | 'callout'
+  | 'undo'
+  | 'redo';
+export type Format = (key: FormatCommand) => void;
 export default function SectionEditor({
   content,
   editable,
   onChange,
+  onActivate,
 }: {
   content: Content;
+  onActivate: (format: Format, focused: boolean) => void;
   editable: boolean;
   onChange: (v: Content) => void;
 }) {
@@ -59,37 +79,82 @@ export default function SectionEditor({
       ? (content as (typeof schema.PartialBlock)[])
       : undefined,
   });
+  function format(key: FormatCommand) {
+    editor.focus();
+    if (key === 'bold' || key === 'italic' || key === 'underline') {
+      editor.toggleStyles({ [key]: true });
+      return;
+    }
+    if (key === 'undo' || key === 'redo') {
+      editor[key]();
+      return;
+    }
+    const block = editor.getTextCursorPosition().block;
+    if (key === 'heading' || key === 'heading2' || key === 'heading3') {
+      editor.updateBlock(block, {
+        type: 'heading',
+        props: { level: key === 'heading' ? 1 : key === 'heading2' ? 2 : 3 },
+      });
+      return;
+    }
+    if (key === 'table') {
+      editor.insertBlocks(
+        [
+          {
+            type: 'table',
+            content: {
+              type: 'tableContent',
+              rows: [{ cells: ['', ''] }, { cells: ['', ''] }],
+            },
+          },
+        ],
+        block,
+        'after',
+      );
+      return;
+    }
+    if (key === 'image') {
+      editor.insertBlocks([{ type: 'image' }], block, 'after');
+      return;
+    }
+    editor.updateBlock(block, { type: key });
+  }
+  useEffect(() => {
+    onActivate(format, false);
+  });
   return (
-    <BlockNoteView
-      editor={editor}
-      editable={editable}
-      theme={paperTheme}
-      slashMenu={false}
-      onChange={() => onChange(editor.document as Content)}
-    >
-      {editable && (
-        <SuggestionMenuController
-          triggerCharacter="/"
-          getItems={async (query) =>
-            filterSuggestionItems(
-              [
-                ...getDefaultReactSlashMenuItems(editor),
-                {
-                  title: '콜아웃',
-                  aliases: ['callout', '안내'],
-                  group: '문서',
-                  onItemClick: () => {
-                    insertOrUpdateBlockForSlashMenu(editor, {
-                      type: 'callout',
-                    });
+    <div onFocusCapture={() => onActivate(format, true)}>
+      <BlockNoteView
+        editor={editor}
+        editable={editable}
+        theme={paperTheme}
+        slashMenu={false}
+        onChange={() => onChange(editor.document as Content)}
+      >
+        {editable && (
+          <SuggestionMenuController
+            triggerCharacter="/"
+            getItems={async (query) =>
+              filterSuggestionItems(
+                [
+                  ...getDefaultReactSlashMenuItems(editor),
+                  {
+                    title: '콜아웃',
+                    aliases: ['callout', '안내'],
+                    group: '문서',
+                    onItemClick: () => {
+                      insertOrUpdateBlockForSlashMenu(editor, {
+                        type: 'callout',
+                      });
+                    },
                   },
-                },
-              ],
-              query,
-            )
-          }
-        />
-      )}
-    </BlockNoteView>
+                ],
+                query,
+              )
+            }
+          />
+        )}
+      </BlockNoteView>
+    </div>
   );
 }

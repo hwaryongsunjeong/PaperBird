@@ -29,7 +29,7 @@ export const searchBox = style({
   display: 'flex',
   alignItems: 'center',
   gap: v.space.sm,
-  maxWidth: '470px',
+  maxWidth: '650px',
   flex: 1,
   margin: '0 auto',
   color: v.color.muted,
@@ -66,7 +66,7 @@ export const side = style({
   width: v.size.side,
   flexShrink: 0,
   padding: v.inset.sidebar,
-  background: v.color.surface,
+  background: v.color.background,
   borderRight: line,
   overflowY: 'auto',
   '@media': { '(max-width:850px)': { display: 'none' } },
@@ -308,25 +308,20 @@ export const previewPage = style({
   boxShadow: v.shadow.paper,
 });
 export const paper = style({
-  maxWidth: v.size.page,
-  margin: v.inset.pageMargin,
-  background: v.color.paper,
-  color: v.color.paperText,
-  border: '1px solid ' + v.color.softLine,
-  borderRadius: v.radius.md,
-  boxShadow: v.shadow.paper,
-  overflow: 'hidden',
+  position: 'relative',
+  minWidth: 0,
+  flex: 1,
+  color: v.color.text,
+  background: v.color.background,
 });
-export const paperBar = style({
-  display: 'flex',
-  alignItems: 'center',
-  flexWrap: 'wrap',
-  gap: v.space.md,
-  background: v.color.bar,
-  padding: v.inset.paperBar,
-  borderBottom: '1px solid ' + v.color.paperLine,
+export const paperBody = style({
+  width: 'min(calc(100% - 104px),760px)',
+  margin: '0 auto',
+  padding: '72px 0 130px',
+  '@media': {
+    '(max-width:760px)': { width: 'calc(100% - 32px)', paddingTop: 32 },
+  },
 });
-export const paperBody = style({ padding: v.inset.paperBody });
 export const titleInput = style({
   fontFamily: v.font.display,
   fontSize: v.fontSize.display,
@@ -339,7 +334,7 @@ export const titleInput = style({
 });
 export const docSection = style({
   marginTop: v.space.lg,
-  borderTop: '1px solid ' + v.color.softLine,
+
   paddingTop: v.space.md,
 });
 export const numeric = style({
@@ -347,7 +342,7 @@ export const numeric = style({
   fontVariantNumeric: 'tabular-nums',
 });
 globalStyle(paper + ' .bn-editor', {
-  paddingInline: 24,
+  paddingInline: 0,
   background: v.color.paper,
   color: v.color.paperText,
   fontFamily: v.font.body,
@@ -372,3 +367,182 @@ globalStyle(gnb + ' > ' + searchBox, {
 globalStyle(galleryCol + ' button[aria-pressed=true]', {
   background: v.color.surface,
 });
+export const docMain = style({ padding: 0 });
+globalStyle(docMain + ' > div', { maxWidth: 'none' });
+export const pageHead = style({
+  height: 56,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+  padding: '0 20px',
+  borderBottom: line,
+  background: v.color.background,
+  position: 'sticky',
+  top: v.size.top,
+  zIndex: 2,
+});
+globalStyle(pageHead + ' nav', { margin: 0 });
+export const toolbar = style({
+  minHeight: 45,
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: 2,
+  padding: '4px 12px',
+  borderBottom: line,
+  background: v.color.background,
+  position: 'sticky',
+  top: 'calc(' + v.size.top + ' + 56px)',
+  zIndex: 2,
+});
+export const editorColumns = style({
+  display: 'flex',
+  position: 'relative',
+  minHeight: 'calc(100dvh - 149px)',
+});
+export const templatePanel = style({
+  width: 'min(400px,40%)',
+  minWidth: 270,
+  borderLeft: line,
+  padding: '12px 16px',
+  height: 'calc(100dvh - 149px)',
+  position: 'sticky',
+  top: 149,
+  overflowY: 'auto',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 10,
+  background: v.color.background,
+  '@media': {
+    '(max-width:760px)': {
+      position: 'fixed',
+      right: 0,
+      bottom: 0,
+      top: 'auto',
+      width: 'min(400px,94vw)',
+      zIndex: 3,
+      boxShadow: v.shadow.panel,
+    },
+  },
+});
+globalStyle(templatePanel + ' .' + searchBox, {
+  minHeight: 32,
+  flex: 'none',
+  margin: 0,
+  maxWidth: 'none',
+});
+globalStyle(templatePanel + ' .' + docRow, {
+  flexShrink: 0,
+  border: 0,
+  padding: '9px 4px',
+});
+globalStyle(templatePanel + ' > header', { borderBottom: line });
+globalStyle(templatePanel + ' .' + tile, {
+  background: v.color.selected,
+  color: v.color.info,
+});
+export const chips = style({ display: 'flex', gap: 4, flexWrap: 'wrap' });
+globalStyle(chips + ' button', {
+  borderRadius: v.radius.pill,
+  minHeight: 24,
+  padding: '2px 8px',
+  background: v.color.bar,
+  fontSize: v.fontSize.sm,
+});
+globalStyle(chips + ' button[aria-pressed=true]', {
+  background: v.color.selected,
+  color: v.color.burgundy,
+});
+export const quickTemplates = style({
+  position: 'absolute',
+  bottom: 24,
+  left: 'clamp(16px,9%,180px)',
+  maxWidth: 'min(500px,55%)',
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 4,
+  padding: 8,
+  background: v.color.background,
+  border: line,
+  borderRadius: v.radius.md,
+});
+export const byline = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 14,
+  fontSize: v.fontSize.sm,
+  color: v.color.muted,
+  margin: '20px 0',
+});
+globalStyle(paper + ' details', {
+  fontSize: v.fontSize.sm,
+  color: v.color.muted,
+  margin: '12px 0',
+});
+globalStyle(paper + ' details summary', { cursor: 'pointer' });
+export const spaceCrumb = style({
+  height: 56,
+  padding: '16px 20px',
+  borderBottom: line,
+});
+export const spaceBanner = style({
+  height: 186,
+  background: 'linear-gradient(115deg,#2797a3,#2c4279)',
+});
+export const spaceBody = style({
+  maxWidth: 760,
+  margin: '0 auto',
+  padding: '0 16px 40px',
+});
+export const spaceMark = style({
+  width: 72,
+  height: 72,
+  display: 'grid',
+  placeItems: 'center',
+  margin: '-36px auto 24px',
+  position: 'relative',
+  background: '#7952ac',
+  color: v.color.background,
+  borderRadius: v.radius.md,
+});
+globalStyle(spaceBody + ' h1', { textAlign: 'center' });
+globalStyle(spaceBody + ' section', { marginTop: 40 });
+export const startCard = style({
+  border: line,
+  borderRadius: v.radius.md,
+  padding: 0,
+  overflow: 'hidden',
+  textAlign: 'left',
+  background: v.color.surface,
+  display: 'grid',
+  gap: 6,
+});
+globalStyle(startCard + ' > span', {
+  height: 108,
+  display: 'grid',
+  placeItems: 'center',
+  background: '#cfe1fd',
+  color: v.color.burgundy,
+});
+globalStyle(startCard + ' > strong, ' + startCard + ' > small', {
+  padding: '0 12px',
+});
+globalStyle(startCard + ' > small', { paddingBottom: 14 });
+globalStyle(gnb + ' > ' + searchBox, { margin: '0 0 0 clamp(0px,9vw,135px)' });
+globalStyle(gnb + ' input', {
+  background: v.color.background,
+  borderColor: v.color.ink40,
+});
+globalStyle(side + ' input', { margin: '4px 0 8px' });
+globalStyle(inner + ' > .' + row + ' > input', { maxWidth: 216 });
+globalStyle('.bn-editor [data-is-empty-and-focused]::before', {
+  color: v.color.muted,
+});
+
+export const moveTree = style({
+  minHeight: 150,
+  maxHeight: 260,
+  overflow: 'auto',
+});
+globalStyle(docRow + '[aria-pressed=true]', { background: v.color.selected });

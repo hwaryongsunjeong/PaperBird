@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { type Template } from '@paperbird/schemas';
-import { Search, FilePlus2, ArrowRight, ListTree } from 'lucide-react';
-import { Button, Input, Dialog } from './UI';
+import { Search, X, ArrowLeft, ListTree } from 'lucide-react';
+import { Button, Input } from './UI';
 import { TemplateIcon } from './DocumentParts';
 import * as c from './workspace.css';
 export function Preview({ t }: { t: Template }) {
@@ -51,87 +51,80 @@ export function Gallery({
       (!cat || cat === t.category) &&
       (t.name + t.description).toLowerCase().includes(q.toLowerCase()),
   );
-  const current = list.find((t) => t.id === picked) ?? list[0];
+  const current = list.find((t) => t.id === picked);
   return (
-    <Dialog title="템플릿 갤러리" wide close={close}>
-      <div className={c.gallery}>
-        <nav className={c.galleryCol} aria-label="템플릿 범주">
-          <p className={c.small}>범주</p>
-          {['', ...new Set(templates.map((t) => t.category))].map((k) => (
+    <aside className={c.templatePanel} aria-label="템플릿 패널">
+      <header className={c.between}>
+        <strong>페이지 템플릿</strong>
+        <Button variant="icon" aria-label="템플릿 패널 닫기" onClick={close}>
+          <X size={16} />
+        </Button>
+      </header>
+      {current ? (
+        <>
+          <Button onClick={() => setPicked(undefined)}>
+            <ArrowLeft size={14} />
+            목록
+          </Button>
+          <Preview t={current} />
+          {create && (
             <Button
-              key={k}
-              aria-pressed={cat === k}
-              className={c.navItem + ' ' + (cat === k ? c.active : '')}
-              onClick={() => setCat(k)}
+              variant="primary"
+              disabled={pending}
+              onClick={() => create(current.id)}
             >
-              {k || '전체 템플릿'}
-              <small className={c.push}>
-                {templates.filter((t) => !k || t.category === k).length}
-              </small>
+              현재 문서에 적용
             </Button>
-          ))}
-        </nav>
-        <div className={c.galleryCol}>
+          )}
+        </>
+      ) : (
+        <>
+          <small>개발 스튜디오</small>
           <div className={c.searchBox}>
-            <Search size={16} />
+            <Search size={15} />
             <Input
+              placeholder="이름이나 주제로 검색"
               aria-label="템플릿 검색"
-              placeholder="템플릿 검색"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
+          <div className={c.chips}>
+            {['', ...new Set(templates.map((t) => t.category))].map((k) => (
+              <Button
+                key={k}
+                aria-pressed={cat === k}
+                onClick={() => setCat(k)}
+              >
+                {k || '전체'}
+              </Button>
+            ))}
+          </div>
+          <p className={c.small}>{list.length}개 템플릿</p>
           {loading ? (
-            <p className={c.skeleton} aria-label="불러오는 중" />
+            <div className={c.skeleton} />
           ) : (
             list.map((t) => (
               <button
-                key={t.id}
-                aria-pressed={current?.id === t.id}
                 className={c.docRow}
+                key={t.id}
                 onClick={() => setPicked(t.id)}
               >
                 <span className={c.tile}>
                   <TemplateIcon category={t.category} />
                 </span>
-                <span className={c.ellipsis}>
+                <span>
                   <strong>{t.name}</strong>
                   <br />
                   <small>{t.description}</small>
                 </span>
-                {current?.id === t.id && <ArrowRight size={16} />}
               </button>
             ))
           )}
-          {!loading && !list.length && (
-            <p className={c.empty}>검색 결과가 없습니다.</p>
-          )}
-          {error && <p role="alert">{error}</p>}
-        </div>
-        <section className={c.detail}>
-          {current && <Preview t={current} />}{' '}
-          {create && (
-            <div className={c.row}>
-              {current && (
-                <Button
-                  variant="solid"
-                  disabled={pending}
-                  onClick={() => create(current.id)}
-                >
-                  이 템플릿 사용
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                disabled={pending}
-                onClick={() => create()}
-              >
-                <FilePlus2 size={15} />빈 문서
-              </Button>
-            </div>
-          )}
-        </section>
-      </div>
-    </Dialog>
+          {!loading && !list.length && <p>일치하는 템플릿이 없습니다.</p>}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </aside>
   );
 }

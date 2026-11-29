@@ -7,28 +7,46 @@ import {
   getSubmissionReadiness,
   templateSchema,
   type Document,
+  type Template,
   type TreeItem,
   type User,
 } from '@paperbird/schemas';
 import { request } from './client';
-import { MissingNotice } from './DocumentParts';
-import { Button, Menu, Input, Dialog, Select, Badge } from './UI';
+import { Gallery } from './Gallery';
+import type { Format, FormatCommand } from './SectionEditor';
+import {
+  Bold,
+  Italic,
+  Underline,
+  List,
+  ListOrdered,
+  ListChecks,
+  Table2,
+  Image as ImageIcon,
+  MessageSquare,
+  Undo,
+  Redo,
+  LayoutTemplate,
+  Type,
+} from 'lucide-react';
+import { DocumentTree, MissingNotice } from './DocumentParts';
+import { Button, Menu, Input, Dialog, Badge } from './UI';
 import { body } from './ui.css';
 import * as c from './workspace.css';
 import {
   CloudCheck,
   Ellipsis,
   PenLine,
-  Eye,
   Check,
-  Save,
   CalendarDays,
   UserRound,
-  FileText,
 } from 'lucide-react';
 const Editor = dynamic(() => import('./SectionEditor'), { ssr: false });
 export function DocumentView({
   initial,
+  breadcrumb,
+  templates,
+  suggested,
   user,
   items,
   createChild,
@@ -37,6 +55,9 @@ export function DocumentView({
   clearActions,
 }: {
   initial: Document;
+  breadcrumb: React.ReactNode;
+  templates: Template[];
+  suggested: Template | null;
   user: User;
   items: TreeItem[];
   createChild: () => void;
@@ -53,6 +74,17 @@ export function DocumentView({
     [dialog, setDialog] = useState(''),
     [parent, setParent] = useState(doc.parent_id ?? ''),
     [name, setName] = useState('');
+  const [moveSearch, setMoveSearch] = useState<string | null>(null);
+  const [panel, setPanel] = useState(
+    !initial.template_id && !initial.is_submitted,
+  );
+  const [panelTemplate, setPanelTemplate] = useState<Template | null>(
+    suggested,
+  );
+  const format = useRef<Format | null>(null);
+  function runFormat(command: FormatCommand) {
+    format.current?.(command);
+  }
   const qc = useQueryClient();
   const endpoint = '/documents/' + doc.document_id;
   const canEdit =
@@ -133,6 +165,22 @@ export function DocumentView({
     mutationFn: async (kind: string) => {
       await flush();
       if (kind === 'save') return;
+      if (kind.startsWith('apply/')) {
+        const saved = await request(
+          user,
+          endpoint + '/templates/' + encodeURIComponent(kind.slice(6)),
+          documentSchema,
+          'POST',
+        );
+        latest.current = saved;
+        lastSaved.current = saved;
+        setDoc(saved);
+        setPanel(false);
+        format.current = null;
+        setState('임시저장됨');
+        refresh();
+        return;
+      }
       if (kind === 'delete') {
         await request(user, endpoint, { parse: () => null }, 'DELETE');
         refresh();
@@ -201,9 +249,14 @@ export function DocumentView({
   }
   function openDialog(value: string) {
     clearActions();
+    if (value === 'move') {
+      setParent(doc.parent_id ?? '');
+      setMoveSearch(null);
+    }
     setDialog(value);
   }
   const actions = [
+    { label: '임시저장', run: () => action.mutate('save') },
     { label: '이동', run: () => openDialog('move') },
     { label: '템플릿으로 저장', run: () => openDialog('template') },
     { label: '하위 문서 만들기', run: createChild },
@@ -226,40 +279,39 @@ export function DocumentView({
   }
   return (
     <article>
-      <header className={c.between}>
-        <div className={c.row}>
-          <FileText size={18} />
-          <strong>{doc.type ? '보고서 문서' : '워크스페이스 문서'}</strong>
-        </div>
+      <header className={c.pageHead}>
+        {breadcrumb}
         <div className={c.row}>
           <span className={c.small} role="status">
             <CloudCheck size={14} /> {state}
           </span>
           {canEdit && (
             <>
-              <Button variant="secondary" onClick={() => setEdit(!edit)}>
-                {edit ? <Eye size={15} /> : <PenLine size={15} />}{' '}
-                {edit ? '읽기 화면' : '편집'}
-              </Button>
-              {edit && (
+              {edit ? (
                 <>
                   <Button
-                    variant="secondary"
-                    disabled={action.isPending}
-                    onClick={() => action.mutate('save')}
-                  >
-                    <Save size={14} />
-                    임시저장
-                  </Button>
-                  <Button
-                    variant="solid"
+                    variant="primary"
                     disabled={action.isPending}
                     onClick={() => action.mutate('submit')}
                   >
-                    <Check size={15} />
-                    제출
+                    <Check size={14} />
+                    게시
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setEdit(false);
+                      setPanel(false);
+                    }}
+                  >
+                    닫기
                   </Button>
                 </>
+              ) : (
+                <Button variant="secondary" onClick={() => setEdit(true)}>
+                  <PenLine size={14} />
+                  편집
+                </Button>
               )}
               <Menu
                 label="페이지 더보기"
@@ -271,72 +323,123 @@ export function DocumentView({
           )}
         </div>
       </header>
-      <div className={c.paper}>
-        <div className={c.paperBar}>
-          <Badge status={doc.status} />
-          <small className={c.small}>
-            <UserRound size={13} /> {doc.authors.join(', ')}
-          </small>
-          <time className={c.small} dateTime={initial.updated_at}>
-            {initial.updated_at.slice(0, 10)} 수정
-          </time>
-        </div>
-        <div className={c.paperBody}>
-          {canEdit && edit ? (
-            <Input
-              disabled={action.isPending}
-              className={c.titleInput}
-              placeholder="문서 제목"
-              aria-label="문서 제목"
-              value={doc.title}
-              onChange={(e) => change({ title: e.target.value })}
-            />
-          ) : (
-            <h1>{doc.title || '제목 없는 문서'}</h1>
-          )}
-          <div className={c.row}>
-            <CalendarDays size={15} />
-            {edit && canEdit ? (
-              (['period_start', 'period_end'] as const).map((k, i) => (
-                <label className={c.small} key={k}>
-                  {i ? '종료일' : '시작일'}{' '}
-                  <Input
-                    disabled={action.isPending}
-                    type="date"
-                    value={doc[k] ?? ''}
-                    onChange={(e) => change({ [k]: e.target.value || null })}
-                  />
-                </label>
-              ))
+      {edit && canEdit && <FormatToolbar onCommand={runFormat} />}
+      <div className={c.editorColumns}>
+        <div className={c.paper}>
+          <div className={c.paperBody}>
+            {canEdit && edit ? (
+              <Input
+                disabled={action.isPending}
+                className={c.titleInput}
+                placeholder="문서 제목"
+                aria-label="문서 제목"
+                value={doc.title}
+                onChange={(e) => change({ title: e.target.value })}
+              />
             ) : (
-              <small>
-                {doc.period_start ?? '기간 미정'} –{' '}
-                {doc.period_end ?? '기간 미정'}
-              </small>
+              <h1>{doc.title || '제목 없는 문서'}</h1>
             )}
-          </div>
-          {doc.sections.map((s) => (
-            <section className={c.docSection} key={s.section_id}>
+            <div className={c.byline}>
+              <span>
+                <UserRound size={15} /> {doc.authors.join(', ')}
+              </span>
+              <Badge status={doc.status} />
+              <time>{initial.updated_at.slice(0, 10)}</time>
+            </div>
+            <details open={doc.template_id !== null || undefined}>
+              <summary>문서 속성</summary>
               <div className={c.row}>
-                <h2>{s.heading}</h2>
-                {doc.required_section_ids.includes(s.section_id) && (
-                  <small className={c.small}>필수</small>
+                <CalendarDays size={15} />
+                {edit && canEdit ? (
+                  (['period_start', 'period_end'] as const).map((k, i) => (
+                    <label className={c.small} key={k}>
+                      {i ? '종료일' : '시작일'}{' '}
+                      <Input
+                        disabled={action.isPending}
+                        type="date"
+                        value={doc[k] ?? ''}
+                        onChange={(e) =>
+                          change({ [k]: e.target.value || null })
+                        }
+                      />
+                    </label>
+                  ))
+                ) : (
+                  <small>
+                    {doc.period_start ?? '기간 미정'} –{' '}
+                    {doc.period_end ?? '기간 미정'}
+                  </small>
                 )}
               </div>
-              <Editor
-                content={s.content}
-                editable={edit && canEdit && !action.isPending}
-                onChange={(content) =>
-                  change({
-                    sections: latest.current.sections.map((x) =>
-                      x.section_id === s.section_id ? { ...x, content } : x,
-                    ),
-                  })
-                }
-              />
-            </section>
-          ))}
+            </details>
+            {doc.sections.map((s) => (
+              <section className={c.docSection} key={s.section_id}>
+                <div className={c.row}>
+                  {(doc.template_id || s.heading !== '본문') && (
+                    <h2>{s.heading}</h2>
+                  )}
+                  {doc.required_section_ids.includes(s.section_id) && (
+                    <small className={c.small}>필수</small>
+                  )}
+                </div>
+                <Editor
+                  onActivate={(fn, focused) => {
+                    if (focused || !format.current) format.current = fn;
+                  }}
+                  content={s.content}
+                  editable={edit && canEdit && !action.isPending}
+                  onChange={(content) =>
+                    change({
+                      sections: latest.current.sections.map((x) =>
+                        x.section_id === s.section_id ? { ...x, content } : x,
+                      ),
+                    })
+                  }
+                />
+              </section>
+            ))}
+          </div>
         </div>
+        {edit && canEdit && !doc.template_id && (
+          <div className={c.quickTemplates}>
+            {templates.slice(0, 3).map((t) => (
+              <Button
+                key={t.id}
+                variant="secondary"
+                onClick={() => {
+                  setPanelTemplate(t);
+                  setPanel(true);
+                }}
+              >
+                {t.name}
+              </Button>
+            ))}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setPanelTemplate(null);
+                setPanel(true);
+              }}
+            >
+              <LayoutTemplate size={14} />
+              템플릿 전체 보기
+            </Button>
+          </div>
+        )}
+        {edit && panel && (
+          <Gallery
+            key={panelTemplate?.id ?? 'all'}
+            initial={panelTemplate}
+            templates={templates}
+            pending={action.isPending}
+            loading={false}
+            close={() => setPanel(false)}
+            create={(id) => {
+              if (id) action.mutate('apply/' + id);
+            }}
+            error={action.error?.message}
+          />
+        )}
       </div>
       <MissingNotice fields={notice} />
       {action.error &&
@@ -346,6 +449,7 @@ export function DocumentView({
         )}
       {(dialog || showActions) && (
         <Dialog
+          wide={dialog === 'move'}
           title={
             dialog === 'move'
               ? '문서 이동'
@@ -372,26 +476,51 @@ export function DocumentView({
               <>
                 {dialog === 'move' ? (
                   <>
-                    <p>{doc.title || '제목 없는 문서'}</p>
-                    <small>이동할 상위 문서</small>
-                    <Select
-                      label="상위 문서 선택"
-                      value={parent}
-                      onChange={setParent}
-                      options={[
-                        { value: '', label: '개발 스튜디오 (최상위)' },
-                        ...items
+                    <p>
+                      ‘{doc.title || '제목 없는 문서'}’의 새 위치를 선택하세요.
+                    </p>
+                    <div className={c.row}>
+                      <Button
+                        aria-pressed={moveSearch === null}
+                        onClick={() => setMoveSearch(null)}
+                      >
+                        트리에서 찾기
+                      </Button>
+                      <Button
+                        aria-pressed={moveSearch !== null}
+                        onClick={() => setMoveSearch('')}
+                      >
+                        제목 검색
+                      </Button>
+                    </div>
+                    <small>대상 공간</small>
+                    <Button variant="secondary" onClick={() => setParent('')}>
+                      개발 스튜디오 · 최상위
+                    </Button>
+                    <div className={c.moveTree}>
+                      {moveSearch !== null && (
+                        <Input
+                          aria-label="목적지 검색"
+                          value={moveSearch}
+                          onChange={(e) => setMoveSearch(e.target.value)}
+                        />
+                      )}
+                      <DocumentTree
+                        open={setParent}
+                        current={parent}
+                        items={items
                           .filter(
                             (x) =>
                               !descendants.has(x.document_id) &&
-                              x.authors.includes(user.id),
+                              x.authors.includes(user.id) &&
+                              (!moveSearch || x.title.includes(moveSearch)),
                           )
                           .map((x) => ({
-                            value: x.document_id,
-                            label: x.title || '제목 없는 문서',
-                          })),
-                      ]}
-                    />
+                            ...x,
+                            parent_id: moveSearch ? null : x.parent_id,
+                          }))}
+                      />
+                    </div>
                   </>
                 ) : dialog === 'template' ? (
                   <label>
@@ -413,6 +542,7 @@ export function DocumentView({
                     variant="solid"
                     disabled={
                       action.isPending ||
+                      (dialog === 'move' && parent === (doc.parent_id ?? '')) ||
                       (dialog === 'template' && !name.trim())
                     }
                     onClick={() => action.mutate(dialog)}
@@ -430,5 +560,65 @@ export function DocumentView({
         </Dialog>
       )}
     </article>
+  );
+}
+
+function FormatToolbar({
+  onCommand,
+}: {
+  onCommand: (key: FormatCommand) => void;
+}) {
+  return (
+    <div className={c.toolbar} role="toolbar" aria-label="본문 서식">
+      <Menu
+        label="문단 서식"
+        trigger={
+          <>
+            <Type size={15} />
+            본문 ▾
+          </>
+        }
+        choices={(
+          ['paragraph', 'heading', 'heading2', 'heading3'] as const
+        ).map((k, i) => ({
+          label: i ? '제목 ' + i : '본문',
+          run: () => onCommand(k),
+        }))}
+      />
+      {(
+        [
+          { key: 'bold', label: '굵게', Icon: Bold },
+          { key: 'italic', label: '기울임', Icon: Italic },
+          { key: 'underline', label: '밑줄', Icon: Underline },
+          { key: 'bulletListItem', label: '글머리 목록', Icon: List },
+          {
+            key: 'numberedListItem',
+            label: '번호 목록',
+            Icon: ListOrdered,
+          },
+          { key: 'checkListItem', label: '체크리스트', Icon: ListChecks },
+          { key: 'table', label: '표', Icon: Table2 },
+          { key: 'image', label: '이미지', Icon: ImageIcon },
+          { key: 'callout', label: '콜아웃', Icon: MessageSquare },
+          { key: 'undo', label: '실행 취소', Icon: Undo },
+          { key: 'redo', label: '다시 실행', Icon: Redo },
+        ] satisfies {
+          key: FormatCommand;
+          label: string;
+          Icon: typeof Bold;
+        }[]
+      ).map(({ key, label, Icon }) => (
+        <Button
+          variant="icon"
+          key={key}
+          aria-label={label}
+          title={label}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onCommand(key)}
+        >
+          <Icon size={16} />
+        </Button>
+      ))}
+    </div>
   );
 }
