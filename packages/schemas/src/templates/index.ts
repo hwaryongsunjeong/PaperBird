@@ -1,3 +1,5 @@
+import { sectionColumns } from './layouts';
+import { marketing } from './marketing';
 import { meetings } from './meetings';
 import { people } from './people';
 import { development } from './development';
@@ -93,6 +95,7 @@ const reports = [
 export const defaultTemplates: Template[] = [
   ...reports,
   ...[
+    ...marketing,
     ...meetings,
     ...people,
     ...development,
@@ -107,14 +110,42 @@ export const defaultTemplates: Template[] = [
     description: item.headings.join(' · '),
     report_type: null,
     required_fields: [...base.required_fields],
-    sections: item.headings.map((heading, i) =>
-      section(
+    sections: item.headings.map((heading, i) => {
+      const result = section(
         item.id + '-' + (i + 1),
         heading,
         heading,
         i === 0,
         i === item.headings.length - 1 ? 'checkListItem' : 'paragraph',
-      ),
-    ),
+      );
+      const columns = sectionColumns[item.id]?.[i];
+      if (columns)
+        return {
+          ...result,
+          initial_blocks: [
+            {
+              type: 'table',
+              content: {
+                type: 'tableContent',
+                headerRows: 1,
+                rows: [
+                  {
+                    cells: columns.map((text) => [
+                      { type: 'text', text, styles: {} },
+                    ]),
+                  },
+                  { cells: columns.map(() => []) },
+                ],
+              },
+            },
+          ],
+        };
+      if (item.id === 'cloud-map' && i === 1)
+        return {
+          ...result,
+          initial_blocks: [{ type: 'image', props: { url: '' } }],
+        };
+      return result;
+    }),
   })),
 ];

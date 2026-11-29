@@ -77,6 +77,10 @@ function hasContent(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(hasContent);
   if (!value || typeof value !== 'object') return false;
   const node = value as Record<string, unknown>;
+  if (node.type === 'tableContent' && Array.isArray(node.rows)) {
+    const headers = typeof node.headerRows === 'number' ? node.headerRows : 0;
+    return node.rows.slice(headers).some(hasContent);
+  }
   if (
     node.type === 'image' &&
     node.props &&
