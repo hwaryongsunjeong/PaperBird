@@ -72,13 +72,19 @@ export function DocumentTree({
   current,
   child,
   more,
+  move,
+  userId,
 }: {
   items: TreeItem[];
   open: (id: string) => void;
   current?: string;
   child?: (id: string) => void;
+  move?: (source: string, target: string) => void;
+  userId?: string;
   more?: (id: string) => void;
 }) {
+  const [source, setSource] = useState<string | null>(null),
+    [target, setTarget] = useState<string | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
   const [peek, setPeek] = useState<{
     doc: TreeItem;
@@ -117,11 +123,48 @@ export function DocumentTree({
             return (
               <li key={id}>
                 <div
+                  draggable={!!move && !!userId && d.authors.includes(userId)}
+                  onDragStart={(e) => {
+                    if (!move) return;
+                    hide();
+                    setSource(id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', id);
+                  }}
+                  onDragOver={(e) => {
+                    if (source && source !== id && move) {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      setTarget(id);
+                    }
+                  }}
+                  onDragLeave={(e) => {
+                    if (
+                      !e.currentTarget.contains(e.relatedTarget as Node | null)
+                    )
+                      setTarget(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (source && source !== id) move?.(source, id);
+                    setSource(null);
+                    setTarget(null);
+                  }}
+                  onDragEnd={() => {
+                    setSource(null);
+                    setTarget(null);
+                  }}
                   onMouseEnter={(e) => show(d, e.currentTarget)}
                   onMouseLeave={hide}
                   onFocus={(e) => show(d, e.currentTarget)}
                   onBlur={hide}
-                  className={c.treeRow + ' ' + (id === current ? c.active : '')}
+                  className={
+                    c.treeRow +
+                    ' ' +
+                    (target === id ? c.dropTarget : '') +
+                    ' ' +
+                    (id === current ? c.active : '')
+                  }
                 >
                   {has ? (
                     <Button
@@ -154,6 +197,9 @@ export function DocumentTree({
                       {d.title || '제목 없는 문서'}
                     </span>
                   </Button>
+                  {d.is_submitted === false && (
+                    <small className={c.small}>초안</small>
+                  )}
                   <span className={c.treeAction}>
                     {child && (
                       <Button

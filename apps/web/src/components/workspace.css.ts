@@ -113,7 +113,10 @@ export const navItem = style({
   justifyContent: 'flex-start',
   fontSize: v.fontSize.md,
 });
-export const active = style({ background: v.color.selected });
+export const active = style({
+  background: v.color.selected,
+  boxShadow: 'inset 3px 0 ' + v.color.burgundy,
+});
 export const divider = style({
   border: 0,
   borderTop: line,
@@ -718,3 +721,53 @@ globalStyle(
     ' button[aria-pressed=true]',
   { color: v.color.burgundy, background: v.color.selected },
 );
+
+export const resize = style({
+  position: 'sticky',
+  top: v.size.top,
+  height: 'calc(100dvh - ' + v.size.top + ')',
+  width: 6,
+  marginLeft: -3,
+  marginRight: -3,
+  flexShrink: 0,
+  zIndex: 2,
+  cursor: 'col-resize',
+  touchAction: 'none',
+  selectors: {
+    '&:hover,&:focus-visible,&:active': { background: v.color.burgundy },
+  },
+  '@media': { '(max-width:850px)': { display: 'none' } },
+});
+export const dropTarget = style({
+  outline: '2px solid ' + v.color.burgundy,
+  background: v.color.selected,
+});
+export const headingAnchor = style({
+  opacity: 0,
+  color: v.color.muted,
+  selectors: { 'h2:hover &, &:focus-visible': { opacity: 1 } },
+});
+
+export const navLine = style({ display: 'flex', alignItems: 'center' });
+
+export const edgeCollapse = style({
+  position: 'sticky',
+  top: 'calc(' + v.size.top + ' + 12px)',
+  alignSelf: 'flex-start',
+  marginTop: 12,
+  marginLeft: -12,
+  marginRight: -12,
+  width: 24,
+  height: 24,
+  zIndex: 3,
+  opacity: 0,
+  border: line,
+  borderRadius: v.radius.pill,
+  background: v.color.background,
+  color: v.color.muted,
+  selectors: {
+    [`${resize}:hover + &, ${resize}:focus-visible + &, &:hover, &:focus-visible`]:
+      { opacity: 1 },
+  },
+  '@media': { '(max-width:850px)': { display: 'none' } },
+});

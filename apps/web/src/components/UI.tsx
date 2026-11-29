@@ -52,18 +52,26 @@ export type Choice = {
   active?: boolean;
   disabled?: boolean;
 };
+export function menuFocusIndex(key: string, index: number, count: number) {
+  if (!count) return -1;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return (index + (key === 'ArrowDown' ? 1 : -1) + count) % count;
+}
 export function Menu({
   label,
   trigger,
   choices,
   variant = 'ghost',
   note,
+  placement,
 }: {
   label: string;
   trigger: ReactNode;
   choices: Choice[];
   variant?: keyof typeof c.variants;
   note?: string;
+  placement?: 'side';
 }) {
   const [shown, setShown] = useState(false);
   const root = useRef<HTMLSpanElement>(null),
@@ -105,30 +113,35 @@ export function Menu({
             ) ?? [],
           );
           const i = all.indexOf(document.activeElement as HTMLButtonElement);
-          all[
-            e.key === 'Home'
-              ? 0
-              : e.key === 'End'
-                ? all.length - 1
-                : (i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) %
-                  all.length
-          ]?.focus();
+          all[menuFocusIndex(e.key, i, all.length)]?.focus();
         }
       }}
     >
       <button
         ref={toggle}
         className={c.button + ' ' + c.variants[variant]}
+        title={label}
         aria-label={label}
         aria-haspopup="menu"
         aria-controls={id}
         aria-expanded={shown}
+        onKeyDown={(e) => {
+          if (!shown && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setShown(true);
+          }
+        }}
         onClick={() => setShown(!shown)}
       >
         {trigger}
       </button>
       {shown && (
-        <span id={id} role="menu" aria-label={label} className={c.menu}>
+        <span
+          id={id}
+          role="menu"
+          aria-label={label}
+          className={c.menu + ' ' + (placement === 'side' ? c.sideMenu : '')}
+        >
           {note && <small>{note}</small>}
           {choices.map((x) => (
             <Button

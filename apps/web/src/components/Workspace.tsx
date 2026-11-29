@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   documentSchema,
@@ -31,6 +31,11 @@ import {
   ArrowUpRight,
   UserRound,
   FolderOpen,
+  Star,
+  Boxes,
+  Calendar,
+  SlidersHorizontal,
+  Ellipsis,
 } from 'lucide-react';
 import * as css from './workspace.css';
 const roles = {
@@ -39,6 +44,8 @@ const roles = {
   executive: '임원',
   admin: '관리자',
 } as const;
+export const clampSidebar = (width: number) =>
+  Math.min(500, Math.max(200, width));
 export default function Workspace({ initialId }: { initialId: string }) {
   const [role, setRole] = useState<User['role']>('member');
   return (
@@ -66,10 +73,13 @@ function WorkspaceContent({
     [id, setId] = useState(initialId),
     [preview, setPreview] = useState<Template | null>(null),
     [search, setSearch] = useState(''),
+    [searchOpen, setSearchOpen] = useState(false),
+    [width, setWidth] = useState(320),
     [treeFilter, setTreeFilter] = useState(''),
     [recentFilter, setRecentFilter] = useState(''),
     [recentKind, setRecentKind] = useState('전체'),
     [sidebar, setSidebar] = useState(false),
+    [filterVisible, setFilterVisible] = useState(true),
     [spacesOpen, setSpacesOpen] = useState(true),
     [treeActions, setTreeActions] = useState(false),
     [recent, setRecent] = useState<string[]>(() => {
@@ -86,6 +96,7 @@ function WorkspaceContent({
         return [];
       }
     });
+  const dragOffset = useRef<number | null>(null);
   const qc = useQueryClient();
   const prefix = ['workspace', user.id];
   const catalog = useQuery({
@@ -110,6 +121,7 @@ function WorkspaceContent({
     (d): d is TreeItem => 'document_id' in d,
   );
   function open(id: string) {
+    setSearchOpen(false);
     setId(id);
     setView('doc');
     setTreeActions(false);
@@ -145,6 +157,13 @@ function WorkspaceContent({
     },
   });
 
+  const move = useMutation({
+    mutationFn: ({ source, target }: { source: string; target: string }) =>
+      request(user, '/documents/' + source + '/move', documentSchema, 'PATCH', {
+        parent_id: target,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: prefix }),
+  });
   const recentDocs = recent.flatMap((id) =>
     items.filter((d) => d.document_id === id),
   );
@@ -158,6 +177,7 @@ function WorkspaceContent({
     { id: 'gallery', label: '템플릿', Icon: LayoutTemplate },
   ];
   function showGallery(t: Template | null = null) {
+    setSearchOpen(false);
     setPreview(t);
     setSearch('');
     if (role === 'admin') {
@@ -239,7 +259,8 @@ function WorkspaceContent({
         <div
           className={css.searchBox}
           onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) setSearch('');
+            if (!e.currentTarget.contains(e.relatedTarget))
+              setSearchOpen(false);
           }}
         >
           <Search size={17} />
@@ -247,18 +268,22 @@ function WorkspaceContent({
             aria-label="전역 검색"
             placeholder="문서와 템플릿 검색"
             value={search}
+            onFocus={() => setSearchOpen(true)}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setSearch('');
+              if (e.key === 'Escape') setSearchOpen(false);
               if (e.key === 'Enter') {
-                if (matches[0]) open(matches[0].document_id);
+                if (!term && recentDocs[0]) open(recentDocs[0].document_id);
+                else if (!term) return;
+                else if (matches[0]) open(matches[0].document_id);
                 else if (templateMatches[0]) showGallery(templateMatches[0]);
               }
             }}
           />
-          {term && (
+          {searchOpen && (
             <div className={css.results}>
-              {matches.map((d) => (
+              {!term && <strong>최근 열어 본 문서</strong>}
+              {(term ? matches : recentDocs.slice(0, 5)).map((d) => (
                 <Button
                   key={d.document_id}
                   className={css.navItem}
@@ -268,17 +293,21 @@ function WorkspaceContent({
                   {d.title}
                 </Button>
               ))}
-              {templateMatches.map((t) => (
-                <Button
-                  key={t.id}
-                  className={css.navItem}
-                  onClick={() => showGallery(t)}
-                >
-                  <LayoutTemplate size={15} />
-                  {t.name}
-                </Button>
-              ))}
-              {!matches.length && !templateMatches.length && (
+              {term &&
+                templateMatches.map((t) => (
+                  <Button
+                    key={t.id}
+                    className={css.navItem}
+                    onClick={() => showGallery(t)}
+                  >
+                    <LayoutTemplate size={15} />
+                    {t.name}
+                  </Button>
+                ))}
+              {!term && !recentDocs.length && (
+                <p>최근 열어 본 문서가 없습니다.</p>
+              )}
+              {term && !matches.length && !templateMatches.length && (
                 <p>검색 결과가 없습니다.</p>
               )}
             </div>
@@ -345,6 +374,7 @@ function WorkspaceContent({
       </header>
       <div className={css.split}>
         <aside
+          style={{ width }}
           className={
             css.side +
             ' ' +
@@ -353,15 +383,57 @@ function WorkspaceContent({
         >
           <nav aria-label="바로가기">
             {nav.map(({ id: key, label, Icon }) => (
-              <Button
-                key={key}
-                className={css.navItem + ' ' + (key === view ? css.active : '')}
-                onClick={() => navigate(key)}
-              >
-                <Icon size={17} />
-                {label}
-              </Button>
+              <div key={key} className={css.navLine}>
+                <Button
+                  className={
+                    css.navItem + ' ' + (key === view ? css.active : '')
+                  }
+                  onClick={() => navigate(key)}
+                >
+                  <Icon size={17} />
+                  {label}
+                </Button>
+                {key === 'recent' && (
+                  <Menu
+                    placement="side"
+                    label="최근 문서 펼치기"
+                    variant="icon"
+                    trigger={<ChevronRight size={14} />}
+                    note={
+                      recentDocs.length ? undefined : '최근 문서가 없습니다.'
+                    }
+                    choices={recentDocs.slice(0, 6).map((d) => ({
+                      id: d.document_id,
+                      label: d.title || '제목 없는 문서',
+                      run: () => open(d.document_id),
+                    }))}
+                  />
+                )}
+              </div>
             ))}
+            <Menu
+              placement="side"
+              label="별표 표시"
+              trigger={
+                <>
+                  <Star size={16} />
+                  별표 표시 <ChevronRight size={14} />
+                </>
+              }
+              choices={[]}
+              note="별표 목록은 준비 중입니다."
+            />
+            <Menu
+              placement="side"
+              label="앱"
+              trigger={
+                <>
+                  <Boxes size={16} />앱 <ChevronRight size={14} />
+                </>
+              }
+              choices={[]}
+              note="앱 연결은 준비 중입니다."
+            />
           </nav>
           <Button
             className={css.navItem}
@@ -390,8 +462,44 @@ function WorkspaceContent({
                   >
                     <BookOpen size={15} />내 작업 바로가기
                   </Button>
+                  <Menu
+                    placement="side"
+                    label="스페이스 작업"
+                    trigger={
+                      <>
+                        <Ellipsis size={14} />
+                        스페이스 작업
+                      </>
+                    }
+                    choices={[
+                      { label: '개요 열기', run: () => navigate('space') },
+                    ]}
+                  />
+                  <Menu
+                    placement="side"
+                    label="캘린더"
+                    trigger={
+                      <>
+                        <Calendar size={15} />
+                        캘린더
+                      </>
+                    }
+                    choices={[]}
+                    note="캘린더는 준비 중입니다."
+                  />
                   <div className={css.between}>
                     <strong className={css.small}>문서 트리</strong>
+                    <Button
+                      variant="icon"
+                      aria-label="제목 필터 전환"
+                      aria-expanded={filterVisible}
+                      onClick={() => {
+                        setFilterVisible(!filterVisible);
+                        setTreeFilter('');
+                      }}
+                    >
+                      <SlidersHorizontal size={14} />
+                    </Button>
                     {role !== 'admin' && (
                       <Button
                         variant="icon"
@@ -402,12 +510,14 @@ function WorkspaceContent({
                       </Button>
                     )}
                   </div>
-                  <Input
-                    aria-label="트리 검색"
-                    placeholder="페이지 제목 검색"
-                    value={treeFilter}
-                    onChange={(e) => setTreeFilter(e.target.value)}
-                  />
+                  {filterVisible && (
+                    <Input
+                      aria-label="트리 검색"
+                      placeholder="페이지 제목 검색"
+                      value={treeFilter}
+                      onChange={(e) => setTreeFilter(e.target.value)}
+                    />
+                  )}
                   {treeFilter ? (
                     items
                       .filter((d) => d.title.includes(treeFilter))
@@ -435,6 +545,8 @@ function WorkspaceContent({
                   ) : items.length ? (
                     <DocumentTree
                       items={items}
+                      move={(source, target) => move.mutate({ source, target })}
+                      userId={user.id}
                       open={open}
                       current={view === 'doc' ? id : undefined}
                       child={(docId) => create.mutate({ parent_id: docId })}
@@ -451,6 +563,52 @@ function WorkspaceContent({
             </>
           )}
         </aside>
+        {!sidebar && (
+          <>
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="사이드바 너비"
+              aria-orientation="horizontal"
+              aria-valuemin={200}
+              aria-valuemax={500}
+              aria-valuenow={width}
+              className={css.resize}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                dragOffset.current = e.clientX - width;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (dragOffset.current !== null)
+                  setWidth(clampSidebar(e.clientX - dragOffset.current));
+              }}
+              onLostPointerCapture={() => {
+                dragOffset.current = null;
+              }}
+              onKeyDown={(e) => {
+                const next = {
+                  Home: 200,
+                  End: 500,
+                  ArrowLeft: width - 10,
+                  ArrowRight: width + 10,
+                }[e.key];
+                if (next !== undefined) {
+                  e.preventDefault();
+                  setWidth(clampSidebar(next));
+                }
+              }}
+            />
+            <button
+              type="button"
+              className={css.edgeCollapse}
+              aria-label="경계에서 사이드바 접기"
+              onClick={() => setSidebar(true)}
+            >
+              ‹
+            </button>
+          </>
+        )}
         <main
           className={
             css.main +
@@ -691,6 +849,7 @@ function WorkspaceContent({
               tree.error,
               catalog.error,
               create.error,
+              move.error,
               current.error,
               mine.error,
             ]

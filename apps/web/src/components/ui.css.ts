@@ -113,12 +113,15 @@ export const hint = style({
   display: 'inline-flex',
   position: 'relative',
   selectors: {
-    '&:hover::after,&:focus-within::after': {
+    '&::after': {
+      opacity: 0,
+      pointerEvents: 'none',
+      transition: 'opacity 80ms ease 380ms',
       content: 'attr(data-tip)',
       position: 'absolute',
       zIndex: 8,
-      top: '100%',
-      right: 0,
+      top: 'calc(100% + 4px)',
+      left: 0,
       color: v.color.background,
       background: v.color.text,
       padding: v.inset.tooltip,
@@ -126,5 +129,14 @@ export const hint = style({
       fontSize: v.fontSize.sm,
       whiteSpace: 'nowrap',
     },
+    '&:hover::after,&:focus-within::after': { opacity: 1 },
   },
+});
+
+export const sideMenu = style({
+  position: 'fixed',
+  left: 'auto',
+  right: 'auto',
+  top: 'auto',
+  marginLeft: 30,
 });

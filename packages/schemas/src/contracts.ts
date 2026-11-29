@@ -43,6 +43,7 @@ export const metadataSchema = z.object({
   updated_at: z.iso.datetime(),
 });
 export const treeItemSchema = metadataSchema.extend({
+  is_submitted: z.boolean().optional(),
   document_id: id,
   parent_id: id.nullable(),
 });
