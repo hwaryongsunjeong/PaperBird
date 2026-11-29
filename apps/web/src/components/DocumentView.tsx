@@ -45,6 +45,7 @@ import {
 const Editor = dynamic(() => import('./SectionEditor'), { ssr: false });
 export function DocumentView({
   initial,
+  spaceName,
   breadcrumb,
   templates,
   suggested,
@@ -56,6 +57,7 @@ export function DocumentView({
   clearActions,
 }: {
   initial: Document;
+  spaceName: string;
   breadcrumb: React.ReactNode;
   templates: Template[];
   suggested: Template | null;
@@ -66,6 +68,24 @@ export function DocumentView({
   showActions: boolean;
   clearActions: () => void;
 }) {
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [railRight, setRailRight] = useState(12);
+  useEffect(() => {
+    const node = paperRef.current;
+    if (!node) return;
+    const update = () =>
+      setRailRight(
+        editorRailRight(window.innerWidth, node.getBoundingClientRect().right),
+      );
+    update();
+    const watcher = new ResizeObserver(update);
+    watcher.observe(node);
+    window.addEventListener('resize', update);
+    return () => {
+      watcher.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
   const [railOpen, setRailOpen] = useState(true);
   const [doc, setDoc] = useState(initial),
     [edit, setEdit] = useState(!initial.is_submitted),
@@ -363,7 +383,7 @@ export function DocumentView({
       </header>
       {edit && canEdit && <FormatToolbar onCommand={runFormat} />}
       <div className={c.editorColumns}>
-        <div className={c.paper}>
+        <div ref={paperRef} className={c.paper}>
           <div className={c.paperBody}>
             {canEdit && edit ? (
               <Input
@@ -493,7 +513,11 @@ export function DocumentView({
           </div>
         )}
         {edit && (
-          <aside className={c.editorRail} aria-label="페이지 보조 도구">
+          <aside
+            style={{ right: railRight }}
+            className={c.editorRail + ' ' + (panel ? c.railWithPanel : '')}
+            aria-label="페이지 보조 도구"
+          >
             <Button
               variant="icon"
               aria-expanded={railOpen}
@@ -606,7 +630,7 @@ export function DocumentView({
                     </div>
                     <small>대상 공간</small>
                     <Button variant="secondary" onClick={() => setParent('')}>
-                      개발 스튜디오 · 최상위
+                      {spaceName} · 최상위
                     </Button>
                     <div className={c.moveTree}>
                       {moveSearch !== null && (
@@ -777,4 +801,8 @@ function FormatToolbar({
       ))}
     </div>
   );
+}
+
+export function editorRailRight(viewport: number, paperRight: number) {
+  return Math.max(12, viewport - paperRight + 12);
 }

@@ -110,6 +110,7 @@ export const small = style({
   fontWeight: v.weight.caption,
 });
 export const navItem = style({
+  height: 32,
   width: '100%',
   justifyContent: 'flex-start',
   fontSize: v.fontSize.md,
@@ -127,9 +128,9 @@ export const treeUl = style({ listStyle: 'none', margin: 0, paddingLeft: 0 });
 globalStyle(treeUl + ' ' + treeUl, {
   paddingLeft: 14,
   borderLeft: line,
-  marginLeft: 12,
 });
 export const treeRow = style({
+  minHeight: 32,
   display: 'flex',
   alignItems: 'center',
   borderRadius: v.radius.sm,
@@ -629,25 +630,16 @@ globalStyle(gnb + ' button[aria-label=만들기] + [role=menu]', {
 globalStyle('dialog[open] > div:last-child > .' + row + ':last-child', {
   justifyContent: 'flex-end',
 });
-export const floatingPreview = style({
-  position: 'fixed',
-  zIndex: 3,
-  top: 150,
-  right: 'min(400px,40%)',
-  width: 'min(560px,42vw)',
-  maxHeight: 'calc(100dvh - 165px)',
-  overflowY: 'auto',
+export const hoverDoc = style({
+  width: 'min(440px,42vw)',
+  maxHeight: 'min(64dvh,560px)',
+  overflow: 'hidden',
+  pointerEvents: 'none',
   background: v.color.background,
   boxShadow: v.shadow.panel,
-  padding: 16,
+  border: line,
   borderRadius: 8,
-  '@media': {
-    '(max-width:760px)': {
-      inset: 'auto 4vw 2vh',
-      width: '92vw',
-      maxHeight: '60dvh',
-    },
-  },
+  padding: 14,
 });
 export const hoverPreview = style({
   position: 'fixed',
@@ -785,4 +777,50 @@ export const editorRail = style({
   border: line,
   borderRadius: v.radius.md,
   boxShadow: v.shadow.panel,
+});
+export const spaceForm = style({ display: 'grid', gap: 14, padding: 20 });
+export const catalogLayout = style({
+  display: 'flex',
+  alignItems: 'flex-start',
+  gap: 20,
+});
+export const catalogCards = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,195px),1fr))',
+  gap: 12,
+  flex: 1,
+  minWidth: 0,
+});
+globalStyle(catalogCards + ' button', {
+  display: 'grid',
+  alignContent: 'start',
+  textAlign: 'left',
+  padding: 16,
+  gap: 10,
+});
+export const catalogDetail = style({
+  position: 'sticky',
+  top: 60,
+  width: 'min(38%,420px)',
+  maxHeight: 'calc(100dvh - 72px)',
+  overflowY: 'auto',
+  border: line,
+  padding: 16,
+  background: v.color.background,
+});
+export const miniTable = style({
+  borderCollapse: 'collapse',
+  width: '100%',
+  fontSize: 12,
+});
+globalStyle(miniTable + ' :is(th,td)', { border: line, padding: 4 });
+export const railWithPanel = style({
+  '@media': { '(max-width:760px)': { display: 'none' } },
+});
+
+export const spaceFilter = style({
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0,1fr) auto',
+  alignItems: 'center',
+  gap: 4,
 });

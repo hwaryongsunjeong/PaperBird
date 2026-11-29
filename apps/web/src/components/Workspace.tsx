@@ -14,11 +14,16 @@ import { DocumentView } from './DocumentView';
 import { TemplateCard, DocumentTree } from './DocumentParts';
 import { request } from './client';
 import { Button, Input, Menu, Tooltip } from './UI';
-import { Gallery } from './Gallery';
-import { Bell, CircleHelp, Settings, Grid2X2, BookOpen } from 'lucide-react';
+import { TemplatePage } from './TemplatePage';
+import { SpaceList, SpaceIcon } from './SpaceList';
+import {
+  spaceSchema,
+  spacesSchema,
+  favoriteIdsSchema,
+} from '@paperbird/schemas';
+import { Settings, Grid2X2 } from 'lucide-react';
 import {
   PanelLeft,
-  Search,
   Plus,
   ChevronDown,
   ChevronRight,
@@ -31,11 +36,7 @@ import {
   ArrowUpRight,
   UserRound,
   FolderOpen,
-  Star,
-  Boxes,
-  Calendar,
   SlidersHorizontal,
-  Ellipsis,
 } from 'lucide-react';
 import * as css from './workspace.css';
 const roles = {
@@ -72,8 +73,7 @@ function WorkspaceContent({
   const [view, setView] = useState(initialId ? 'doc' : 'home'),
     [id, setId] = useState(initialId),
     [preview, setPreview] = useState<Template | null>(null),
-    [search, setSearch] = useState(''),
-    [searchOpen, setSearchOpen] = useState(false),
+    [spaceId, setSpaceId] = useState('default'),
     [width, setWidth] = useState(320),
     [treeFilter, setTreeFilter] = useState(''),
     [recentFilter, setRecentFilter] = useState(''),
@@ -103,29 +103,67 @@ function WorkspaceContent({
     queryKey: [...prefix, 'templates'],
     queryFn: () => request(user, '/templates', templatesSchema),
   });
-  const tree = useQuery({
-    queryKey: [...prefix, 'tree'],
-    queryFn: () => request(user, '/documents/tree', listingSchema),
-  });
-  const mine = useQuery({
-    queryKey: [...prefix, 'mine'],
-    enabled: view === 'mine' || view === 'home',
-    queryFn: () => request(user, '/documents/mine', listingSchema),
-  });
   const current = useQuery({
     queryKey: [...prefix, 'doc', id],
     enabled: !!id && view === 'doc',
     queryFn: () => request(user, '/documents/' + id, readSchema),
   });
+  const spaces = useQuery({
+    queryKey: [...prefix, 'spaces'],
+    queryFn: () => request(user, '/spaces', spacesSchema),
+  });
+  const effectiveId =
+    view === 'doc' && current.data && 'space_id' in current.data
+      ? current.data.space_id
+      : spaceId;
+  const space = spaces.data?.find((s) => s.space_id === effectiveId);
+  function openSpace(id: string) {
+    setSpaceId(id);
+    setView('space');
+    setTreeFilter('');
+  }
+  const fav = useQuery({
+    queryKey: [...prefix, 'favorites'],
+    queryFn: () => request(user, '/templates/favorites', favoriteIdsSchema),
+  });
+  const star = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) =>
+      request(
+        user,
+        '/templates/' + id + '/favorite',
+        favoriteIdsSchema,
+        on ? 'PUT' : 'DELETE',
+      ),
+    onSuccess: (ids) => {
+      qc.setQueryData([...prefix, 'favorites'], ids);
+    },
+  });
+  const tree = useQuery({
+    queryKey: [...prefix, 'tree', effectiveId],
+    queryFn: () =>
+      request(
+        user,
+        '/documents/tree?space_id=' + encodeURIComponent(effectiveId),
+        listingSchema,
+      ),
+  });
+  const mine = useQuery({
+    queryKey: [...prefix, 'mine', effectiveId],
+    enabled: view === 'mine' || view === 'home',
+    queryFn: () =>
+      request(
+        user,
+        '/documents/mine?space_id=' + encodeURIComponent(effectiveId),
+        listingSchema,
+      ),
+  });
   const items = (tree.data ?? []).filter(
     (d): d is TreeItem => 'document_id' in d,
   );
   function open(id: string) {
-    setSearchOpen(false);
     setId(id);
     setView('doc');
     setTreeActions(false);
-    setSearch('');
     const next = [id, ...recent.filter((x) => x !== id)].slice(0, 25);
     setRecent(next);
     try {
@@ -146,6 +184,7 @@ function WorkspaceContent({
       parent_id?: string | null;
     }) =>
       request(user, '/documents', documentSchema, 'POST', {
+        space_id: effectiveId,
         template_id,
         parent_id,
       }),
@@ -177,21 +216,16 @@ function WorkspaceContent({
     { id: 'gallery', label: '템플릿', Icon: LayoutTemplate },
   ];
   function showGallery(t: Template | null = null) {
-    setSearchOpen(false);
     setPreview(t);
-    setSearch('');
     if (role === 'admin') {
       setView('gallery');
       return;
     }
-    create.mutate({});
+    create.mutate({ template_id: t?.id });
   }
   function navigate(key: string) {
-    if (key === 'gallery') showGallery();
-    else {
-      setView(key);
-      setSearch('');
-    }
+    if (view === 'doc') setSpaceId(effectiveId);
+    setView(key);
   }
   const ancestors: TreeItem[] = [];
   let cursor = items.find((x) => x.document_id === id);
@@ -203,13 +237,6 @@ function WorkspaceContent({
     view === 'doc' && current.data && 'sections' in current.data
       ? current.data
       : null;
-  const term = search.trim().toLowerCase();
-  const matches = items
-      .filter((d) => d.title.toLowerCase().includes(term))
-      .slice(0, 5),
-    templateMatches = (catalog.data ?? [])
-      .filter((t) => t.name.toLowerCase().includes(term))
-      .slice(0, 4);
   function rows(values: TreeItem[], empty: string) {
     return values.length ? (
       values.map((d) => (
@@ -223,7 +250,7 @@ function WorkspaceContent({
           </span>
           <span>
             <strong>{d.title || '제목 없는 문서'}</strong>
-            <small className={css.location}>개발 스튜디오</small>
+            <small className={css.location}>{space?.name}</small>
           </span>
           <time className={css.push + ' ' + css.small}>
             {d.updated_at.slice(0, 10)}
@@ -251,68 +278,15 @@ function WorkspaceContent({
           label="워크스페이스 바로가기"
           variant="icon"
           trigger={<Grid2X2 size={17} />}
-          choices={[{ label: '개발 스튜디오', run: () => navigate('space') }]}
+          choices={(spaces.data ?? []).map((s) => ({
+            id: s.space_id,
+            label: s.name,
+            run: () => openSpace(s.space_id),
+          }))}
         />
         <Button className={css.brand} onClick={() => navigate('home')}>
           PaperBird
         </Button>
-        <div
-          className={css.searchBox}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget))
-              setSearchOpen(false);
-          }}
-        >
-          <Search size={17} />
-          <Input
-            aria-label="전역 검색"
-            placeholder="문서와 템플릿 검색"
-            value={search}
-            onFocus={() => setSearchOpen(true)}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setSearchOpen(false);
-              if (e.key === 'Enter') {
-                if (!term && recentDocs[0]) open(recentDocs[0].document_id);
-                else if (!term) return;
-                else if (matches[0]) open(matches[0].document_id);
-                else if (templateMatches[0]) showGallery(templateMatches[0]);
-              }
-            }}
-          />
-          {searchOpen && (
-            <div className={css.results}>
-              {!term && <strong>최근 열어 본 문서</strong>}
-              {(term ? matches : recentDocs.slice(0, 5)).map((d) => (
-                <Button
-                  key={d.document_id}
-                  className={css.navItem}
-                  onClick={() => open(d.document_id)}
-                >
-                  <FileText size={15} />
-                  {d.title}
-                </Button>
-              ))}
-              {term &&
-                templateMatches.map((t) => (
-                  <Button
-                    key={t.id}
-                    className={css.navItem}
-                    onClick={() => showGallery(t)}
-                  >
-                    <LayoutTemplate size={15} />
-                    {t.name}
-                  </Button>
-                ))}
-              {!term && !recentDocs.length && (
-                <p>최근 열어 본 문서가 없습니다.</p>
-              )}
-              {term && !matches.length && !templateMatches.length && (
-                <p>검색 결과가 없습니다.</p>
-              )}
-            </div>
-          )}
-        </div>
         {role !== 'admin' && (
           <Menu
             label="만들기"
@@ -327,26 +301,12 @@ function WorkspaceContent({
               { label: '문서 페이지', run: () => showGallery() },
               {
                 label: '템플릿으로 시작',
-                run: () => showGallery(catalog.data?.[0] ?? null),
+                run: () => navigate('gallery'),
               },
             ]}
           />
         )}
         <span className={css.push} />
-        <Menu
-          label="알림"
-          variant="icon"
-          trigger={<Bell size={17} />}
-          choices={[]}
-          note="새 알림이 없습니다."
-        />
-        <Menu
-          label="도움말"
-          variant="icon"
-          trigger={<CircleHelp size={17} />}
-          choices={[]}
-          note="문서 본문에서 / 를 입력해 블록을 추가하세요."
-        />
         <Menu
           label="환경 설정"
           variant="icon"
@@ -411,29 +371,6 @@ function WorkspaceContent({
                 )}
               </div>
             ))}
-            <Menu
-              placement="side"
-              label="별표 표시"
-              trigger={
-                <>
-                  <Star size={16} />
-                  별표 표시 <ChevronRight size={14} />
-                </>
-              }
-              choices={[]}
-              note="별표 목록은 준비 중입니다."
-            />
-            <Menu
-              placement="side"
-              label="앱"
-              trigger={
-                <>
-                  <Boxes size={16} />앱 <ChevronRight size={14} />
-                </>
-              }
-              choices={[]}
-              note="앱 연결은 준비 중입니다."
-            />
           </nav>
           <Button
             className={css.navItem}
@@ -445,48 +382,26 @@ function WorkspaceContent({
           <hr className={css.divider} />
           {spacesOpen && (
             <>
-              <Button
-                className={
-                  css.navItem + ' ' + (view === 'space' ? css.active : '')
-                }
-                onClick={() => navigate('space')}
-              >
-                <Layers size={16} />
-                개발 스튜디오
-              </Button>
-              {(view === 'doc' || view === 'space') && (
+              <SpaceList
+                spaces={spaces.data ?? []}
+                selected={effectiveId}
+                open={openSpace}
+                create={async (input) => {
+                  const saved = await request(
+                    user,
+                    '/spaces',
+                    spaceSchema,
+                    'POST',
+                    input,
+                  );
+                  await qc.invalidateQueries({
+                    queryKey: [...prefix, 'spaces'],
+                  });
+                  openSpace(saved.space_id);
+                }}
+              />
+              {(view === 'doc' || view === 'space' || view === 'kanban') && (
                 <>
-                  <Button
-                    className={css.navItem}
-                    onClick={() => navigate('mine')}
-                  >
-                    <BookOpen size={15} />내 작업 바로가기
-                  </Button>
-                  <Menu
-                    placement="side"
-                    label="스페이스 작업"
-                    trigger={
-                      <>
-                        <Ellipsis size={14} />
-                        스페이스 작업
-                      </>
-                    }
-                    choices={[
-                      { label: '개요 열기', run: () => navigate('space') },
-                    ]}
-                  />
-                  <Menu
-                    placement="side"
-                    label="캘린더"
-                    trigger={
-                      <>
-                        <Calendar size={15} />
-                        캘린더
-                      </>
-                    }
-                    choices={[]}
-                    note="캘린더는 준비 중입니다."
-                  />
                   <div className={css.between}>
                     <strong className={css.small}>문서 트리</strong>
                     <Button
@@ -619,11 +534,12 @@ function WorkspaceContent({
             {view === 'doc' ? (
               activeDoc ? (
                 <DocumentView
+                  spaceName={space?.name ?? ''}
                   breadcrumb={
                     <nav className={css.crumb} aria-label="현재 위치">
                       <Layers size={14} />
                       <Button onClick={() => navigate('space')}>
-                        개발 스튜디오
+                        {space?.name}
                       </Button>
                       {view === 'doc' ? (
                         ancestors.map((d, i) => (
@@ -672,18 +588,38 @@ function WorkspaceContent({
               )
             ) : view === 'space' ? (
               <>
-                <div className={css.spaceCrumb}>개발 스튜디오</div>
+                <div className={css.spaceCrumb}>{space?.name}</div>
                 <div className={css.spaceBanner} />
                 <div className={css.spaceBody}>
                   <div className={css.spaceMark}>
-                    <Layers size={36} />
+                    {space && <SpaceIcon icon={space.icon} />}
                   </div>
-                  <h1>개발 스튜디오</h1>
+                  <h1>{space?.name}</h1>
                   <section>
-                    <h2>워크스페이스 소개</h2>
-                    <p className={css.empty}>
-                      개발 문서와 보고서를 관리하는 팀 공간입니다.
-                    </p>
+                    <h2>스페이스 소개</h2>
+                    <p className={css.empty}>{space?.description}</p>
+                  </section>
+                  <div className={css.row}>
+                    {role !== 'admin' && (
+                      <Button variant="primary" onClick={() => showGallery()}>
+                        문서 만들기
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      onClick={() => navigate('kanban')}
+                    >
+                      관련 문서 보기
+                    </Button>
+                  </div>
+                  <section>
+                    <h2>주요 문서</h2>
+                    {rows(
+                      items
+                        .filter((d) => !d.parent_id && d.is_submitted)
+                        .slice(0, 5),
+                      '게시된 최상위 문서가 없습니다.',
+                    )}
                   </section>
                   <section>
                     <h2>최근 변경한 문서</h2>
@@ -699,13 +635,24 @@ function WorkspaceContent({
                 </div>
               </>
             ) : view === 'gallery' ? (
-              <Gallery
+              <TemplatePage
                 templates={catalog.data ?? []}
-                initial={preview}
-                close={() => navigate('home')}
-                pending={false}
-                loading={catalog.isLoading}
+                favorites={fav.data ?? []}
+                userId={user.id}
+                select={
+                  role === 'admin'
+                    ? undefined
+                    : (id) => create.mutate({ template_id: id })
+                }
+                star={(id, on) => star.mutate({ id, on })}
+                busy={star.isPending || create.isPending}
               />
+            ) : view === 'kanban' ? (
+              <>
+                <Button onClick={() => navigate('space')}>{space?.name}</Button>
+                <h1>관련 문서</h1>
+                <p>칸반 보드를 준비하고 있습니다.</p>
+              </>
             ) : view === 'home' ? (
               <>
                 <h2>스튜디오 시작하기</h2>
@@ -726,7 +673,7 @@ function WorkspaceContent({
                     {
                       label: '템플릿 살펴보기',
                       Icon: LayoutTemplate,
-                      run: () => showGallery(),
+                      run: () => navigate('gallery'),
                       desc: '업무에 맞는 문서 형식을 고릅니다.',
                     },
                     {
@@ -756,7 +703,7 @@ function WorkspaceContent({
                 <section className={css.section}>
                   <div className={css.between}>
                     <h2>추천 템플릿</h2>
-                    <Button onClick={() => showGallery()}>
+                    <Button onClick={() => navigate('gallery')}>
                       전체 템플릿 <ArrowUpRight size={15} />
                     </Button>
                   </div>
@@ -846,6 +793,9 @@ function WorkspaceContent({
               </>
             )}
             {[
+              star.error,
+              spaces.error,
+              fav.error,
               tree.error,
               catalog.error,
               create.error,
