@@ -64,6 +64,7 @@ done
 | Status 필드 ID | `PVTSSF_lADOFX14yc4Bs-ITzhrJvWs` |
 | Size 필드 ID | `PVTSSF_lADOFX14yc4Bs-ITzhrJvw8` |
 | Iteration 필드 ID | `PVTIF_lADOFX14yc4Bs-ITzhrjoC4` (1주 단위, 월요일 시작) |
+| **Codex 모델** | **`gpt-6.2-astra`** — Orca 워커는 항상 `--model gpt-6.2-astra`로 띄운다 (팀장 결정 2026-11-29). 사용 가능 목록: `~/.codex/models_cache.json` |
 
 ### Status와 티켓 단계
 
@@ -246,7 +247,7 @@ gh project item-edit --id "$ITEM" --project-id $PROJECT_ID \
 ### 언제
 - `/finish`의 로컬 검사가 끝난 뒤, **PR을 만들기 전**.
 - 대상: 변경 파일에 `apps/web/**`, `apps/api/**`, `apps/ai/**`, `packages/**` 중 하나라도 있을 때. 문서·하네스 변경만 있으면 건너뛴다.
-- `/codex`(모드 D)는 구현자가 GPT이므로 이 리뷰 대신 §12의 Claude 리뷰를 쓴다.
+- `/codex`(모드 D, 해제 모드 포함)는 구현자가 GPT이므로 이 리뷰 대신 §12의 Claude 리뷰를 쓴다.
 
 ### 최초 1회 — GPT(Codex) 연결 (팀원 각자)
 
@@ -284,7 +285,7 @@ gh project item-edit --id "$ITEM" --project-id $PROJECT_ID \
 Orca 세션에서만 동작한다 (`ORCA_CLI_COMMAND`가 있거나 `orca` 명령이 있음). 명령 형식은 Orca 가이드(`orca skills get orchestration`)를 따른다.
 
 ```bash
-orca orchestration worker-start --worktree current --agent codex --spec "<아래 리뷰 스펙>"
+orca orchestration worker-start --worktree current --agent codex --model gpt-6.2-astra --spec "<아래 리뷰 스펙>"
 ```
 
 - 시작한 뒤 **턴을 끝낸다.** Orca가 `worker_done`으로 깨우면 결과를 받아 다음 단계로 간다. 폴링하지 않는다.
