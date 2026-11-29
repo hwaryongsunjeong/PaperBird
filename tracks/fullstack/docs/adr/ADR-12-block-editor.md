@@ -19,3 +19,15 @@ BlockNote를 쓴다. 조건:
 
 ## 결과
 - SPEC에 추가. PDF 다운로드는 12/4 완료 기준 밖이며, 할 때 별도 결정
+
+## 추가 패키지와 라이선스
+
+2026-11-29 설치본의 package.json과 배포 라이선스를 확인했다.
+
+| 직접 의존성 | 설치 버전 | 라이선스 | 용도 |
+| --- | --- | --- | --- |
+| @blocknote/core | 0.57.0 | MPL-2.0 | 섹션별 블록 모델과 편집기 |
+| @blocknote/react | 0.57.0 | MPL-2.0 | React 편집기와 콜아웃 |
+| @blocknote/mantine | 0.57.0 | MPL-2.0 | 공식 UI 바인딩 |
+| @mantine/core | 9.8.3 | MIT | 바인딩의 UI peer |
+| @mantine/hooks | 9.8.3 | MIT | 바인딩의 훅 peer |
