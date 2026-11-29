@@ -63,6 +63,7 @@ function WorkspaceContent({
     [recentFilter, setRecentFilter] = useState(''),
     [recentKind, setRecentKind] = useState('전체'),
     [sidebar, setSidebar] = useState(false),
+    [spacesOpen, setSpacesOpen] = useState(true),
     [treeActions, setTreeActions] = useState(false),
     [recent, setRecent] = useState<string[]>(() => {
       if (typeof window === 'undefined') return [];
@@ -193,7 +194,10 @@ function WorkspaceContent({
           <span className={css.tile}>
             <FileText size={17} />
           </span>
-          <strong>{d.title || '제목 없는 문서'}</strong>
+          <span>
+            <strong>{d.title || '제목 없는 문서'}</strong>
+            <small className={css.location}>개발 스튜디오</small>
+          </span>
           <time className={css.push + ' ' + css.small}>
             {d.updated_at.slice(0, 10)}
           </time>
@@ -352,74 +356,90 @@ function WorkspaceContent({
               </Button>
             ))}
           </nav>
-          <hr className={css.divider} />
           <Button
-            className={css.navItem + ' ' + (view === 'space' ? css.active : '')}
-            onClick={() => navigate('space')}
+            className={css.navItem}
+            aria-expanded={spacesOpen}
+            onClick={() => setSpacesOpen(!spacesOpen)}
           >
-            <Layers size={16} />
-            개발 스튜디오
+            <Layers size={16} />팀 스페이스 <ChevronDown size={13} />
           </Button>
-          {(view === 'doc' || view === 'space') && (
+          <hr className={css.divider} />
+          {spacesOpen && (
             <>
-              <Button className={css.navItem} onClick={() => navigate('mine')}>
-                <BookOpen size={15} />내 작업 바로가기
+              <Button
+                className={
+                  css.navItem + ' ' + (view === 'space' ? css.active : '')
+                }
+                onClick={() => navigate('space')}
+              >
+                <Layers size={16} />
+                개발 스튜디오
               </Button>
-              <div className={css.between}>
-                <strong className={css.small}>문서 트리</strong>
-                {role !== 'admin' && (
+              {(view === 'doc' || view === 'space') && (
+                <>
                   <Button
-                    variant="icon"
-                    aria-label="문서 추가"
-                    onClick={() => showGallery()}
+                    className={css.navItem}
+                    onClick={() => navigate('mine')}
                   >
-                    <Plus size={15} />
+                    <BookOpen size={15} />내 작업 바로가기
                   </Button>
-                )}
-              </div>
-              <Input
-                aria-label="트리 검색"
-                placeholder="페이지 제목 검색"
-                value={treeFilter}
-                onChange={(e) => setTreeFilter(e.target.value)}
-              />
-              {treeFilter ? (
-                items
-                  .filter((d) => d.title.includes(treeFilter))
-                  .map((d) => (
-                    <Button
-                      className={css.navItem}
-                      key={d.document_id}
-                      onClick={() => open(d.document_id)}
-                    >
-                      {d.title}
-                    </Button>
-                  ))
-              ) : tree.isLoading ? (
-                <div className={css.skeleton} />
-              ) : role === 'admin' ? (
-                tree.data?.map((d, i) => (
-                  <div key={i}>
-                    <strong>{d.title || '제목 없는 문서'}</strong>
-                    <p className={css.small}>
-                      {d.authors.join(', ')} · {d.created_at.slice(0, 10)} /{' '}
-                      {d.updated_at.slice(0, 10)}
-                    </p>
+                  <div className={css.between}>
+                    <strong className={css.small}>문서 트리</strong>
+                    {role !== 'admin' && (
+                      <Button
+                        variant="icon"
+                        aria-label="문서 추가"
+                        onClick={() => showGallery()}
+                      >
+                        <Plus size={15} />
+                      </Button>
+                    )}
                   </div>
-                ))
-              ) : items.length ? (
-                <DocumentTree
-                  items={items}
-                  open={open}
-                  current={view === 'doc' ? id : undefined}
-                  child={(docId) => create.mutate({ parent_id: docId })}
-                  more={(docId) => {
-                    open(docId);
-                    setTreeActions(true);
-                  }}
-                />
-              ) : (
-                <p className={css.small}>아직 문서가 없습니다.</p>
+                  <Input
+                    aria-label="트리 검색"
+                    placeholder="페이지 제목 검색"
+                    value={treeFilter}
+                    onChange={(e) => setTreeFilter(e.target.value)}
+                  />
+                  {treeFilter ? (
+                    items
+                      .filter((d) => d.title.includes(treeFilter))
+                      .map((d) => (
+                        <Button
+                          className={css.navItem}
+                          key={d.document_id}
+                          onClick={() => open(d.document_id)}
+                        >
+                          {d.title}
+                        </Button>
+                      ))
+                  ) : tree.isLoading ? (
+                    <div className={css.skeleton} />
+                  ) : role === 'admin' ? (
+                    tree.data?.map((d, i) => (
+                      <div key={i}>
+                        <strong>{d.title || '제목 없는 문서'}</strong>
+                        <p className={css.small}>
+                          {d.authors.join(', ')} · {d.created_at.slice(0, 10)} /{' '}
+                          {d.updated_at.slice(0, 10)}
+                        </p>
+                      </div>
+                    ))
+                  ) : items.length ? (
+                    <DocumentTree
+                      items={items}
+                      open={open}
+                      current={view === 'doc' ? id : undefined}
+                      child={(docId) => create.mutate({ parent_id: docId })}
+                      more={(docId) => {
+                        open(docId);
+                        setTreeActions(true);
+                      }}
+                    />
+                  ) : (
+                    <p className={css.small}>아직 문서가 없습니다.</p>
+                  )}
+                </>
               )}
             </>
           )}
@@ -430,7 +450,7 @@ function WorkspaceContent({
             (view === 'doc' || view === 'space' ? ' ' + css.docMain : '')
           }
         >
-          <div className={css.inner}>
+          <div className={css.inner} data-view={view}>
             {view === 'doc' ? (
               activeDoc ? (
                 <DocumentView
@@ -542,11 +562,19 @@ function WorkspaceContent({
                     },
                   ].map(({ Icon, label, run, desc }) => (
                     <button className={css.startCard} key={label} onClick={run}>
-                      <span>
-                        <Icon size={34} />
+                      <span className={css.startArt}>
+                        <span className={css.artSheet} aria-hidden>
+                          <Icon size={24} />
+                          <i />
+                          <i />
+                          <i />
+                        </span>
                       </span>
                       <strong>{label}</strong>
                       <small>{desc}</small>
+                      <span className={css.startLink}>
+                        {label} <ChevronRight size={12} />
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -592,16 +620,18 @@ function WorkspaceContent({
                         모두 보기 <ChevronRight size={14} />
                       </Button>
                     </div>
-                    {(x.key === 'mine' ? mine : tree).isLoading ? (
-                      <div className={css.skeleton} />
-                    ) : (
-                      rows(
-                        x.data.slice(0, 3),
-                        x.key === 'mine'
-                          ? '작성한 문서가 없습니다.'
-                          : '최근에 열어 본 문서가 없습니다.',
-                      )
-                    )}
+                    <div className={css.recentCards}>
+                      {(x.key === 'mine' ? mine : tree).isLoading ? (
+                        <div className={css.skeleton} />
+                      ) : (
+                        rows(
+                          x.data.slice(0, 3),
+                          x.key === 'mine'
+                            ? '작성한 문서가 없습니다.'
+                            : '최근에 열어 본 문서가 없습니다.',
+                        )
+                      )}
+                    </div>
                   </section>
                 ))}
               </>

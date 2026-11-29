@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   submissionMessage,
   type Template,
@@ -39,18 +39,21 @@ export function TemplateCard({
 }) {
   return (
     <button className={c.card} onClick={onSelect}>
-      <span className={c.cover} aria-hidden>
-        <span className={c.sheet} style={{ display: 'block' }}>
+      <span className={c.cardBody}>
+        <span className={c.tile}>
           <TemplateIcon category={t.category} />
-          {t.sections.slice(0, 3).map((s, i) => (
-            <i key={s.id} style={{ width: 90 - i * 13 + '%' }} />
-          ))}
+        </span>
+        <span>
+          <strong>{t.name}</strong>
+          <small className={c.location}>{t.category}</small>
         </span>
       </span>
-      <span className={c.cardBody}>
-        <small className={c.small}>{t.category}</small>
-        <strong>{t.name}</strong>
-        <span className={c.small}>{t.description}</span>
+      <span className={c.cover} aria-hidden>
+        <span className={c.sheet} style={{ display: 'block' }}>
+          {t.sections.slice(0, 3).map((s, i) => (
+            <i key={s.id} style={{ width: 86 - i * 13 + '%' }} />
+          ))}
+        </span>
       </span>
     </button>
   );
@@ -77,6 +80,31 @@ export function DocumentTree({
   more?: (id: string) => void;
 }) {
   const [hidden, setHidden] = useState<string[]>([]);
+  const [peek, setPeek] = useState<{
+    doc: TreeItem;
+    x: number;
+    y: number;
+  } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function hide() {
+    clearTimeout(timer.current);
+    setPeek(null);
+  }
+  function show(doc: TreeItem, node: HTMLElement) {
+    if (!more) return;
+    clearTimeout(timer.current);
+    const box = node.getBoundingClientRect();
+    timer.current = setTimeout(
+      () =>
+        setPeek({
+          doc,
+          x: Math.min(box.right + 14, window.innerWidth - 310),
+          y: Math.max(60, Math.min(box.top - 35, window.innerHeight - 110)),
+        }),
+      380,
+    );
+  }
   function children(parent: string | null): React.ReactNode {
     return (
       <ul className={c.treeUl}>
@@ -89,6 +117,10 @@ export function DocumentTree({
             return (
               <li key={id}>
                 <div
+                  onMouseEnter={(e) => show(d, e.currentTarget)}
+                  onMouseLeave={hide}
+                  onFocus={(e) => show(d, e.currentTarget)}
+                  onBlur={hide}
                   className={c.treeRow + ' ' + (id === current ? c.active : '')}
                 >
                   {has ? (
@@ -152,5 +184,18 @@ export function DocumentTree({
       </ul>
     );
   }
-  return children(null);
+  return (
+    <>
+      {children(null)}
+      {peek && (
+        <aside className={c.hoverPreview} style={{ left: peek.x, top: peek.y }}>
+          <strong>
+            <FileText size={16} /> {peek.doc.title || '제목 없는 문서'}
+          </strong>
+          <p>작성자 {peek.doc.authors.join(', ')}</p>
+          <small>{peek.doc.updated_at.slice(0, 10)} 수정</small>
+        </aside>
+      )}
+    </>
+  );
 }

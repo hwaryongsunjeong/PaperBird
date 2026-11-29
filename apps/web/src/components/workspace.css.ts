@@ -500,7 +500,7 @@ export const spaceMark = style({
   height: 72,
   display: 'grid',
   placeItems: 'center',
-  margin: '-36px auto 24px',
+  margin: '-36px auto 40px',
   position: 'relative',
   background: '#7952ac',
   color: v.color.background,
@@ -518,8 +518,8 @@ export const startCard = style({
   display: 'grid',
   gap: 6,
 });
-globalStyle(startCard + ' > span', {
-  height: 108,
+export const startArt = style({
+  height: 130,
   display: 'grid',
   placeItems: 'center',
   background: '#cfe1fd',
@@ -546,3 +546,147 @@ export const moveTree = style({
   overflow: 'auto',
 });
 globalStyle(docRow + '[aria-pressed=true]', { background: v.color.selected });
+export const startLink = style({
+  display: 'flex',
+  alignItems: 'center',
+  gap: 4,
+  padding: '8px 12px 14px',
+  color: v.color.muted,
+  fontSize: v.fontSize.sm,
+});
+export const location = style({
+  display: 'block',
+  fontSize: v.fontSize.sm,
+  color: v.color.muted,
+  marginTop: 2,
+});
+export const recentCards = style({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))',
+  gap: 16,
+});
+globalStyle(recentCards + ' > button', {
+  border: line,
+  borderRadius: 8,
+  padding: 16,
+  flexWrap: 'wrap',
+  minHeight: 96,
+});
+globalStyle(recentCards + ' time', { width: '100%' });
+globalStyle(cardBody, {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 10,
+  height: 66,
+});
+globalStyle(cover, {
+  padding: '0 16px',
+  height: 88,
+  background: v.color.surface,
+  border: 0,
+});
+globalStyle(sheet, {
+  width: '100%',
+  maxWidth: 'none',
+  transform: 'none',
+  borderRadius: '4px 4px 0 0',
+});
+globalStyle(startCard, {
+  minHeight: 254,
+  gridTemplateRows: '130px auto 1fr auto',
+});
+globalStyle(inner + '[data-view=home] h2', {
+  fontSize: 16,
+  lineHeight: '24px',
+});
+globalStyle(inner + '[data-view=recent] h1, ' + inner + '[data-view=mine] h1', {
+  fontSize: 24,
+  lineHeight: '32px',
+});
+globalStyle(
+  inner +
+    '[data-view=recent] section > button, ' +
+    inner +
+    '[data-view=mine] section > button',
+  { height: 54, padding: '4px 16px', border: line, borderBottom: 0 },
+);
+globalStyle(
+  inner +
+    '[data-view=recent] section > button:last-child, ' +
+    inner +
+    '[data-view=mine] section > button:last-child',
+  { borderBottom: line },
+);
+globalStyle(gnb + ' button[aria-label=만들기] + [role=menu]', {
+  left: 0,
+  right: 'auto',
+  minWidth: 220,
+});
+globalStyle('dialog[open] > div:last-child > .' + row + ':last-child', {
+  justifyContent: 'flex-end',
+});
+export const floatingPreview = style({
+  position: 'fixed',
+  zIndex: 3,
+  top: 150,
+  right: 'min(400px,40%)',
+  width: 'min(560px,42vw)',
+  maxHeight: 'calc(100dvh - 165px)',
+  overflowY: 'auto',
+  background: v.color.background,
+  boxShadow: v.shadow.panel,
+  padding: 16,
+  borderRadius: 8,
+  '@media': {
+    '(max-width:760px)': {
+      inset: 'auto 4vw 2vh',
+      width: '92vw',
+      maxHeight: '60dvh',
+    },
+  },
+});
+export const hoverPreview = style({
+  position: 'fixed',
+  width: 300,
+  zIndex: 3,
+  background: v.color.background,
+  border: line,
+  borderRadius: 8,
+  padding: 16,
+  boxShadow: v.shadow.panel,
+  pointerEvents: 'none',
+});
+export const artSheet = style({
+  display: 'grid',
+  gridTemplateColumns: '24px 1fr',
+  gap: 8,
+  width: '68%',
+  maxWidth: 170,
+  height: 86,
+  padding: 14,
+  background: v.color.background,
+  borderRadius: 5,
+  boxShadow: v.shadow.paper,
+  justifySelf: 'center',
+  alignSelf: 'end',
+});
+globalStyle(artSheet + ' i', {
+  display: 'block',
+  height: 6,
+  background: v.color.line,
+  gridColumn: '1/-1',
+});
+globalStyle(artSheet + ' i:first-of-type', {
+  gridColumn: '2',
+  alignSelf: 'center',
+  background: v.color.selected,
+});
+globalStyle(startCard + ':nth-child(2) ' + artSheet, {
+  transform: 'rotate(-5deg)',
+});
+globalStyle(startCard + ':nth-child(3) ' + artSheet, {
+  borderLeft: '5px solid ' + v.color.info,
+});
+globalStyle(startCard + ':nth-child(4) ' + artSheet, {
+  transform: 'rotate(3deg)',
+});

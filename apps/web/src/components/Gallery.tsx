@@ -60,8 +60,8 @@ export function Gallery({
           <X size={16} />
         </Button>
       </header>
-      {current ? (
-        <>
+      {current && (
+        <div className={c.floatingPreview} aria-label="선택한 템플릿 미리보기">
           <Button onClick={() => setPicked(undefined)}>
             <ArrowLeft size={14} />
             목록
@@ -76,54 +76,50 @@ export function Gallery({
               현재 문서에 적용
             </Button>
           )}
-        </>
-      ) : (
-        <>
-          <small>개발 스튜디오</small>
-          <div className={c.searchBox}>
-            <Search size={15} />
-            <Input
-              placeholder="이름이나 주제로 검색"
-              aria-label="템플릿 검색"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-          <div className={c.chips}>
-            {['', ...new Set(templates.map((t) => t.category))].map((k) => (
-              <Button
-                key={k}
-                aria-pressed={cat === k}
-                onClick={() => setCat(k)}
-              >
-                {k || '전체'}
-              </Button>
-            ))}
-          </div>
-          <p className={c.small}>{list.length}개 템플릿</p>
-          {loading ? (
-            <div className={c.skeleton} />
-          ) : (
-            list.map((t) => (
-              <button
-                className={c.docRow}
-                key={t.id}
-                onClick={() => setPicked(t.id)}
-              >
-                <span className={c.tile}>
-                  <TemplateIcon category={t.category} />
-                </span>
-                <span>
-                  <strong>{t.name}</strong>
-                  <br />
-                  <small>{t.description}</small>
-                </span>
-              </button>
-            ))
-          )}
-          {!loading && !list.length && <p>일치하는 템플릿이 없습니다.</p>}
-        </>
+        </div>
       )}
+      <>
+        <small>개발 스튜디오</small>
+        <div className={c.searchBox}>
+          <Search size={15} />
+          <Input
+            placeholder="이름이나 주제로 검색"
+            aria-label="템플릿 검색"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div className={c.chips}>
+          {['', ...new Set(templates.map((t) => t.category))].map((k) => (
+            <Button key={k} aria-pressed={cat === k} onClick={() => setCat(k)}>
+              {k || '전체'}
+            </Button>
+          ))}
+        </div>
+        <p className={c.small}>{list.length}개 템플릿</p>
+        {loading ? (
+          <div className={c.skeleton} />
+        ) : (
+          list.map((t) => (
+            <button
+              className={c.docRow}
+              key={t.id}
+              aria-pressed={picked === t.id}
+              onClick={() => setPicked(t.id)}
+            >
+              <span className={c.tile}>
+                <TemplateIcon category={t.category} />
+              </span>
+              <span>
+                <strong>{t.name}</strong>
+                <br />
+                <small>{t.description}</small>
+              </span>
+            </button>
+          ))
+        )}
+        {!loading && !list.length && <p>일치하는 템플릿이 없습니다.</p>}
+      </>
       {error && <p role="alert">{error}</p>}
     </aside>
   );
