@@ -14,6 +14,11 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@blocknote/core": "^0.57.0",
+    "@blocknote/mantine": "^0.57.0",
+    "@blocknote/react": "^0.57.0",
+    "@mantine/core": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
     "@paperbird/schemas": "workspace:*",
     "@tanstack/react-query": "^5.108.4",
     "@vanilla-extract/css": "^1.21.3",

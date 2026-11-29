@@ -4,6 +4,8 @@ import { createGlobalTheme } from '@vanilla-extract/css';
 export const vars = createGlobalTheme(':root', {
   color: {
     background: '#ffffff',
+    surface: '#f6f6f6',
+    line: '#d7d7d7',
     text: '#1a1a1a',
     muted: '#6b6b6b',
     success: '#1f7a3a',
