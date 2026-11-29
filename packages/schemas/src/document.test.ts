@@ -86,3 +86,12 @@ describe('제출 조건', () => {
       expect(templateSchema.safeParse(t).success).toBe(true);
   });
 });
+it('카탈로그의 템플릿 및 각 섹션 식별자가 고유하다', () => {
+  expect(new Set(defaultTemplates.map((t) => t.id)).size).toBe(
+    defaultTemplates.length,
+  );
+  for (const t of defaultTemplates) {
+    expect(new Set(t.sections.map((s) => s.id)).size).toBe(t.sections.length);
+    expect(templateSchema.parse(t)).toEqual(t);
+  }
+});

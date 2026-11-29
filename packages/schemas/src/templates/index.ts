@@ -1,3 +1,9 @@
+import { meetings } from './meetings';
+import { people } from './people';
+import { development } from './development';
+import { projects } from './projects';
+import { product } from './product';
+import { strategy } from './strategy';
 import { type Template } from '../template';
 const base = {
   scope: 'default',
@@ -22,7 +28,7 @@ function section(
     initial_blocks: [{ type: blockType, content: [] }],
   };
 }
-export const defaultTemplates = [
+const reports = [
   {
     ...base,
     required_fields: [...base.required_fields],
@@ -83,3 +89,32 @@ export const defaultTemplates = [
     ],
   },
 ] satisfies [Template, Template];
+
+export const defaultTemplates: Template[] = [
+  ...reports,
+  ...[
+    ...meetings,
+    ...people,
+    ...development,
+    ...projects,
+    ...product,
+    ...strategy,
+  ].map((item) => ({
+    ...base,
+    id: item.id,
+    name: item.name,
+    category: item.category,
+    description: item.headings.join(' · '),
+    report_type: null,
+    required_fields: [...base.required_fields],
+    sections: item.headings.map((heading, i) =>
+      section(
+        item.id + '-' + (i + 1),
+        heading,
+        heading,
+        i === 0,
+        i === item.headings.length - 1 ? 'checkListItem' : 'paragraph',
+      ),
+    ),
+  })),
+];
