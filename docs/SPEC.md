@@ -14,6 +14,9 @@
 | AI 서비스 (RAG·리스크 스코어링·LLM-judge) | `apps/ai` | FastAPI — 내부 전용, 외부 직접 노출 금지 | `[확정]` |
 | 패키지 매니저 (web, api) | 저장소 전체 (pnpm 워크스페이스) | pnpm | `[확정]` |
 | 스타일 | `apps/web` | vanilla-extract | `[확정]` |
+| 아이콘 | `apps/web` | lucide-react | `[확정]` |
+| 폰트 | `apps/web` | pretendard, @fontsource-variable/noto-serif-kr·inter·jetbrains-mono 셀프 호스팅 | `[확정]` |
+| 디자인 토큰 | `apps/web` | 루트 DESIGN.md — vanilla-extract 테마 | `[확정]` |
 | 스키마 검증 (web·api 공유) | `packages/schemas` (`@paperbird/schemas`) | zod — tsup 빌드, web·api가 워크스페이스 의존성으로 사용 | `[확정]` |
 | 서버 상태 (web) | `apps/web` | TanStack Query | `[확정]` |
 | 테스트 (TS 전체) | `apps/web`, `apps/api`, `packages/*` | Vitest | `[확정]` |

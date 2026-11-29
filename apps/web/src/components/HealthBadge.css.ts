@@ -11,9 +11,9 @@ export const badge = style({
 });
 
 export const tone = styleVariants({
-  ok: { color: vars.color.success, background: vars.color.successBackground },
+  ok: { color: vars.color.success, background: vars.color.background },
   pending: {
-    color: vars.color.pending,
-    background: vars.color.pendingBackground,
+    color: vars.color.muted,
+    background: vars.color.surface,
   },
 });
