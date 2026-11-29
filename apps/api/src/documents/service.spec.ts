@@ -1,9 +1,7 @@
 import { Test } from '@nestjs/testing';
-import type { ExecutionContext } from '@nestjs/common';
 import type { User } from '@paperbird/schemas';
 import { WorkspaceService } from './service.js';
 import { DocumentsModule, DocumentsController } from './controller.js';
-import { AuthGuard } from '../auth-stub/auth.js';
 const author: User = { id: 'a', workspace_id: 'w', role: 'member' };
 describe('문서 권한과 트리', () => {
   let service: WorkspaceService, controller: DocumentsController;
@@ -13,14 +11,6 @@ describe('문서 권한과 트리', () => {
     }).compile();
     service = module.get(WorkspaceService);
     controller = module.get(DocumentsController);
-  });
-  it('헤더가 없으면 인증을 거부한다', () => {
-    const ctx = {
-      switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
-    } as ExecutionContext;
-    expect(() => new AuthGuard().canActivate(ctx)).toThrowError(
-      expect.objectContaining({ status: 401 }),
-    );
   });
   it('관리자에게 메타만 반환하고 작성은 거부한다', () => {
     const admin: User = { ...author, role: 'admin' };

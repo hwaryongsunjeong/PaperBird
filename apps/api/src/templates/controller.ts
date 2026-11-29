@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { type User } from '@paperbird/schemas';
-import { CurrentUser, AuthGuard, AuthStubModule } from '../auth-stub/auth.js';
+import { CurrentUser, AuthGuard, AuthModule } from '../auth/auth.js';
 import { WorkspaceService } from '../documents/service.js';
 import { RepositoryModule } from '../documents/repository.js';
 @UseGuards(AuthGuard)
@@ -28,7 +28,7 @@ export class TemplatesController {
   }
 }
 @Module({
-  imports: [RepositoryModule, AuthStubModule],
+  imports: [RepositoryModule, AuthModule],
   controllers: [TemplatesController],
   providers: [WorkspaceService],
 })
