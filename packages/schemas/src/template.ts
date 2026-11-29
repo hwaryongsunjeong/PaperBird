@@ -4,7 +4,6 @@ export const reportTypeSchema = z.enum([
   'dailyProgress',
   'weeklyProgress',
   'performanceImprovement',
-  'playerFeedback',
 ]);
 export const requiredFieldSchema = z.enum([
   'title',
@@ -27,7 +26,7 @@ export const templateSectionSchema = z.object({
   id: z.string().min(1),
   heading: z.string().trim().min(1),
   description: z.string(),
-  initialBlocks: z.array(blockSchema),
+  initial_blocks: z.array(blockSchema),
   required: z.boolean(),
 });
 export const templateSchema = z
@@ -35,11 +34,16 @@ export const templateSchema = z
     id: z.string().min(1),
     name: z.string().trim().min(1),
     description: z.string(),
-    reportType: reportTypeSchema,
+    category: z.string().trim().min(1),
+    report_type: reportTypeSchema.nullable(),
     sections: z.array(templateSectionSchema).min(1),
-    requiredFields: z.array(requiredFieldSchema),
+    required_fields: z.array(requiredFieldSchema),
     created_at: z.iso.datetime(),
   })
+  .refine(
+    (t) => (t.category === '보고') === (t.report_type !== null),
+    '보고 범주에는 보고 유형이 필요합니다',
+  )
   .and(
     z.discriminatedUnion('scope', [
       z.object({

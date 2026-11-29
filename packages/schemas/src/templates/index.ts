@@ -1,10 +1,11 @@
 import { type Template } from '../template';
 const base = {
   scope: 'default',
+  category: '보고',
   workspace_id: null,
   created_by: null,
   created_at: '2026-11-29T00:00:00Z',
-  requiredFields: ['title', 'period_start', 'period_end'],
+  required_fields: ['title', 'period_start', 'period_end'],
 } as const;
 function section(
   id: string,
@@ -18,17 +19,17 @@ function section(
     heading,
     description,
     required,
-    initialBlocks: [{ type: blockType, content: [] }],
+    initial_blocks: [{ type: blockType, content: [] }],
   };
 }
 export const defaultTemplates = [
   {
     ...base,
-    requiredFields: [...base.requiredFields],
+    required_fields: [...base.required_fields],
     id: 'weekly-work',
     name: '주간 업무 보고',
     description: '개발 주간의 진행 상황과 다음 계획을 공유합니다.',
-    reportType: 'weeklyProgress',
+    report_type: 'weeklyProgress',
     sections: [
       section(
         'progress',
@@ -53,11 +54,11 @@ export const defaultTemplates = [
   },
   {
     ...base,
-    requiredFields: [...base.requiredFields],
+    required_fields: [...base.required_fields],
     id: 'update-results',
     name: '업데이트 성과 보고',
     description: '릴리스 전후 지표와 이용자 반응을 기록합니다.',
-    reportType: 'performanceImprovement',
+    report_type: 'performanceImprovement',
     sections: [
       section('release', '업데이트 개요', '버전과 변경 범위를 적습니다.', true),
       section(
