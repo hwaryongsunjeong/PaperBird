@@ -23,6 +23,7 @@ export const brand = style({
   fontSize: v.fontSize.wordmark,
   letterSpacing: '-.07em',
   minWidth: '96px',
+  selectors: { '&&:hover': { background: 'transparent' } },
 });
 export const searchBox = style({
   position: 'relative',
