@@ -106,7 +106,7 @@ export function DocumentView({
       const sections = d.sections.filter(
         (section) => !previous.sections.includes(section),
       );
-      return request(user, endpoint, documentSchema, 'PATCH', {
+      return request(endpoint, documentSchema, 'PATCH', {
         ...(d.title !== previous.title && { title: d.title }),
         ...(d.period_start !== previous.period_start && {
           period_start: d.period_start,
@@ -169,7 +169,6 @@ export function DocumentView({
       if (kind === 'save') return;
       if (kind.startsWith('apply/')) {
         const saved = await request(
-          user,
           endpoint + '/templates/' + encodeURIComponent(kind.slice(6)),
           documentSchema,
           'POST',
@@ -184,7 +183,7 @@ export function DocumentView({
         return;
       }
       if (kind === 'delete') {
-        await request(user, endpoint, { parse: () => null }, 'DELETE');
+        await request(endpoint, { parse: () => null }, 'DELETE');
         refresh();
         removed();
         return;
@@ -210,7 +209,6 @@ export function DocumentView({
           ]);
         }
         const saved = await request(
-          user,
           endpoint + '/submit',
           documentSchema,
           'POST',
@@ -223,7 +221,6 @@ export function DocumentView({
       }
       if (kind === 'move') {
         const saved = await request(
-          user,
           endpoint + '/move',
           documentSchema,
           'PATCH',
@@ -233,7 +230,7 @@ export function DocumentView({
         setDoc(saved);
       }
       if (kind === 'template')
-        await request(user, '/templates', templateSchema, 'POST', {
+        await request('/templates', templateSchema, 'POST', {
           document_id: doc.document_id,
           name,
           description: doc.title,

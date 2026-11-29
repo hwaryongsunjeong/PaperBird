@@ -1,6 +1,12 @@
-import type { User } from '@paperbird/schemas';
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 export async function request<T>(
-  user: User,
   path: string,
   schema: { parse: (v: unknown) => T },
   method = 'GET',
@@ -12,17 +18,16 @@ export async function request<T>(
       method,
       headers: {
         'content-type': 'application/json',
-        'x-user-id': user.id,
-        'x-user-role': user.role,
-        'x-workspace-id': user.workspace_id,
       },
+      credentials: 'include',
       body: body === undefined ? undefined : JSON.stringify(body),
     },
   );
   const raw = await res.text();
   const data = raw ? JSON.parse(raw) : null;
   if (!res.ok)
-    throw new Error(
+    throw new ApiError(
+      res.status,
       typeof data?.message === 'string'
         ? data.message
         : '요청을 완료할 수 없습니다.',

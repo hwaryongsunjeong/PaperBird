@@ -6,7 +6,10 @@ import {
   listingSchema,
   readSchema,
   templatesSchema,
-  type User,
+  type Account,
+  roleLabels as roles,
+  logoutSchema,
+  workspaceSchema,
   type Template,
   type TreeItem,
 } from '@paperbird/schemas';
@@ -38,37 +41,30 @@ import {
   Ellipsis,
 } from 'lucide-react';
 import * as css from './workspace.css';
-const roles = {
-  member: '팀원',
-  lead: '팀장',
-  executive: '임원',
-  admin: '관리자',
-} as const;
+import { useRouter } from 'next/navigation';
+import { Protected } from './Session';
 export const clampSidebar = (width: number) =>
   Math.min(500, Math.max(200, width));
 export default function Workspace({ initialId }: { initialId: string }) {
-  const [role, setRole] = useState<User['role']>('member');
   return (
-    <div className={css.layout}>
-      <WorkspaceContent
-        key={role}
-        initialId={initialId}
-        role={role}
-        setRole={setRole}
-      />
-    </div>
+    <Protected>
+      {(user) => (
+        <div className={css.layout}>
+          <WorkspaceContent key={user.id} user={user} initialId={initialId} />
+        </div>
+      )}
+    </Protected>
   );
 }
 function WorkspaceContent({
   initialId,
-  role,
-  setRole,
+  user,
 }: {
   initialId: string;
-  role: User['role'];
-  setRole: (r: User['role']) => void;
+  user: Account;
 }) {
-  const user = { id: 'demo-' + role, role, workspace_id: 'studio' };
+  const router = useRouter();
+  const { role } = user;
   const [view, setView] = useState(initialId ? 'doc' : 'home'),
     [id, setId] = useState(initialId),
     [preview, setPreview] = useState<Template | null>(null),
@@ -99,23 +95,28 @@ function WorkspaceContent({
   const dragOffset = useRef<number | null>(null);
   const qc = useQueryClient();
   const prefix = ['workspace', user.id];
+  const workspace = useQuery({
+    queryKey: [...prefix, 'details'],
+    queryFn: () => request('/workspace', workspaceSchema),
+  });
+  const workspaceName = workspace.data?.name ?? '워크스페이스';
   const catalog = useQuery({
     queryKey: [...prefix, 'templates'],
-    queryFn: () => request(user, '/templates', templatesSchema),
+    queryFn: () => request('/templates', templatesSchema),
   });
   const tree = useQuery({
     queryKey: [...prefix, 'tree'],
-    queryFn: () => request(user, '/documents/tree', listingSchema),
+    queryFn: () => request('/documents/tree', listingSchema),
   });
   const mine = useQuery({
     queryKey: [...prefix, 'mine'],
     enabled: view === 'mine' || view === 'home',
-    queryFn: () => request(user, '/documents/mine', listingSchema),
+    queryFn: () => request('/documents/mine', listingSchema),
   });
   const current = useQuery({
     queryKey: [...prefix, 'doc', id],
     enabled: !!id && view === 'doc',
-    queryFn: () => request(user, '/documents/' + id, readSchema),
+    queryFn: () => request('/documents/' + id, readSchema),
   });
   const items = (tree.data ?? []).filter(
     (d): d is TreeItem => 'document_id' in d,
@@ -145,7 +146,7 @@ function WorkspaceContent({
       template_id?: string | null;
       parent_id?: string | null;
     }) =>
-      request(user, '/documents', documentSchema, 'POST', {
+      request('/documents', documentSchema, 'POST', {
         template_id,
         parent_id,
       }),
@@ -159,7 +160,7 @@ function WorkspaceContent({
 
   const move = useMutation({
     mutationFn: ({ source, target }: { source: string; target: string }) =>
-      request(user, '/documents/' + source + '/move', documentSchema, 'PATCH', {
+      request('/documents/' + source + '/move', documentSchema, 'PATCH', {
         parent_id: target,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: prefix }),
@@ -223,7 +224,7 @@ function WorkspaceContent({
           </span>
           <span>
             <strong>{d.title || '제목 없는 문서'}</strong>
-            <small className={css.location}>개발 스튜디오</small>
+            <small className={css.location}>{workspaceName}</small>
           </span>
           <time className={css.push + ' ' + css.small}>
             {d.updated_at.slice(0, 10)}
@@ -251,7 +252,7 @@ function WorkspaceContent({
           label="워크스페이스 바로가기"
           variant="icon"
           trigger={<Grid2X2 size={17} />}
-          choices={[{ label: '개발 스튜디오', run: () => navigate('space') }]}
+          choices={[{ label: workspaceName, run: () => navigate('space') }]}
         />
         <Button className={css.brand} onClick={() => navigate('home')}>
           PaperBird
@@ -364,12 +365,25 @@ function WorkspaceContent({
               <ChevronDown size={13} />
             </>
           }
-          note="#27 연결 전 임시"
-          choices={Object.entries(roles).map(([key, label]) => ({
-            label,
-            active: key === role,
-            run: () => setRole(key as User['role']),
-          }))}
+          note={user.name + ' · ' + user.email + ' · ' + roles[role]}
+          choices={[
+            ...(role === 'admin'
+              ? [
+                  {
+                    label: '워크스페이스 관리',
+                    run: () => router.push('/admin'),
+                  },
+                ]
+              : []),
+            {
+              label: '로그아웃',
+              run: () => {
+                void request('/auth/logout', logoutSchema, 'POST')
+                  .then(() => location.replace('/login'))
+                  .catch((e) => window.alert(e.message));
+              },
+            },
+          ]}
         />
       </header>
       <div className={css.split}>
@@ -452,7 +466,7 @@ function WorkspaceContent({
                 onClick={() => navigate('space')}
               >
                 <Layers size={16} />
-                개발 스튜디오
+                {workspaceName}
               </Button>
               {(view === 'doc' || view === 'space') && (
                 <>
@@ -623,7 +637,7 @@ function WorkspaceContent({
                     <nav className={css.crumb} aria-label="현재 위치">
                       <Layers size={14} />
                       <Button onClick={() => navigate('space')}>
-                        개발 스튜디오
+                        {workspaceName}
                       </Button>
                       {view === 'doc' ? (
                         ancestors.map((d, i) => (
@@ -672,17 +686,17 @@ function WorkspaceContent({
               )
             ) : view === 'space' ? (
               <>
-                <div className={css.spaceCrumb}>개발 스튜디오</div>
+                <div className={css.spaceCrumb}>{workspaceName}</div>
                 <div className={css.spaceBanner} />
                 <div className={css.spaceBody}>
                   <div className={css.spaceMark}>
                     <Layers size={36} />
                   </div>
-                  <h1>개발 스튜디오</h1>
+                  <h1>{workspaceName}</h1>
                   <section>
                     <h2>워크스페이스 소개</h2>
                     <p className={css.empty}>
-                      개발 문서와 보고서를 관리하는 팀 공간입니다.
+                      문서와 보고서를 관리하는 팀 공간입니다.
                     </p>
                   </section>
                   <section>
@@ -708,7 +722,7 @@ function WorkspaceContent({
               />
             ) : view === 'home' ? (
               <>
-                <h2>스튜디오 시작하기</h2>
+                <h2>워크스페이스 시작하기</h2>
                 <div className={css.grid}>
                   {[
                     {
