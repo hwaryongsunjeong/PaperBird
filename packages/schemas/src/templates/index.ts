@@ -1,0 +1,84 @@
+import { type Template } from '../template';
+const base = {
+  scope: 'default',
+  workspace_id: null,
+  created_by: null,
+  created_at: '2026-11-29T00:00:00Z',
+  requiredFields: ['title', 'period_start', 'period_end'],
+} as const;
+function section(
+  id: string,
+  heading: string,
+  description: string,
+  required: boolean,
+  blockType = 'paragraph',
+) {
+  return {
+    id,
+    heading,
+    description,
+    required,
+    initialBlocks: [{ type: blockType, content: [] }],
+  };
+}
+export const defaultTemplates = [
+  {
+    ...base,
+    requiredFields: [...base.requiredFields],
+    id: 'weekly-work',
+    name: '주간 업무 보고',
+    description: '개발 주간의 진행 상황과 다음 계획을 공유합니다.',
+    reportType: 'weeklyProgress',
+    sections: [
+      section(
+        'progress',
+        '이번 주 진행',
+        '빌드와 마일스톤별 완료 사항을 적습니다.',
+        true,
+      ),
+      section(
+        'risks',
+        '위험과 지원 요청',
+        '일정에 영향을 주는 의존성과 지원 요청을 적습니다.',
+        false,
+      ),
+      section(
+        'plan',
+        '다음 주 계획',
+        '담당 업무의 다음 목표를 적습니다.',
+        true,
+        'checkListItem',
+      ),
+    ],
+  },
+  {
+    ...base,
+    requiredFields: [...base.requiredFields],
+    id: 'update-results',
+    name: '업데이트 성과 보고',
+    description: '릴리스 전후 지표와 이용자 반응을 기록합니다.',
+    reportType: 'performanceImprovement',
+    sections: [
+      section('release', '업데이트 개요', '버전과 변경 범위를 적습니다.', true),
+      section(
+        'metrics',
+        '성과 지표',
+        '기준값과 배포 후 측정값을 비교합니다.',
+        true,
+      ),
+      section(
+        'feedback',
+        '이용자 반응',
+        '주요 의견과 관찰 기간을 적습니다.',
+        false,
+      ),
+      section(
+        'actions',
+        '후속 조치',
+        '추가 검증과 개선 작업을 기록합니다.',
+        false,
+        'checkListItem',
+      ),
+    ],
+  },
+] satisfies [Template, Template];
