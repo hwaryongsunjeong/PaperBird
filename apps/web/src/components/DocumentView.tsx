@@ -284,6 +284,7 @@ export function DocumentView({
         <div className={c.paperBody}>
           {canEdit && edit ? (
             <Input
+              disabled={action.isPending}
               className={c.titleInput}
               placeholder="문서 제목"
               aria-label="문서 제목"
@@ -300,6 +301,7 @@ export function DocumentView({
                 <label className={c.small} key={k}>
                   {i ? '종료일' : '시작일'}{' '}
                   <Input
+                    disabled={action.isPending}
                     type="date"
                     value={doc[k] ?? ''}
                     onChange={(e) => change({ [k]: e.target.value || null })}

@@ -46,6 +46,7 @@ export function Tooltip({
   );
 }
 export type Choice = {
+  id?: string;
   label: string;
   run: () => void;
   active?: boolean;
@@ -88,7 +89,8 @@ export function Menu({
         if (!e.currentTarget.contains(e.relatedTarget)) setShown(false);
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (shown && e.key === 'Escape') {
+          e.preventDefault();
           e.stopPropagation();
           setShown(false);
           toggle.current?.focus();
@@ -131,7 +133,7 @@ export function Menu({
           {choices.map((x) => (
             <Button
               role="menuitem"
-              key={x.label}
+              key={x.id ?? x.label}
               disabled={x.disabled}
               onClick={() => {
                 setShown(false);
@@ -170,6 +172,7 @@ export function Select({
         </>
       }
       choices={options.map((o) => ({
+        id: o.value,
         label: o.label,
         active: o.value === value,
         run: () => onChange(o.value),
