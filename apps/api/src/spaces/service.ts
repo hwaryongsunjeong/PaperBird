@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Module,
   NotFoundException,
@@ -34,6 +35,7 @@ export class SpacesService {
     return s;
   }
   save(u: User, body: unknown, id?: string) {
+    if (id === undefined && u.role === 'admin') throw new ForbiddenException();
     const old = id ? this.get(u, id) : null;
     const result = old
       ? spaceInputSchema.partial().safeParse(body)

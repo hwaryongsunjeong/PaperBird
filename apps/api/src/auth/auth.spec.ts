@@ -240,15 +240,47 @@ describe('계정과 문서 세션', () => {
     expect(users.ok).toBe(true);
     expectPublic(await users.json());
     const m = login.headers.get('set-cookie')!.split(';')[0];
+    const input = {
+      name: ' QA',
+      key: 'QA',
+      icon: 'layers',
+      description: '품질',
+    };
+    expect((await call('/spaces')).status).toBe(401);
+    expect((await call('/templates/favorites')).status).toBe(401);
+    expect((await call('/spaces', input, a)).status).toBe(403);
+    const space = await (await call('/spaces', input, m)).json();
+    expect(space.workspace_id).toBe(owner.workspace_id);
+    const catalog = await (await call('/templates', undefined, m)).json();
+    const favorite = '/templates/' + catalog[0].id + '/favorite';
+    expect(await (await call(favorite, undefined, m, 'PUT')).json()).toContain(
+      catalog[0].id,
+    );
+    expect(
+      await (await call('/templates/favorites', undefined, a)).json(),
+    ).toEqual([]);
+    expect(
+      await (await call('/templates/favorites', undefined, m)).json(),
+    ).toEqual([catalog[0].id]);
+    expect(await (await call(favorite, undefined, m, 'DELETE')).json()).toEqual(
+      [],
+    );
     expect((await call('/invites', invite, m)).status).toBe(403);
     expect((await call('/documents', {}, a)).status).toBe(403);
-    const doc = await (await call('/documents', {}, m)).json();
+    const doc = await (
+      await call('/documents', { space_id: space.space_id }, m)
+    ).json();
     expect(doc.created_by).toBe(
       (await (await call('/auth/me', undefined, m)).json()).id,
     );
     expect(
       await (await call('/documents/' + doc.document_id, undefined, a)).json(),
     ).not.toHaveProperty('sections');
+    const scoped = '/documents/tree?space_id=' + space.space_id;
+    const metadata = await (await call(scoped, undefined, a)).json();
+    expect(Object.keys(metadata[0]).sort()).toEqual(
+      ['title', 'authors', 'created_at', 'updated_at'].sort(),
+    );
     const teammate = async (email: string) => {
       const invitation = await call(
         '/invites',
