@@ -1,0 +1,8 @@
+# 수집 데이터 — 로컬에만 둔다 (승인 후 별도로 올림)
+data/
+raw/
+state/
+logs/
+__pycache__/
+.venv/
+*.pyc
