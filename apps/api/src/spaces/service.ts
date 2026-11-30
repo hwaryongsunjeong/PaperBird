@@ -34,8 +34,11 @@ export class SpacesService {
     if (!s) throw new NotFoundException();
     return s;
   }
+  private requireWriteAccess(u: User) {
+    if (u.role === 'admin') throw new ForbiddenException();
+  }
   save(u: User, body: unknown, id?: string) {
-    if (id === undefined && u.role === 'admin') throw new ForbiddenException();
+    this.requireWriteAccess(u);
     const old = id ? this.get(u, id) : null;
     const result = old
       ? spaceInputSchema.partial().safeParse(body)
@@ -61,8 +64,11 @@ export class SpacesService {
     this.rows(u).set(row.space_id, row);
     return row;
   }
-  remove(u: User, id: string) {
+  remove(u: User, id: string, hasDocuments: () => boolean) {
+    this.requireWriteAccess(u);
     this.get(u, id);
+    if (hasDocuments())
+      throw new ConflictException('문서가 있는 스페이스입니다.');
     if (id === 'default') throw new ConflictException('기본 스페이스입니다.');
     this.rows(u).delete(id);
   }

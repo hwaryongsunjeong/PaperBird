@@ -251,6 +251,12 @@ describe('계정과 문서 세션', () => {
     expect((await call('/spaces', input, a)).status).toBe(403);
     const space = await (await call('/spaces', input, m)).json();
     expect(space.workspace_id).toBe(owner.workspace_id);
+    const spacePath = '/spaces/' + space.space_id;
+    const rename = { name: '품질 검증' };
+    for (const path of ['/spaces/default', spacePath]) {
+      expect((await call(path, rename, a, 'PATCH')).status).toBe(403);
+      expect((await call(path, undefined, a, 'DELETE')).status).toBe(403);
+    }
     const catalog = await (await call('/templates', undefined, m)).json();
     const favorite = '/templates/' + catalog[0].id + '/favorite';
     expect(await (await call(favorite, undefined, m, 'PUT')).json()).toContain(
@@ -277,16 +283,14 @@ describe('계정과 문서 세션', () => {
       await (await call('/documents/' + doc.document_id, undefined, a)).json(),
     ).not.toHaveProperty('sections');
     const scoped = '/documents/tree?space_id=' + space.space_id;
+    expect((await call(spacePath, undefined, a, 'DELETE')).status).toBe(403);
+    expect((await call(spacePath, undefined, m, 'DELETE')).status).toBe(409);
     const metadata = await (await call(scoped, undefined, a)).json();
     expect(Object.keys(metadata[0]).sort()).toEqual(
       ['title', 'authors', 'created_at', 'updated_at'].sort(),
     );
-    const teammate = async (email: string) => {
-      const invitation = await call(
-        '/invites',
-        { ...invite, email, role: 'lead' },
-        a,
-      );
+    const teammate = async (email: string, role: 'lead' | 'executive') => {
+      const invitation = await call('/invites', { ...invite, email, role }, a);
       const token = new URL((await invitation.json()).invite_url).hash.slice(1);
       const user = await (
         await call('/auth/accept', { ...accept, email, token })
@@ -300,8 +304,16 @@ describe('계정과 문서 세션', () => {
         cookie: res.headers.get('set-cookie')!.split(';')[0],
       };
     };
-    const reader = await teammate('reader@example.com'),
-      coauthor = await teammate('coauthor@example.com');
+    const reader = await teammate('reader@example.com', 'lead'),
+      coauthor = await teammate('coauthor@example.com', 'executive');
+    for (const cookie of [m, reader.cookie, coauthor.cookie]) {
+      const created = await call('/spaces', { ...input, key: 'TEMP' }, cookie);
+      expect(created.status).toBe(201);
+      const path = '/spaces/' + (await created.json()).space_id;
+      expect((await call(path, rename, cookie, 'PATCH')).status).toBe(200);
+      expect((await call(path, undefined, cookie, 'DELETE')).status).toBe(200);
+      expect((await call(path, undefined, cookie)).status).toBe(404);
+    }
     const path = '/documents/' + doc.document_id;
     expect((await call(path, undefined, reader.cookie)).status).toBe(403);
     expect(

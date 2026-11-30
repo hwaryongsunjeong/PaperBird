@@ -8,7 +8,6 @@ import {
   Body,
   Inject,
   UseGuards,
-  ConflictException,
 } from '@nestjs/common';
 import type { User } from '@paperbird/schemas';
 import { CurrentUser, AuthGuard } from '../auth/auth.js';
@@ -38,8 +37,6 @@ export class SpacesController {
     return this.spaces.save(u, body, id);
   }
   @Delete(':id') remove(@CurrentUser() u: User, @Param('id') id: string) {
-    if (this.docs.hasDocumentsInSpace(u, id))
-      throw new ConflictException('문서가 있는 스페이스입니다.');
-    this.spaces.remove(u, id);
+    this.spaces.remove(u, id, () => this.docs.hasDocumentsInSpace(u, id));
   }
 }
