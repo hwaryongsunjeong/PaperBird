@@ -17,7 +17,7 @@ export function SpaceList({
   spaces: Space[];
   selected: string;
   open: (id: string) => void;
-  create: (v: Omit<Space, 'space_id' | 'workspace_id'>) => Promise<unknown>;
+  create?: (v: Omit<Space, 'space_id' | 'workspace_id'>) => Promise<unknown>;
 }) {
   const [q, setQ] = useState(''),
     [dialog, setDialog] = useState(false),
@@ -33,16 +33,18 @@ export function SpaceList({
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <Button
-          variant="icon"
-          aria-label="스페이스 만들기"
-          onClick={() => {
-            setError('');
-            setDialog(true);
-          }}
-        >
-          <Plus size={16} />
-        </Button>
+        {create && (
+          <Button
+            variant="icon"
+            aria-label="스페이스 만들기"
+            onClick={() => {
+              setError('');
+              setDialog(true);
+            }}
+          >
+            <Plus size={16} />
+          </Button>
+        )}
       </div>
       {spaces
         .filter((s) => s.name.toLowerCase().includes(q.toLowerCase()))
@@ -58,7 +60,7 @@ export function SpaceList({
             {s.name}
           </Button>
         ))}
-      {dialog && (
+      {dialog && create && (
         <Dialog title="스페이스 만들기" close={() => setDialog(false)}>
           <form
             className={c.spaceForm}

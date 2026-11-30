@@ -15,6 +15,11 @@ describe('공개 메인과 앱 주소', () => {
     ])
       expect(html).toContain(name);
   });
+  it('세션이 있는 방문자의 시작 링크는 앱 홈을 가리킨다', () => {
+    const html = renderToStaticMarkup(<Landing signedIn />);
+    expect(html.match(/href="\/app\/home"/g)).toHaveLength(2);
+    expect(html).toContain('워크스페이스로 이동');
+  });
   it('새로 열 때 선택한 문서·스페이스·화면을 복원한다', () => {
     for (const view of [
       'doc',

@@ -1,4 +1,4 @@
-import Administration from '@/components/Administration';
+import { redirect } from 'next/navigation';
 export default function Page() {
-  return <Administration />;
+  redirect('/app/admin');
 }

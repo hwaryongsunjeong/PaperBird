@@ -6,7 +6,9 @@ import {
   listingSchema,
   readSchema,
   templatesSchema,
-  type Account, roleLabels as roles, logoutSchema,
+  type Account,
+  roleLabels as roles,
+  logoutSchema,
   type Template,
   type TreeItem,
 } from '@paperbird/schemas';
@@ -21,8 +23,8 @@ import {
   spacesSchema,
   favoriteIdsSchema,
 } from '@paperbird/schemas';
-import {Protected} from './Session';
-import { usePathname,useRouter } from 'next/navigation';
+import { Protected } from './Session';
+import { usePathname, useRouter } from 'next/navigation';
 import { workspaceRoute, workspacePath, type View } from './routes';
 import { Settings } from 'lucide-react';
 import {
@@ -45,10 +47,19 @@ import * as css from './workspace.css';
 export const clampSidebar = (width: number) =>
   Math.min(500, Math.max(200, width));
 export default function Workspace() {
- return <Protected>{user=><div className={css.layout}><WorkspaceContent key={user.id} user={user}/></div>}</Protected>;
+  return (
+    <Protected>
+      {(user) => (
+        <div className={css.layout}>
+          <WorkspaceContent key={user.id} user={user} />
+        </div>
+      )}
+    </Protected>
+  );
 }
-function WorkspaceContent({user}:{user:Account}) {
- const {role}=user;const router=useRouter();
+function WorkspaceContent({ user }: { user: Account }) {
+  const { role } = user;
+  const router = useRouter();
   const path = usePathname();
   const {
     view,
@@ -109,7 +120,8 @@ function WorkspaceContent({user}:{user:Account}) {
   });
   const star = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) =>
-      request('/templates/' + id + '/favorite',
+      request(
+        '/templates/' + id + '/favorite',
         favoriteIdsSchema,
         on ? 'PUT' : 'DELETE',
       ),
@@ -120,7 +132,8 @@ function WorkspaceContent({user}:{user:Account}) {
   const tree = useQuery({
     queryKey: [...prefix, 'tree', effectiveId],
     queryFn: () =>
-      request('/documents/tree?space_id=' + encodeURIComponent(effectiveId),
+      request(
+        '/documents/tree?space_id=' + encodeURIComponent(effectiveId),
         listingSchema,
       ),
   });
@@ -128,7 +141,8 @@ function WorkspaceContent({user}:{user:Account}) {
     queryKey: [...prefix, 'mine', effectiveId],
     enabled: view === 'mine' || view === 'home',
     queryFn: () =>
-      request('/documents/mine?space_id=' + encodeURIComponent(effectiveId),
+      request(
+        '/documents/mine?space_id=' + encodeURIComponent(effectiveId),
         listingSchema,
       ),
   });
@@ -287,8 +301,25 @@ function WorkspaceContent({user}:{user:Account}) {
               <ChevronDown size={13} />
             </>
           }
-          note={user.name+' · '+user.email+' · '+roles[role]}
-          choices={[...(role==='admin'?[{label:'워크스페이스 관리',run:()=>router.push('/app/admin')}]:[]),{label:'로그아웃',run:()=>{void request('/auth/logout',logoutSchema,'POST').then(()=>location.replace('/')).catch(e=>window.alert(e.message));}}]}
+          note={user.name + ' · ' + user.email + ' · ' + roles[role]}
+          choices={[
+            ...(role === 'admin'
+              ? [
+                  {
+                    label: '워크스페이스 관리',
+                    run: () => router.push('/app/admin'),
+                  },
+                ]
+              : []),
+            {
+              label: '로그아웃',
+              run: () => {
+                void request('/auth/logout', logoutSchema, 'POST')
+                  .then(() => location.replace('/'))
+                  .catch((e) => window.alert(e.message));
+              },
+            },
+          ]}
         />
       </header>
       <div className={css.split}>
@@ -345,17 +376,22 @@ function WorkspaceContent({user}:{user:Account}) {
                 spaces={spaces.data ?? []}
                 selected={effectiveId}
                 open={openSpace}
-                create={async (input) => {
-                  const saved = await request('/spaces',
-                    spaceSchema,
-                    'POST',
-                    input,
-                  );
-                  await qc.invalidateQueries({
-                    queryKey: [...prefix, 'spaces'],
-                  });
-                  openSpace(saved.space_id);
-                }}
+                create={
+                  role === 'admin'
+                    ? undefined
+                    : async (input) => {
+                        const saved = await request(
+                          '/spaces',
+                          spaceSchema,
+                          'POST',
+                          input,
+                        );
+                        await qc.invalidateQueries({
+                          queryKey: [...prefix, 'spaces'],
+                        });
+                        openSpace(saved.space_id);
+                      }
+                }
               />
               {(view === 'doc' || view === 'space' || view === 'kanban') && (
                 <>

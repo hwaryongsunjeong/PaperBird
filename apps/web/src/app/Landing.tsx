@@ -1,3 +1,5 @@
+'use client';
+import { useSession } from '@/components/Session';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -38,21 +40,26 @@ const features = [
     detail: '업무 메모와 참고 문서로 템플릿에 맞는 초안을 만드는 기능입니다.',
   },
 ];
-function Start() {
+function Start({ signedIn }: { signedIn: boolean }) {
   return (
-    <Link href="/login" className={c.cta}>
-      바로 시작하기 <ArrowRight size={16} />
+    <Link href={signedIn ? '/app/home' : '/login'} className={c.cta}>
+      {signedIn ? '워크스페이스로 이동' : '바로 시작하기'}{' '}
+      <ArrowRight size={16} />
     </Link>
   );
 }
-export function Landing() {
+export function PublicLanding() {
+  const session = useSession();
+  return <Landing signedIn={!!session.data && !session.error} />;
+}
+export function Landing({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <>
       <header className={c.nav}>
         <Link href="/" className={c.wordmark}>
           PaperBird
         </Link>
-        <Start />
+        <Start signedIn={signedIn} />
       </header>
       <main>
         <section className={c.hero}>
@@ -89,7 +96,7 @@ export function Landing() {
               </article>
             ))}
           </div>
-          <Start />
+          <Start signedIn={signedIn} />
         </section>
       </main>
       <footer className={c.footer}>PaperBird</footer>

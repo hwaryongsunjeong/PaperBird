@@ -91,7 +91,7 @@ function Admin() {
   }
   return (
     <main className={css.admin}>
-      <Link href="/">PaperBird · 워크스페이스로 돌아가기</Link>
+      <Link href="/app/home">PaperBird · 워크스페이스로 돌아가기</Link>
       <h1>워크스페이스 관리</h1>
       <FormError
         message={error || users.error?.message || teams.error?.message || ''}

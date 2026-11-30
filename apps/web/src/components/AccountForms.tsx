@@ -17,6 +17,18 @@ export function FormError({ message }: { message: string }) {
     </p>
   ) : null;
 }
+export function loginDestination(next: string | null, origin: string) {
+  if (next) {
+    try {
+      const url = new URL(next, origin);
+      if (url.origin === origin && url.pathname.startsWith('/app/'))
+        return url.pathname + url.search + url.hash;
+    } catch {
+      /* 잘못된 복귀 주소는 홈으로 보낸다. */
+    }
+  }
+  return '/app/home';
+}
 export default function AccountForm({ mode }: { mode: keyof typeof titles }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -32,14 +44,13 @@ export default function AccountForm({ mode }: { mode: keyof typeof titles }) {
         'POST',
         mode === 'accept' ? { ...input, token: location.hash.slice(1) } : input,
       );
-      const next = new URLSearchParams(location.search).get('next') || '/';
-      const target = new URL(next, location.origin);
       location.replace(
         mode === 'accept'
           ? '/login'
-          : target.origin === location.origin
-            ? target.href
-            : '/',
+          : loginDestination(
+              new URLSearchParams(location.search).get('next'),
+              location.origin,
+            ),
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : '다시 시도하세요.');
