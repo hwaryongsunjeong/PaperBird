@@ -63,6 +63,7 @@
 - `docs/SPEC.md`, `docs/BOUNDARIES.md`, `docs/conventions/**`
 - `docs/lessons/**` (공통으로 승격된 교훈)
 - `.claude/**` (settings.json, agents/, skills/)
+- `.agents/skills/**` (Claude 스킬에서 생성), `scripts/sync-codex-harness.py`
 - `tracks/*/CLAUDE.md` — 트랙 하네스라도 공통 규칙과 충돌할 수 있으므로 같은 절차를 따른다
 - `tracks/fullstack/docs/workflow.md`, `tracks/fullstack/docs/test-agent-rules.md`
 - `apps/rag/README.md` 및 여러 트랙이 공유하는 RAG 루트의 빌드·패키지 설정. 트랙별 실행 설정은 각 담당 하위 경로에 둔다.
