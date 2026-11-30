@@ -7,8 +7,8 @@
     "format": "pnpm -r --if-present run format",
     "format:fix": "pnpm -r --if-present run format:fix",
     "lint": "pnpm -r --if-present run lint",
-    "typecheck": "pnpm -r --if-present run typecheck",
-    "test": "pnpm -r --if-present run test",
-    "build": "pnpm -r --if-present run build"
+    "typecheck": "pnpm -r --workspace-concurrency=1 --if-present run typecheck",
+    "test": "pnpm -r --workspace-concurrency=1 --if-present run test",
+    "build": "pnpm -r --workspace-concurrency=1 --if-present run build"
   }
 }
