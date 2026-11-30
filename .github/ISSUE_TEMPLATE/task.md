@@ -8,8 +8,8 @@ labels: ["candidate"]
 <!--
 양식 기준: docs/conventions/TICKET.md
 라벨
-- 메인 라벨: 정확히 1개 — fullstack / infra / security / contracts / harness
-- 서브 라벨: 다른 트랙이 엮인 경우에만 — sub:fullstack / sub:infra / sub:security
+- 메인 라벨: 정확히 1개 — fullstack / infra / security / ml / contracts / harness
+- 서브 라벨: 다른 트랙이 엮인 경우에만 — sub:fullstack / sub:infra / sub:security / sub:ml
   예) 백엔드 기능 + 보안 엮임 → fullstack + sub:security
 - candidate: 자동으로 붙는다. 금요일 팀장 승인(/triage) 후 떨어지면 작업 시작
 -->
@@ -28,7 +28,7 @@ labels: ["candidate"]
 - [ ] 
 
 ## 예상 변경 영역
-<!-- 예: apps/web/app/board/**, apps/api/src/report/** -->
+<!-- 경로 예시 — apps/web/src/app/board/**, apps/document/src/report/** -->
 - 
 
 ## 크기

@@ -1,6 +1,6 @@
 ---
 name: refine
-description: [fullstack] /compare 이후 거의 맞는 안을 피드백대로 다듬는다. 순차 모드로 전환한다.
+description: "[fullstack] /compare 이후 거의 맞는 안을 피드백대로 다듬는다. 순차 모드로 전환한다."
 argument-hint: "<피드백 문장>"
 disable-model-invocation: true
 ---

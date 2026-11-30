@@ -1,6 +1,6 @@
 ---
 name: verify
-description: [fullstack] 구현에 참여하지 않은 새 세션에서 PR을 독립 검증한다. 코드는 수정하지 않고 심각도 표시된 지적만 PR 코멘트로 남긴다.
+description: "[fullstack] 구현에 참여하지 않은 새 세션에서 PR을 독립 검증한다. 코드는 수정하지 않고 심각도 표시된 지적만 PR 코멘트로 남긴다."
 argument-hint: "<PR번호> <대상 SHA>"
 ---
 

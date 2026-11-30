@@ -1,6 +1,6 @@
 ---
 name: finish
-description: [fullstack] 구현 작업을 마무리한다 — 로컬 검사, PR 전 GPT 코드 리뷰(web·api·ai·packages), develop 대상 한국어 PR, 기록, 트랙 STATUS 갱신, push, SHA 확인, 독립 검증 요청. 모든 구현 작업 끝에 실행.
+description: "[fullstack] 구현 작업을 마무리한다 — 로컬 검사, 앱·공유 패키지 PR 전 코드 리뷰, develop 대상 한국어 PR, 기록, 트랙 STATUS 갱신, push, SHA 확인, 독립 검증 요청. 모든 구현 작업 끝에 실행."
 ---
 
 # /finish — 마무리
@@ -11,7 +11,7 @@ description: [fullstack] 구현 작업을 마무리한다 — 로컬 검사, PR 
 - `tracks/fullstack/docs/STATUS.md`, `tracks/fullstack/docs/lessons/INDEX.md`
 
 ## 1. 범위 확인
-- `git diff --name-only origin/develop...HEAD`로 변경 파일을 확인한다.
+- `git diff --no-renames --name-only "$(git merge-base origin/develop HEAD)"`와 `git ls-files --others --exclude-standard`로 커밋·스테이징·작업 트리·미추적 파일의 범위를 확인한다.
 - 허용 범위(메인 라벨 경로 + 서브 라벨 트랙 경로) 밖 파일, (메인 라벨이 `harness`가 아닌데) `harness` 경로, 루트 `docs/STATUS.md`가 있으면 **중단**한다.
 - 메인 라벨이 `harness`이면 커밋 scope·PR 제목을 `harness`로 쓰고, PR 본문의 "팀장 승인 필요"를 체크한다.
 - `mode:unleashed` 이슈이면 중단하지 않고, 범위 밖 파일 목록을 PR 본문에 적는다 (정리는 `/leash`).
@@ -23,7 +23,7 @@ description: [fullstack] 구현 작업을 마무리한다 — 로컬 검사, PR 
 - **실행하지 않은 검사는 통과로 보고하지 않는다.** 명령이 TODO인 항목은 "미정의"로 보고한다.
 
 ## 3. GPT 코드 리뷰 (PR 전)
-- 변경 파일에 `apps/web/**`, `apps/api/**`, `apps/ai/**`, `packages/**` 중 하나라도 있으면 workflow.md §11대로 Orca로 Codex 리뷰 워커를 띄우고 **턴을 끝낸다.**
+- workflow.md §11의 리뷰 대상에 해당하면 Orca로 Codex 리뷰 워커를 띄우고 **턴을 끝낸다.**
 - `worker_done`을 받으면 §11 "판정과 수정 반복"을 따른다. 통과하기 전에는 PR을 만들지 않는다.
 - 대상 경로가 없으면 이 단계를 건너뛰고 보고에 "GPT 리뷰 대상 아님"을 적는다.
 - `mode:codex`(Codex가 구현) 이슈는 이 단계 대신 workflow.md §12의 Claude 리뷰를 쓴다 (`/codex`가 처리).

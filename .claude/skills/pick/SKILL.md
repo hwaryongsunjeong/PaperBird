@@ -1,6 +1,6 @@
 ---
 name: pick
-description: [fullstack] /compare 이후 한 안을 선택하고 나머지 안의 PR을 닫는다.
+description: "[fullstack] /compare 이후 한 안을 선택하고 나머지 안의 PR을 닫는다."
 argument-hint: "<1|2>"
 disable-model-invocation: true
 ---

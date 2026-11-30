@@ -5,23 +5,18 @@
 ## 1. 프로젝트 컨텍스트
 
 - **서비스명**: PaperBird
-- **과제**: 지능형 문서 요약 및 딜리버리 앱 (풀스택·인프라·보안 3개 트랙 합반 캡스톤)
+- **과제**: 보고서 작성·검토·전달, 문서 검색·답변, Steam 리뷰 분석을 제공하는 협업 서비스 (풀스택·인프라·보안·ML)
 - **타깃**: 특정 도메인(대학원 랩실 등)에 묶이지 않는 범용 B2B 사내 협업 플랫폼
-- **핵심 AI 파이프라인**
+- **핵심 기능**
   - RAG 기반 문서 검색 + 근거 문서 링크 제공
-  - PII 마스킹
-  - 이중 리스크 스코어링 (사건 위험도 / 품질 위험도)
-  - LLM-judge + 메타평가 (일치율 기반)
   - 보고서 생성 → 검토 → 승인 → 전달 워크플로우
+  - Steam 리뷰 속성별 감정 분석과 주간 보고서
 - **신규 확장 기능**
   - Jira 스타일 문서 승인 칸반
   - Confluence 스타일 보고서 템플릿
   - 우측 RAG 챗봇 패널
   - 아틀라시안 식 계정/워크스페이스 온보딩
-- **기술 스택** (상세·불변 규칙은 [`docs/SPEC.md`](docs/SPEC.md))
-  - 프론트: Next.js (`apps/web`)
-  - 백엔드: NestJS — 비즈니스 로직 (`apps/api`)
-  - AI 서비스: FastAPI — RAG·리스크 스코어링·LLM-judge, **내부 전용** (`apps/ai`)
+- **서비스 구조** — SSR 웹과 독립 배포하는 Identity·Document·RAG·ABSA. 서비스 경계와 기술 스택은 [SPEC](docs/SPEC.md), 디렉토리와 담당자는 [디렉토리 명세](setting.md)를 따른다.
 - **티켓 관리**: GitHub Projects
   - 서비스가 Jira 기능을 카피하는 것과 별개로, 실제 팀 작업 관리는 GitHub Projects를 사용한다.
 
@@ -55,11 +50,12 @@
 | [`docs/STATUS.md`](docs/STATUS.md) | 전체 현재 상태 / 다음 작업 (트랙 STATUS 요약 + 링크) |
 | [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md) | 라벨별 수정 가능 파일 범위 |
 | [`docs/SPEC.md`](docs/SPEC.md) | 트랙별 확정 기술스택과 불변 규칙 |
+| [`setting.md`](setting.md) | 서비스 및 트랙 디렉토리 명세 |
 | [`docs/conventions/`](docs/conventions/) | 브랜치 / 커밋 / PR / 티켓 컨벤션 |
 | `tracks/<트랙>/CLAUDE.md` | 트랙 전용 보완 규칙 |
 | [`.claude/skills/README.md`](.claude/skills/README.md) | 스킬 스택 — 전 트랙 슬래시 명령 목록·상태·등록 절차 |
 | `.github/` | PR·이슈 템플릿, CODEOWNERS |
-| `contracts/` | 공개 API 계약 |
+| `contracts/` | 공개·내부 API와 서비스 간 이벤트 계약 |
 
 ## 5. 공통 작업 규칙
 

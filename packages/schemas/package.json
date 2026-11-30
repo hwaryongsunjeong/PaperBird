@@ -2,7 +2,7 @@
   "name": "@paperbird/schemas",
   "version": "0.0.0",
   "private": true,
-  "description": "Nest(api)와 Next(web)가 함께 쓰는 zod 스키마와 타입",
+  "description": "PaperBird TypeScript 앱이 공유하는 zod 스키마와 타입",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

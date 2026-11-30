@@ -1,6 +1,6 @@
 ---
 name: lesson
-description: [fullstack] 실수, 유효한 리뷰 지적, CI 실패, 하네스 오류를 교훈으로 기록한다. 같은 실수가 반복되면 방어 수준을 올린다.
+description: "[fullstack] 실수, 유효한 리뷰 지적, CI 실패, 하네스 오류를 교훈으로 기록한다. 같은 실수가 반복되면 방어 수준을 올린다."
 argument-hint: "<무슨 일이 있었는지>"
 ---
 
