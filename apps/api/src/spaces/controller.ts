@@ -13,12 +13,12 @@ import {
 import type { User } from '@paperbird/schemas';
 import { CurrentUser, AuthGuard } from '../auth-stub/auth.js';
 import { WorkspaceService } from '../documents/service.js';
-import { SpaceStore } from './store.js';
+import { SpacesService } from './service.js';
 @Controller('spaces')
 @UseGuards(AuthGuard)
 export class SpacesController {
   constructor(
-    @Inject(SpaceStore) private spaces: SpaceStore,
+    @Inject(SpacesService) private spaces: SpacesService,
     @Inject(WorkspaceService) private docs: WorkspaceService,
   ) {}
   @Get() list(@CurrentUser() u: User) {

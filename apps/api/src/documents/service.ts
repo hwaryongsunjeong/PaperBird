@@ -36,11 +36,11 @@ function input<T>(
     throw new BadRequestException('입력 형식을 확인해 주세요.');
   return result.data;
 }
-import { SpaceStore } from '../spaces/store.js';
+import { SpacesService } from '../spaces/service.js';
 @Injectable()
 export class WorkspaceService {
   constructor(
-    @Inject(SpaceStore) private spaces: SpaceStore,
+    @Inject(SpacesService) private spaces: SpacesService,
     @Inject(DOCS) private docs: Repository<Document>,
     @Inject(TEMPLATES) private templates: Repository<Template>,
   ) {}

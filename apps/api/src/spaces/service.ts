@@ -2,11 +2,12 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Module,
   NotFoundException,
 } from '@nestjs/common';
 import { spaceInputSchema, type Space, type User } from '@paperbird/schemas';
 @Injectable()
-export class SpaceStore {
+export class SpacesService {
   private workspaces = new Map<string, Map<string, Space>>();
   private rows(u: User) {
     let rows = this.workspaces.get(u.workspace_id);
@@ -64,3 +65,6 @@ export class SpaceStore {
     this.rows(u).delete(id);
   }
 }
+
+@Module({ providers: [SpacesService], exports: [SpacesService] })
+export class SpacesModule {}

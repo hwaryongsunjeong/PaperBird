@@ -1,3 +1,4 @@
+import { SpacesModule } from '../spaces/service.js';
 import {
   Query,
   Body,
@@ -61,7 +62,7 @@ export class DocumentsController {
   }
 }
 @Module({
-  imports: [RepositoryModule, AuthStubModule],
+  imports: [RepositoryModule, SpacesModule, AuthStubModule],
   controllers: [DocumentsController, SpacesController],
   providers: [WorkspaceService],
   exports: [WorkspaceService],
