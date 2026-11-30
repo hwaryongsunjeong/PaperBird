@@ -461,3 +461,11 @@ REA 시나리오로 클릭·키 입력 후 DOM과 접근성 트리를 확인했�
 로컬 API와 웹을 실행해 1440×900 Chrome에서 공개 CTA → 로그인 자리, 홈 → 허브 → 템플릿 선택 → 브라우저 뒤로 가기, 이전 공유 링크 → 읽기 → 이동 대화상자 → Esc → 편집을 확인했다. 설정 메뉴와 사이드바 툴팁을 열고 BlockNote 글머리표가 표시되는 것도 확인했다. 전역 리셋에서 BlockNote 콘텐츠를 제외해 에디터의 목록 표시 규칙을 유지했다.
 
 [랜딩](screenshots/12/paperbird/phase8/01-landing.png) · [홈](screenshots/12/paperbird/phase8/02-home.png) · [허브](screenshots/12/paperbird/phase8/03-hub.png) · [템플릿](screenshots/12/paperbird/phase8/04-templates.png) · [편집](screenshots/12/paperbird/phase8/05-editor.png)
+
+## 9단계 — 깨끗한 워크트리에서 전체 테스트 경합 수정
+
+#27 통합 검증에서 `packages/schemas/dist` 없이 루트 테스트를 시작하면 web의 문서·스페이스 테스트가 스키마 모듈을 찾지 못했다. web 테스트에는 선행 빌드가 없었다. api와 web은 pnpm 의존 그래프의 같은 단계에서 실행되므로, api가 선행 빌드 중 `dist`를 비우는 순간 web이 같은 경로에서 JS를 읽을 수 있었다.
+
+web의 단독 테스트에 `deps:build`를 연결하고, 루트의 `test`·`typecheck`·`build`는 `--workspace-concurrency=1`로 실행한다. 한 앱의 검사와 내부 선행 빌드가 모두 끝나야 다음 앱이 시작된다. 이 방식은 단독 실행과 루트 실행이 같은 패키지 스크립트를 사용하고, tsup이 이전 빌드의 파일을 계속 정리할 수 있다는 장점이 있다. 비용은 앱별 스키마 재빌드와 순차 실행 시간이다. 공유 산출물을 쓰지 않는 format과 lint는 병렬로 유지한다.
+
+후보 #30은 깨끗한 상태를 재현하는 검사를 자동화하는 작업이다. 이번 수정은 현재 스크립트의 실행 순서를 보장한다. 재현 조건과 검증 결과는 [병렬 공유 빌드 경합 교훈](lessons/2026-11-30-parallel-shared-build-race.md)에 기록한다.

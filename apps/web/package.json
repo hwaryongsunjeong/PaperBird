@@ -11,7 +11,7 @@
     "format:fix": "prettier --write .",
     "lint": "eslint --max-warnings=0",
     "typecheck": "pnpm deps:build && next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "pnpm deps:build && vitest run"
   },
   "dependencies": {
     "@blocknote/core": "^0.57.0",
