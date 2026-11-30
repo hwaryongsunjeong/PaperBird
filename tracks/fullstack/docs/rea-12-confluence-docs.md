@@ -426,3 +426,38 @@ REA 시나리오로 클릭·키 입력 후 DOM과 접근성 트리를 확인했�
 - POST /documents는 space_id를 받는다. GET /documents/tree 및 /documents/mine은 space_id 쿼리로 범위를 제한하고 기존 문서 조회 권한을 적용한다.
 - GET /templates/favorites, PUT·DELETE /templates/:id/favorite는 워크스페이스와 사용자별로 즐겨찾기를 관리한다. 저장 수명은 기존 메모리 저장소와 같다.
 - #27 브랜치와 수정 파일이 겹치는 곳은 documents/controller.ts, templates/controller.ts, DocumentView.tsx, Workspace.tsx, 공유 스키마 index.ts다. 통합할 때 #27의 계정·세션을 유지하고 스페이스 선택과 사용자별 즐겨찾기를 연결해야 한다. 실제 팀 연결은 후속 작업이다.
+
+## 8단계 — 공개 메인과 워크스페이스 진입
+
+로그인 전에는 서비스 소개와 두 개의 `바로 시작하기` 링크가 보인다. 두 링크 모두 로그인 자리 화면으로 이동한다. 워크스페이스 헤더에는 사이드바 토글, 워드마크, 만들기, 설정, 계정만 둔다. 관리자에게는 기존 정책대로 만들기를 숨긴다.
+
+| 화면 또는 링크 | 웹 경로 |
+| --- | --- |
+| 서비스 소개 | `/` |
+| 로그인 연결 자리 (#27에서 교체) | `/login` |
+| 기본 워크스페이스 홈·최근 문서·내 문서·템플릿 | `/app/home`, `/app/recent`, `/app/mine`, `/app/templates` |
+| 스페이스 허브·관련 문서 | `/app/spaces/:id`, `/app/spaces/:id/kanban` |
+| 선택한 스페이스에서 홈·최근 문서·내 문서·템플릿 | `/app/spaces/:id/{home,recent,mine,templates}` |
+| 문서 읽기·편집, 섹션 링크 | `/app/documents/:id`, `/app/documents/:id#섹션ID` |
+| 이전 공유 주소 | `/?document=:id` → 새 문서 주소로 HTTP 307 |
+
+### 서비스 경계와 문서 원본
+
+[기능별 아키텍처 v0.5](../../../docs/architecture/feature-architecture-v0.5.md)의 Identity / Document / RAG / ABSA 분리 기준으로 경계를 점검했다. 사용자·역할·워크스페이스 문맥은 현재 사용자 데코레이터를 통해 받는다. Document 측 코드는 Identity의 저장소를 참조하지 않는다.
+
+- 문서·템플릿 원본 저장소는 Document 내부에서 관리한다. 템플릿 컨트롤러는 문서 모듈에서 제공하는 서비스를 호출하고, 즐겨찾기는 템플릿 모듈이 사용자·워크스페이스별로 보관한다.
+- 스페이스의 상태와 유효성 검사는 스페이스 서비스가 소유한다. 문서는 이 서비스로 소속을 확인한다. 스페이스 삭제 시에는 문서 서비스에 소속 문서 존재 여부만 묻는다. 호출자의 조회 범위 밖에 문서가 있어도 삭제 검사는 이를 포함한다.
+- Document의 `documentAccess`가 워크스페이스, 역할, 작성자·참조자·생성자, 검토 상태와 제출 여부로 메타 조회·본문 조회·편집·삭제를 판정한다. 상세 조회와 트리·내 문서 목록은 반환 범위를 이 판정으로 정한다. 임시저장·제출·이동·템플릿 적용 및 저장·하위 생성은 편집 판정을 사용한다. 새 문서 생성은 같은 정책 파일의 `canCreateDocument`를 사용한다. 향후 RAG 권한 재검증에는 본문 조회 판정이 필요하며 공개 API 계약은 미정이다.
+- 아키텍처 §1·§2의 편집 원본 형식은 [ADR-12 블록 에디터](adr/ADR-12-block-editor.md)에서 정했다. 현재 문서는 섹션별 `content`에 BlockNote 블록 JSON을 저장한다. 확정본의 S3 스냅샷 형식은 후속 결정이다.
+
+| 기획 필드 | 저장 필드 | 의미 |
+| --- | --- | --- |
+| sections | sections | 템플릿의 순서 있는 섹션과 초기 블록 |
+| requiredFields | required_fields | 문서 생성 시 복사하는 제출 필수 필드 |
+| reportType | report_type | 보고서 유형. 일반 템플릿은 null |
+
+### 화면 확인
+
+로컬 API와 웹을 실행해 1440×900 Chrome에서 공개 CTA → 로그인 자리, 홈 → 허브 → 템플릿 선택 → 브라우저 뒤로 가기, 이전 공유 링크 → 읽기 → 이동 대화상자 → Esc → 편집을 확인했다. 설정 메뉴와 사이드바 툴팁을 열고 BlockNote 글머리표가 표시되는 것도 확인했다. 전역 리셋에서 BlockNote 콘텐츠를 제외해 에디터의 목록 표시 규칙을 유지했다.
+
+[랜딩](screenshots/12/paperbird/phase8/01-landing.png) · [홈](screenshots/12/paperbird/phase8/02-home.png) · [허브](screenshots/12/paperbird/phase8/03-hub.png) · [템플릿](screenshots/12/paperbird/phase8/04-templates.png) · [편집](screenshots/12/paperbird/phase8/05-editor.png)
