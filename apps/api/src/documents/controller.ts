@@ -64,5 +64,6 @@ export class DocumentsController {
   imports: [RepositoryModule, AuthStubModule],
   controllers: [DocumentsController, SpacesController],
   providers: [WorkspaceService],
+  exports: [WorkspaceService],
 })
 export class DocumentsModule {}

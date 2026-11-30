@@ -24,6 +24,7 @@ import {
   submissionMessage,
 } from '@paperbird/schemas';
 import { DOCS, TEMPLATES, type Repository } from './repository.js';
+import { canCreateDocument, documentAccess } from './access.js';
 function input<T>(
   schema: {
     safeParse: (v: unknown) => { success: true; data: T } | { success: false };
@@ -70,29 +71,24 @@ export class WorkspaceService {
     if (!d || d.workspace_id !== u.workspace_id) throw new NotFoundException();
     return d;
   }
-  private visible(u: User, d: Document) {
-    return (
-      u.role === 'admin' ||
-      d.authors.includes(u.id) ||
-      d.reader_ids.includes(u.id)
-    );
+  hasDocumentsInSpace(u: User, id: string) {
+    return this.docs
+      .list()
+      .some(
+        (d) =>
+          d.workspace_id === u.workspace_id && (d.space_id ?? 'default') === id,
+      );
   }
   private editable(u: User, id: string) {
     const d = this.row(u, id);
-    if (
-      u.role === 'admin' ||
-      !d.authors.includes(u.id) ||
-      ['pending_review', 'in_review'].includes(d.status)
-    )
-      throw new ForbiddenException();
+    if (!documentAccess(u, d).edit) throw new ForbiddenException();
     return d;
   }
   read(u: User, id: string) {
     const d = this.row(u, id);
-    if (!this.visible(u, d)) throw new ForbiddenException();
-    return u.role === 'admin'
-      ? metadataSchema.parse(d)
-      : documentSchema.parse(d);
+    const access = documentAccess(u, d);
+    if (!access.metadata) throw new ForbiddenException();
+    return !access.body ? metadataSchema.parse(d) : documentSchema.parse(d);
   }
   list(u: User, mine = false, space?: string) {
     if (space) this.spaces.get(u, space);
@@ -102,12 +98,12 @@ export class WorkspaceService {
         (d) =>
           d.workspace_id === u.workspace_id &&
           (!space || (d.space_id ?? 'default') === space) &&
-          this.visible(u, d) &&
+          documentAccess(u, d).metadata &&
           (!mine || d.authors.includes(u.id)),
       );
     const ids = new Set(docs.map((d) => d.document_id));
     return docs.map((d) =>
-      u.role === 'admin'
+      !documentAccess(u, d).body
         ? metadataSchema.parse(d)
         : treeItemSchema.parse({
             ...d,
@@ -124,7 +120,7 @@ export class WorkspaceService {
     return v;
   }
   create(u: User, body: unknown) {
-    if (u.role === 'admin') throw new ForbiddenException();
+    if (!canCreateDocument(u)) throw new ForbiddenException();
     const v = input(createDocumentSchema, body);
     const parent = v.parent_id ? this.editable(u, v.parent_id) : null;
     const space = this.spaces.get(
@@ -267,8 +263,7 @@ export class WorkspaceService {
   }
   remove(u: User, id: string) {
     const d = this.row(u, id);
-    if (u.role === 'admin' || d.created_by !== u.id || d.is_submitted)
-      throw new ForbiddenException();
+    if (!documentAccess(u, d).remove) throw new ForbiddenException();
     if (this.docs.list().some((x) => x.parent_id === id))
       throw new ConflictException('하위 문서를 먼저 이동해 주세요.');
     this.docs.delete(id);

@@ -8,7 +8,6 @@ import { spaceInputSchema, type Space, type User } from '@paperbird/schemas';
 @Injectable()
 export class SpaceStore {
   private workspaces = new Map<string, Map<string, Space>>();
-  private stars = new Map<string, Set<string>>();
   private rows(u: User) {
     let rows = this.workspaces.get(u.workspace_id);
     if (!rows) {
@@ -63,14 +62,5 @@ export class SpaceStore {
     this.get(u, id);
     if (id === 'default') throw new ConflictException('기본 스페이스입니다.');
     this.rows(u).delete(id);
-  }
-  favorites(u: User) {
-    const k = JSON.stringify([u.workspace_id, u.id]);
-    let set = this.stars.get(k);
-    if (!set) {
-      set = new Set();
-      this.stars.set(k, set);
-    }
-    return set;
   }
 }
