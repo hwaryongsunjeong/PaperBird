@@ -21,7 +21,9 @@ import {
   spacesSchema,
   favoriteIdsSchema,
 } from '@paperbird/schemas';
-import { Settings, Grid2X2 } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { workspaceRoute, workspacePath, type View } from './routes';
+import { Settings } from 'lucide-react';
 import {
   PanelLeft,
   Plus,
@@ -47,33 +49,29 @@ const roles = {
 } as const;
 export const clampSidebar = (width: number) =>
   Math.min(500, Math.max(200, width));
-export default function Workspace({ initialId }: { initialId: string }) {
+export default function Workspace() {
   const [role, setRole] = useState<User['role']>('member');
   return (
     <div className={css.layout}>
-      <WorkspaceContent
-        key={role}
-        initialId={initialId}
-        role={role}
-        setRole={setRole}
-      />
+      <WorkspaceContent key={role} role={role} setRole={setRole} />
     </div>
   );
 }
 function WorkspaceContent({
-  initialId,
   role,
   setRole,
 }: {
-  initialId: string;
   role: User['role'];
   setRole: (r: User['role']) => void;
 }) {
   const user = { id: 'demo-' + role, role, workspace_id: 'studio' };
-  const [view, setView] = useState(initialId ? 'doc' : 'home'),
-    [id, setId] = useState(initialId),
-    [preview, setPreview] = useState<Template | null>(null),
-    [spaceId, setSpaceId] = useState('default'),
+  const path = usePathname();
+  const {
+    view,
+    space: spaceId,
+    id,
+  } = workspaceRoute(path.split('/').slice(2).map(decodeURIComponent))!;
+  const [preview, setPreview] = useState<Template | null>(null),
     [width, setWidth] = useState(320),
     [treeFilter, setTreeFilter] = useState(''),
     [recentFilter, setRecentFilter] = useState(''),
@@ -118,8 +116,7 @@ function WorkspaceContent({
       : spaceId;
   const space = spaces.data?.find((s) => s.space_id === effectiveId);
   function openSpace(id: string) {
-    setSpaceId(id);
-    setView('space');
+    window.history.pushState(null, '', workspacePath('space', id));
     setTreeFilter('');
   }
   const fav = useQuery({
@@ -161,8 +158,7 @@ function WorkspaceContent({
     (d): d is TreeItem => 'document_id' in d,
   );
   function open(id: string) {
-    setId(id);
-    setView('doc');
+    window.history.pushState(null, '', workspacePath('doc', effectiveId, id));
     setTreeActions(false);
     const next = [id, ...recent.filter((x) => x !== id)].slice(0, 25);
     setRecent(next);
@@ -214,18 +210,17 @@ function WorkspaceContent({
     { id: 'recent', label: '최근 문서', Icon: Clock3 },
     { id: 'mine', label: '내 문서', Icon: Files },
     { id: 'gallery', label: '템플릿', Icon: LayoutTemplate },
-  ];
+  ] as const;
   function showGallery(t: Template | null = null) {
     setPreview(t);
     if (role === 'admin') {
-      setView('gallery');
+      navigate('gallery');
       return;
     }
     create.mutate({ template_id: t?.id });
   }
-  function navigate(key: string) {
-    if (view === 'doc') setSpaceId(effectiveId);
-    setView(key);
+  function navigate(key: View) {
+    window.history.pushState(null, '', workspacePath(key, effectiveId));
   }
   const ancestors: TreeItem[] = [];
   let cursor = items.find((x) => x.document_id === id);
@@ -274,16 +269,6 @@ function WorkspaceContent({
             <PanelLeft size={19} />
           </Button>
         </Tooltip>
-        <Menu
-          label="워크스페이스 바로가기"
-          variant="icon"
-          trigger={<Grid2X2 size={17} />}
-          choices={(spaces.data ?? []).map((s) => ({
-            id: s.space_id,
-            label: s.name,
-            run: () => openSpace(s.space_id),
-          }))}
-        />
         <Button className={css.brand} onClick={() => navigate('home')}>
           PaperBird
         </Button>
@@ -738,7 +723,11 @@ function WorkspaceContent({
                   <section key={x.key} className={css.section}>
                     <div className={css.between}>
                       <h2>{x.label}</h2>
-                      <Button onClick={() => navigate(x.key)}>
+                      <Button
+                        onClick={() =>
+                          navigate(x.key === 'mine' ? 'mine' : 'recent')
+                        }
+                      >
                         모두 보기 <ChevronRight size={14} />
                       </Button>
                     </div>

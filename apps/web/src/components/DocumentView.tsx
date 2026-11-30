@@ -1,4 +1,5 @@
 'use client';
+import { workspacePath } from './routes';
 import dynamic from 'next/dynamic';
 import { useRef, useState, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -266,8 +267,10 @@ export function DocumentView({
   });
 
   async function copyLink() {
-    const url = new URL(location.href);
-    url.searchParams.set('document', doc.document_id);
+    const url = new URL(
+      workspacePath('doc', doc.space_id, doc.document_id),
+      location.origin,
+    );
     try {
       await navigator.clipboard.writeText(url.toString());
       setState('링크 복사됨');
@@ -453,8 +456,11 @@ export function DocumentView({
                           className={c.headingAnchor}
                           aria-label={s.heading + ' 위치 링크'}
                           href={
-                            '?document=' +
-                            encodeURIComponent(doc.document_id) +
+                            workspacePath(
+                              'doc',
+                              doc.space_id,
+                              doc.document_id,
+                            ) +
                             '#' +
                             encodeURIComponent(s.section_id)
                           }

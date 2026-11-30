@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import '@/styles/reset.css';
 import '@/styles/global.css';
 import { Providers } from './providers';
 

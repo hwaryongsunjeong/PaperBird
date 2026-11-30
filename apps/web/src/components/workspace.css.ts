@@ -124,7 +124,7 @@ export const divider = style({
   borderTop: line,
   margin: v.inset.divider,
 });
-export const treeUl = style({ listStyle: 'none', margin: 0, paddingLeft: 0 });
+export const treeUl = style({});
 globalStyle(treeUl + ' ' + treeUl, {
   paddingLeft: 14,
   borderLeft: line,
