@@ -13,7 +13,6 @@
 /contracts/                @maru-dev4905
 /.claude/                  @maru-dev4905
 /.agents/skills/           @maru-dev4905
-/scripts/sync-codex-harness.py @maru-dev4905
 /.github/                  @maru-dev4905
 /.gitattributes            @maru-dev4905
 /.gitignore                @maru-dev4905

@@ -4,7 +4,7 @@
 
 ```text
 PaperBird/
-├── AGENTS.md                 # CLAUDE.md에서 생성한 Codex 작업 규칙
+├── AGENTS.md                 # CLAUDE.md의 Codex용 사본
 ├── CLAUDE.md                 # 공통 하네스 원본
 ├── setting.md                # 디렉토리 명세
 ├── apps/
@@ -38,9 +38,7 @@ PaperBird/
 │   ├── agents/
 │   ├── skills/               # 스킬 원본과 목록
 │   └── sync-codex-skills.py  # 기존 Codex 스킬 변환기
-├── .agents/skills/           # Claude 스킬 원본에서 생성한 Codex 스킬
-├── scripts/
-│   └── sync-codex-harness.py # 규칙·스킬 생성 및 일치 검사
+├── .agents/skills/           # Claude 스킬의 Codex용 사본
 ├── .github/                  # PR·이슈 템플릿, CODEOWNERS
 ├── package.json              # pnpm 검사 진입점
 ├── pnpm-workspace.yaml       # TypeScript 앱·실행 단위와 공유 패키지
@@ -53,4 +51,4 @@ PaperBird/
 
 공통 규칙 원본은 [CLAUDE.md](CLAUDE.md), 스킬 원본은 [.claude/skills/](.claude/skills/)다. Claude Code는 원본을 읽고 Codex는 Git에 포함된 [AGENTS.md](AGENTS.md)와 [.agents/skills/](.agents/skills/)를 읽는다. 트랙 규칙은 각 `tracks/<트랙>/CLAUDE.md`에서 관리한다.
 
-원본이 갱신되면 `python3 scripts/sync-codex-harness.py`로 Codex 사본을 다시 만든다. `--check`는 파일을 읽어 원본과 생성본의 일치를 검사한다. Claude가 리뷰를 조율하는 `/codex`는 Claude Code에서 실행한다.
+원본이 바뀌면 대응하는 Codex 사본도 함께 갱신한다. Claude가 리뷰를 조율하는 `/codex`는 Claude Code에서 실행한다.

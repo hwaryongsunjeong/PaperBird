@@ -1,4 +1,4 @@
-<!-- Generated from CLAUDE.md by scripts/sync-codex-harness.py. -->
+<!-- Codex용 사본의 기준 원본은 CLAUDE.md다. -->
 
 # PaperBird 공통 하네스 규칙
 
