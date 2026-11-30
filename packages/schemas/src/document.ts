@@ -18,6 +18,7 @@ export const documentSectionSchema = z.object({
 });
 export const documentSchema = z
   .object({
+    space_id: z.string().min(1).default('default'),
     workspace_id: id,
     document_id: id,
     parent_id: id.nullable(),

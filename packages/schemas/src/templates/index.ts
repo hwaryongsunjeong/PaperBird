@@ -1,3 +1,11 @@
+import { emptyTable } from './define-templates';
+import { developmentCatalog } from './development/catalog';
+import { marketingCatalog } from './marketing/catalog';
+import { meetingsCatalog } from './meetings/catalog';
+import { peopleCatalog } from './people/catalog';
+import { productCatalog } from './product/catalog';
+import { projectsCatalog } from './projects/catalog';
+import { strategyCatalog } from './strategy/catalog';
 import { sectionColumns } from './layouts';
 import { marketing } from './marketing';
 import { meetings } from './meetings';
@@ -122,23 +130,7 @@ export const defaultTemplates: Template[] = [
       if (columns)
         return {
           ...result,
-          initial_blocks: [
-            {
-              type: 'table',
-              content: {
-                type: 'tableContent',
-                headerRows: 1,
-                rows: [
-                  {
-                    cells: columns.map((text) => [
-                      { type: 'text', text, styles: {} },
-                    ]),
-                  },
-                  { cells: columns.map(() => []) },
-                ],
-              },
-            },
-          ],
+          initial_blocks: [emptyTable(columns)],
         };
       if (item.id === 'cloud-map' && i === 1)
         return {
@@ -148,4 +140,11 @@ export const defaultTemplates: Template[] = [
       return result;
     }),
   })),
+  ...developmentCatalog,
+  ...marketingCatalog,
+  ...meetingsCatalog,
+  ...peopleCatalog,
+  ...productCatalog,
+  ...projectsCatalog,
+  ...strategyCatalog,
 ];

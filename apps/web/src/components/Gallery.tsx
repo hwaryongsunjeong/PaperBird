@@ -1,9 +1,17 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { type Template } from '@paperbird/schemas';
-import { Search, X, ArrowLeft, ListTree } from 'lucide-react';
+import { Search, X, ListTree } from 'lucide-react';
 import { Button, Input, Menu, Select } from './UI';
+import { FloatingLayer } from './FloatingLayer';
 import { TemplateIcon } from './DocumentParts';
 import * as c from './workspace.css';
+function previewText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) return value.map(previewText).join('');
+  if (value && typeof value === 'object' && 'text' in value)
+    return String(value.text);
+  return '';
+}
 export function Preview({ t }: { t: Template }) {
   return (
     <>
@@ -19,7 +27,52 @@ export function Preview({ t }: { t: Template }) {
           <div key={s.id} className={c.docSection}>
             <strong>{s.heading}</strong>{' '}
             {s.required && <small className={c.small}>필수</small>}
-            <p className={c.small}>{s.description}</p>
+            {s.initial_blocks.map((b, i) => {
+              if (b.type === 'table') {
+                const content = b.content;
+                const rows =
+                  content &&
+                  typeof content === 'object' &&
+                  !Array.isArray(content) &&
+                  Array.isArray(content.rows)
+                    ? content.rows
+                    : [];
+                return (
+                  <table key={i} className={c.miniTable}>
+                    <tbody>
+                      {rows.map((row, j) => (
+                        <tr key={j}>
+                          {row &&
+                            typeof row === 'object' &&
+                            !Array.isArray(row) &&
+                            Array.isArray(row.cells) &&
+                            row.cells.map((cell, k) => {
+                              const Cell = j === 0 ? 'th' : 'td';
+                              return (
+                                <Cell key={k}>{previewText(cell) || '　'}</Cell>
+                              );
+                            })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                );
+              }
+              if (b.type === 'checkListItem')
+                return <p key={i}>☐ {previewText(b.content) || '할 일'}</p>;
+              if (b.type === 'callout')
+                return (
+                  <aside key={i} className={c.tile}>
+                    안내
+                  </aside>
+                );
+              return (
+                <p key={i} className={c.small}>
+                  {previewText(b.content) ||
+                    (b.type === 'image' ? '이미지 영역' : '본문을 입력하세요')}
+                </p>
+              );
+            })}
           </div>
         ))}
       </div>
@@ -49,6 +102,8 @@ export function Gallery({
     [blocks, setBlocks] = useState(false),
     [q, setQ] = useState(''),
     [picked, setPicked] = useState(initial?.id);
+  const previewId = useId();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const list = templates.filter(
     (t) =>
       (scope === '전체' || t.scope === 'workspace') &&
@@ -66,23 +121,17 @@ export function Gallery({
           <X size={16} />
         </Button>
       </header>
-      {current && (
-        <div className={c.floatingPreview} aria-label="선택한 템플릿 미리보기">
-          <Button onClick={() => setPicked(undefined)}>
-            <ArrowLeft size={14} />
-            목록
-          </Button>
+      {current && anchor && (
+        <FloatingLayer
+          side
+          anchor={anchor}
+          role="tooltip"
+          id={previewId}
+          className={c.hoverDoc}
+          label="선택한 템플릿 미리보기"
+        >
           <Preview t={current} />
-          {create && (
-            <Button
-              variant="primary"
-              disabled={pending}
-              onClick={() => create(current.id)}
-            >
-              현재 문서에 적용
-            </Button>
-          )}
-        </div>
+        </FloatingLayer>
       )}
       <>
         <div className={c.row}>
@@ -106,7 +155,7 @@ export function Gallery({
             <Select
               label="스페이스 선택"
               value={scope}
-              options={['전체', '개발 스튜디오'].map((value) => ({
+              options={['전체', '워크스페이스 템플릿'].map((value) => ({
                 value,
                 label: value,
               }))}
@@ -163,7 +212,21 @@ export function Gallery({
                   className={c.docRow}
                   key={t.id}
                   aria-pressed={picked === t.id}
-                  onClick={() => setPicked(t.id)}
+                  onPointerEnter={(e) => {
+                    setAnchor(e.currentTarget);
+                    setPicked(t.id);
+                  }}
+                  onPointerLeave={() => setPicked(undefined)}
+                  aria-describedby={
+                    current?.id === t.id ? previewId : undefined
+                  }
+                  onFocus={(e) => {
+                    setAnchor(e.currentTarget);
+                    setPicked(t.id);
+                  }}
+                  onBlur={() => setPicked(undefined)}
+                  disabled={pending}
+                  onClick={() => create?.(t.id)}
                 >
                   <span className={c.tile}>
                     <TemplateIcon category={t.category} />

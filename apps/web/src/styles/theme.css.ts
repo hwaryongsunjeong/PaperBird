@@ -54,7 +54,7 @@ export const vars = createGlobalTheme(':root', {
     dialogHead: '18px 24px',
     tooltip: '2px 8px',
     gnb: '0 12px',
-    sidebar: '12px 8px',
+    sidebar: '12px',
     spaceTitle: '0 8px 20px',
     divider: '18px 4px',
     treeRow: '2px 3px',

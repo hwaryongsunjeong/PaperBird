@@ -126,3 +126,29 @@ it('표의 열 이름만 있는 면담 문서는 필수 섹션을 채워야 한�
     }).missingSections,
   ).toEqual([t.sections[0].id]);
 });
+
+it('기본 카탈로그의 각 양식은 비어 있는 필수 섹션으로 시작한다', () => {
+  expect(defaultTemplates).toHaveLength(145);
+  for (const template of defaultTemplates) {
+    expect(
+      template.sections.some((section) => section.required),
+      template.id,
+    ).toBe(true);
+    const missing = getSubmissionReadiness({
+      title: '신규 제작 문서',
+      period_start: '2026-11-23',
+      period_end: '2026-11-29',
+      required_fields: template.required_fields,
+      required_section_ids: template.sections
+        .filter((s) => s.required)
+        .map((s) => s.id),
+      sections: template.sections.map((s) => ({
+        section_id: s.id,
+        content: s.initial_blocks,
+      })),
+    });
+    expect(missing.missingSections, template.id).toEqual(
+      template.sections.filter((s) => s.required).map((s) => s.id),
+    );
+  }
+});

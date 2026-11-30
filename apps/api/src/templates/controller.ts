@@ -1,4 +1,6 @@
 import {
+  Put,
+  Delete,
   Body,
   Controller,
   Get,
@@ -9,16 +11,33 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { TemplateFavorites } from './favorites.js';
 import { type User } from '@paperbird/schemas';
 import { CurrentUser, AuthGuard, AuthModule } from '../auth/auth.js';
 import { WorkspaceService } from '../documents/service.js';
-import { RepositoryModule } from '../documents/repository.js';
+import { DocumentsModule } from '../documents/controller.js';
 @UseGuards(AuthGuard)
 @Controller('templates')
 export class TemplatesController {
-  constructor(@Inject(WorkspaceService) private service: WorkspaceService) {}
+  constructor(
+    @Inject(WorkspaceService) private service: WorkspaceService,
+    @Inject(TemplateFavorites) private stars: TemplateFavorites,
+  ) {}
   @Get('') catalog(@CurrentUser() u: User, @Query() query: unknown) {
     return this.service.catalog(u, query);
+  }
+  @Get('favorites') favorites(@CurrentUser() u: User) {
+    return this.stars.list(u);
+  }
+  @Put(':id/favorite') star(@CurrentUser() u: User, @Param('id') id: string) {
+    this.service.template(u, id);
+    return this.stars.set(u, id, true);
+  }
+  @Delete(':id/favorite') unstar(
+    @CurrentUser() u: User,
+    @Param('id') id: string,
+  ) {
+    return this.stars.set(u, id, false);
   }
   @Get(':id') template(@CurrentUser() u: User, @Param('id') id: string) {
     return this.service.template(u, id);
@@ -28,8 +47,8 @@ export class TemplatesController {
   }
 }
 @Module({
-  imports: [RepositoryModule, AuthModule],
+  imports: [DocumentsModule, AuthModule],
   controllers: [TemplatesController],
-  providers: [WorkspaceService],
+  providers: [TemplateFavorites],
 })
 export class TemplatesModule {}
