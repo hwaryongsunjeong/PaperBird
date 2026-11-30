@@ -49,7 +49,7 @@
 - [ ] 
 
 ## 예상 변경 영역
-<!-- 건드릴 경로·파일. 다른 티켓과의 충돌 확인에 쓴다 (예: apps/web/app/board/**, apps/api/src/report/**) -->
+<!-- 건드릴 경로·파일을 적는다. 예를 들어 apps/web/src/app/board/**와 apps/document/src/report/**. -->
 - 
 
 ## 크기
@@ -67,8 +67,8 @@ S | M | L
 
 | 라벨 | 개수 | 값 |
 |---|---|---|
-| 메인 라벨 | 정확히 1개 | `fullstack` / `infra` / `security` / `contracts` / `harness` |
-| 서브 라벨 | 다른 트랙이 엮인 경우에만 | `sub:fullstack` / `sub:infra` / `sub:security` |
+| 메인 라벨 | 정확히 1개 | `fullstack` / `infra` / `security` / `ml` / `contracts` / `harness` |
+| 서브 라벨 | 다른 트랙이 엮인 경우에만 | `sub:fullstack` / `sub:infra` / `sub:security` / `sub:ml` |
 | 상태 | 새 티켓은 항상 | `candidate` |
 
 - 예: 백엔드 기능 + 보안 엮임 → `fullstack` + `sub:security` + `candidate`

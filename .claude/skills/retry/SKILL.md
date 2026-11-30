@@ -1,6 +1,6 @@
 ---
 name: retry
-description: [fullstack] /compare의 두 안을 모두 반려하고 새 비교 라운드를 연다. 최대 2라운드.
+description: "[fullstack] /compare의 두 안을 모두 반려하고 새 비교 라운드를 연다. 최대 2라운드."
 argument-hint: "<마음에 들지 않은 점>"
 disable-model-invocation: true
 ---

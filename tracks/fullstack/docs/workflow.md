@@ -45,12 +45,13 @@ gh auth status                # Token scopes에 'project'가 보이면 완료
 - [x] `main`, `develop` 브랜치 보호 + CODEOWNERS 팀장(`@maru-dev4905`)
 - [x] Project `PaperBird Kanban` 생성, Status에 `Blocked` 추가, `Iteration` 필드 추가 (2026-11-27)
 - [x] Project 기본 워크플로우 켜짐 (Item added, Item closed, Pull request merged, Auto-add 등)
-- [x] 라벨 생성 (§3) — 다시 만들 때:
+- [x] 기존 라벨 생성 (§3)
+- [ ] MSA 전환 라벨(`ml`, `sub:ml`) 등록 확인. 아래 목록에서 누락 라벨만 추가한다.
 
 ```bash
-for l in fullstack infra security contracts harness sub:fullstack sub:infra sub:security \
+for l in fullstack infra security ml contracts harness sub:fullstack sub:infra sub:security sub:ml \
          candidate needs-design mode:seq mode:compare mode:parallel mode:codex mode:unleashed; do
-  gh label create "$l" --force
+  gh label create "$l"
 done
 ```
 
@@ -131,10 +132,10 @@ gh project item-edit --id "$ITEM" --project-id $PROJECT_ID \
 
 | 라벨 | 용도 |
 |---|---|
-| `fullstack` | **메인 라벨** — 담당 트랙 ([BOUNDARIES §1](../../../docs/BOUNDARIES.md)). 다른 트랙은 `infra`, `security`. 이슈당 정확히 1개 |
-| `sub:fullstack` / `sub:infra` / `sub:security` | **서브 라벨** — 기능이 엮인 다른 트랙. 엮이지 않으면 붙이지 않는다 |
-| `contracts` | 공개 API 계약 변경 (팀장 승인) |
-| `area:web` / `area:api` / `area:ai` | 영역 라벨 `[선택 확장]` |
+| `fullstack` / `infra` / `security` / `ml` | **메인 라벨** — 담당 트랙 ([BOUNDARIES §1](../../../docs/BOUNDARIES.md)). 이슈당 메인 라벨은 정확히 1개 |
+| `sub:fullstack` / `sub:infra` / `sub:security` / `sub:ml` | 기능이 엮인 다른 트랙의 수정·리뷰 범위 |
+| `contracts` | 공개·내부 API 또는 서비스 간 이벤트 계약 변경 (팀장 승인) |
+| `area:web` / `area:identity` / `area:document` / `area:rag` / `area:absa` | 서비스별 영역 라벨 `[선택 확장]` |
 | `mode:seq` / `mode:compare` / `mode:parallel` / `mode:codex` | 현재 작업 모드 |
 | `mode:unleashed` | 목줄 해제 모드 (`/unleash` · `/leash`, 루트 CLAUDE.md §6) |
 | `candidate` | 승인 전 후보 티켓 — 작업 금지 ([TICKET](../../../docs/conventions/TICKET.md)) |
@@ -179,16 +180,16 @@ gh project item-edit --id "$ITEM" --project-id $PROJECT_ID \
 
 | 앱 | 정의 위치 | 실행 |
 |---|---|---|
-| `apps/web` (Next.js) | `apps/web/package.json`의 `scripts` | `<패키지매니저> run <이름>` (apps/web에서) |
-| `apps/api` (NestJS) | `apps/api/package.json`의 `scripts` | `<패키지매니저> run <이름>` (apps/api에서) |
-| `apps/ai` (FastAPI) | `apps/ai/Makefile`의 같은 이름 타깃 | `make -C apps/ai <이름>` (`build`는 없어도 됨) |
+| 웹, Identity, Document 및 TS 실행 단위 | 각 프로젝트의 `package.json` | `pnpm --filter <패키지명> run <이름>` |
+| RAG·ABSA의 비-TS 실행 단위 | 해당 프로젝트의 검사 진입점 (도구 `[설계 필요]`) | 프로젝트 README에 정의. 정의 전에는 미정의로 보고 |
 | `packages/*` (공유 패키지) | 각 패키지 `package.json`의 `scripts` | `pnpm --filter <패키지명> run <이름>` |
-| 전체 (TS) | 루트 `package.json` | `pnpm run <이름>` (루트에서, 워크스페이스 재귀) |
+| 전체 pnpm 워크스페이스 | 루트 `package.json` | `pnpm run <이름>` (루트에서, 워크스페이스 재귀) |
 
-- 패키지 매니저는 pnpm, 도구(Vitest, Prettier, oxlint, web은 ESLint)는 `docs/SPEC.md` 기준. Python 도구(uv / poetry)는 `[설계 필요]`.
+- 루트 재귀 명령은 스크립트가 정의된 pnpm 패키지만 실행한다. README만 있는 앱과 pnpm 외 실행 단위의 결과는 각각 확인해 보고한다.
+- TS 스택과 RAG·ABSA 도구 결정 상태는 [SPEC](../../../docs/SPEC.md)을 따른다.
 - **경고도 실패로 처리한다.** lint는 경고가 있으면 exit 0이 아니어야 한다 (oxlint `--deny-warnings`). 경고만 내고 통과하면 `/finish`가 결함을 놓친다.
 - `format`은 빌드 산출물을 검사하지 않도록 각 패키지에 `.prettierignore`(`dist`, `node_modules`)를 둔다.
-- 앱이 생기면 위 표의 실행 명령이 그대로 동작하는지 한 번 확인하고, 이 절에서 `[설계 필요]`를 지운다.
+- 실행 단위를 추가할 때 README에 검사 진입점을 적고 실제로 한 번 실행한다.
 - `[선택 확장]` 같은 명령을 GitHub Actions(`.github/workflows/`)와 Stop 훅(검사 실패 시 세션 종료 차단)에서도 재사용한다.
 
 ## 7. 직렬화 대상 (병렬 금지)
@@ -246,7 +247,15 @@ gh project item-edit --id "$ITEM" --project-id $PROJECT_ID \
 
 ### 언제
 - `/finish`의 로컬 검사가 끝난 뒤, **PR을 만들기 전**.
-- 대상: 변경 파일에 `apps/web/**`, `apps/api/**`, `apps/ai/**`, `packages/**` 중 하나라도 있을 때. 문서·하네스 변경만 있으면 건너뛴다.
+- 대상은 웹, Identity, Document, RAG, ABSA와 공유 패키지의 코드·실행 설정 변경이다. README만 바뀌면 건너뛴다. 브랜치에 커밋된 리뷰 대상은 루트에서 확인한다.
+
+```bash
+git diff --no-renames --name-only origin/develop...HEAD -- \
+  apps/web apps/identity apps/document apps/rag apps/absa packages \
+  ':(exclude,glob)**/README.md'
+```
+
+- 목록이 있으면 코드 리뷰를 실행하고, 변경 경로 소유 트랙의 리뷰도 받는다. 아직 커밋하지 않은 변경은 같은 경로 기준으로 스테이징·작업 트리·미추적 파일까지 확인한다.
 - `/codex`(모드 D, 해제 모드 포함)는 구현자가 GPT이므로 이 리뷰 대신 §12의 Claude 리뷰를 쓴다.
 
 ### 최초 1회 — GPT(Codex) 연결 (팀원 각자)
@@ -296,11 +305,11 @@ orca orchestration worker-start --worktree current --agent codex --model gpt-6.2
 ```text
 PaperBird 저장소의 PR 전 코드 리뷰. 읽기 전용이다.
 - 파일을 수정·생성·삭제하지 말고, 커밋·push 하지 마라.
-- 대상: git diff origin/develop...<브랜치> 중 apps/web/**, apps/api/**, apps/ai/**, packages/**
+- 대상: git diff origin/develop...<브랜치>에서 §11의 경로 검사에 나온 파일
 - 이슈: #<번호> — 수용 기준: <이슈 본문의 수용 기준>
 - 기준 문서: docs/SPEC.md(스택 — pnpm, vanilla-extract, TanStack Query, zod 공유 packages/schemas),
   docs/BOUNDARIES.md(라벨 범위), tracks/fullstack/docs/workflow.md §10(심각도).
-  apps/ai는 FastAPI 내부 전용 서비스 — 외부 노출 여부도 본다.
+  서비스별 공개·내부 경로, 스키마 소유권, RAG 응답과 모델 입력의 Document 권한 재검증을 확인한다.
 - 볼 것: 버그·예외 처리, 보안(입력 검증, 인증·권한, 시크릿 노출, PII), SPEC에 없는 기술 도입,
   BOUNDARIES 범위 밖 수정, 테스트가 실제 동작을 검증하는지
 - 하지 말 것: 추측성 스타일 지적, diff 밖 코드에 대한 지적

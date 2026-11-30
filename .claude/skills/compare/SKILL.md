@@ -1,6 +1,6 @@
 ---
 name: compare
-description: [fullstack] 모드 B(비교) — 의도적으로 다른 구현안 2개를 병렬로 만들고 프리뷰를 비교해 사람이 고르게 한다. 상호작용이 많은 UI용.
+description: "[fullstack] 모드 B(비교) — 의도적으로 다른 구현안 2개를 병렬로 만들고 프리뷰를 비교해 사람이 고르게 한다. 상호작용이 많은 UI용."
 argument-hint: "<이슈번호>"
 disable-model-invocation: true
 ---

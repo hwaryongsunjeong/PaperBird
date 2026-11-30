@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # 목줄 해제 모드 로컬 표시 파일 (/unleash, /leash)
 .claude/unleashed
+
+# Claude 스킬 원본에서 생성하는 로컬 Codex 스킬
+/.agents/skills/

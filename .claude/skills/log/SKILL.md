@@ -1,6 +1,6 @@
 ---
 name: log
-description: [fullstack] 여러 선택지 중 결정을 내렸을 때 대화 내용으로 결정 일지를 작성한다.
+description: "[fullstack] 여러 선택지 중 결정을 내렸을 때 대화 내용으로 결정 일지를 작성한다."
 argument-hint: "<주제>"
 ---
 

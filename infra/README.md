@@ -1,8 +1,12 @@
-# Infrastructure
+# 인프라
 
-PaperBird의 AWS 인프라, EKS 클러스터, 플랫폼 구성요소와 서비스 배포를 관리하는 저장소다. AWS 리소스는 Terraform으로 구성하고, 클러스터 내부 리소스는 Argo CD의 App of Apps 패턴으로 배포한다.
+AWS·EKS, Terraform, GitOps 배포, 관측·복구, KFP·KServe 실행 환경을 관리한다. Terraform은 foundation(네트워크·ECR·영구 IAM), data(RDS·S3·백업), cluster(EKS·노드 그룹·애드온)로 나눈다. GitOps는 애플리케이션과 플랫폼의 Kubernetes 구성을 관리한다. 스택은 [SPEC](../docs/SPEC.md), 세부 자원 소유권은 인프라 ADR을 따른다.
 
-## 구조
+서비스 배포 구성은 이 영역에 두고 [RAG 인덱서](../apps/rag/README.md) 코드는 MSA 소유권에 따라 서비스 아래에 둔다.
+
+## 목표 구조
+
+아래는 #32에서 문서화한 인프라 저장소 설계다. Terraform·Argo CD 구성은 구현 전이다. [인프라 트랙 규칙](../tracks/infra/CLAUDE.md)
 
 ```text
 paperbird-infra/

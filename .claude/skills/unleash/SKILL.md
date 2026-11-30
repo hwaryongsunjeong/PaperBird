@@ -16,7 +16,7 @@ disable-model-invocation: true
 ## 1. 확인
 1. `.claude/unleashed`가 이미 있으면 내용을 보여주고 멈춘다. 한 번에 하나의 해제만 허용한다.
 2. `gh issue view <번호> --json number,title,body,labels` — 이슈가 없으면 멈춘다. `candidate` 라벨이 있으면 승인 전이므로 멈춘다.
-3. 메인 라벨(`fullstack`/`infra`/`security`/`contracts`/`harness`)이 정확히 1개인지 확인한다. 없으면 사람에게 무엇을 붙일지 묻는다 — 브랜치·커밋 이름에 필요하다.
+3. BOUNDARIES §1의 메인 라벨이 정확히 1개인지 확인한다. 없으면 사람에게 브랜치·커밋 이름에 쓸 라벨을 묻는다.
 4. 왜 해제가 필요한지 한 문장으로 사람에게 확인받는다.
 
 ## 2. 해제

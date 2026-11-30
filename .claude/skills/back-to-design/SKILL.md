@@ -1,6 +1,6 @@
 ---
 name: back-to-design
-description: [fullstack] 원하는 상호작용을 아직 말로 설명할 수 없을 때 구현안을 닫고 작업을 설계 단계로 되돌린다.
+description: "[fullstack] 원하는 상호작용을 아직 말로 설명할 수 없을 때 구현안을 닫고 작업을 설계 단계로 되돌린다."
 disable-model-invocation: true
 ---
 

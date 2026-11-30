@@ -1,6 +1,6 @@
 ---
 name: seq
-description: [fullstack] 모드 A(순차) — GitHub Projects 이슈 하나를 구현자 1명이 계획→승인→테스트 우선 구현→/finish까지 진행한다.
+description: "[fullstack] 모드 A(순차) — GitHub Projects 이슈 하나를 구현자 1명이 계획→승인→테스트 우선 구현→/finish까지 진행한다."
 argument-hint: "<이슈번호>"
 disable-model-invocation: true
 ---

@@ -12,10 +12,11 @@
 | `fullstack` | `feat(fullstack): ...` | `feat/fullstack/...` | fullstack 트랙 |
 | `infra` | `fix(infra): ...` | `fix/infra/...` | infra 트랙 |
 | `security` | `feat(security): ...` | `feat/security/...` | security 트랙 |
+| `ml` | `feat(ml): ...` | `feat/ml/...` | ML 트랙 |
 | `contracts` | `docs(contracts): ...` | `docs/contracts/...` | 팀장 승인 |
 | `harness` | `docs(harness): ...` | `docs/harness/...` | 팀장 승인 |
 
-- 트랙 내부 세분화(web/api/ai)가 필요하면 영역 라벨 `area:web`, `area:api`, `area:ai`를 함께 붙인다. 영역 라벨은 scope·브랜치에 쓰지 않는다. `[선택 확장]`
+- 서비스별 분류가 필요하면 `area:web`, `area:identity`, `area:document`, `area:rag`, `area:absa`를 붙인다. 영역 라벨은 scope·브랜치에 쓰지 않는다. `[선택 확장]`
 
 ### 메인 라벨과 서브 라벨
 
@@ -23,8 +24,8 @@
 
 | 구분 | 개수 | 값 | 의미 |
 |---|---|---|---|
-| 메인 라벨 | **정확히 1개** | `fullstack` / `infra` / `security` / `contracts` / `harness` | 담당 트랙. 브랜치 트랙 접두어, 커밋 scope, 기본 수정 범위를 정한다 |
-| 서브 라벨 | 0개 이상 | `sub:fullstack` / `sub:infra` / `sub:security` | 기능이 엮여 있는 다른 트랙. 그 트랙 경로 수정을 허용하고, 그 트랙의 리뷰를 받는다 |
+| 메인 라벨 | **정확히 1개** | `fullstack` / `infra` / `security` / `ml` / `contracts` / `harness` | 담당 트랙. 브랜치 트랙 접두어, 커밋 scope, 기본 수정 범위를 정한다 |
+| 서브 라벨 | 0개 이상 | `sub:fullstack` / `sub:infra` / `sub:security` / `sub:ml` | 기능이 엮여 있는 다른 트랙. 그 트랙 경로 수정을 허용하고, 그 트랙의 리뷰를 받는다 |
 
 - 다른 트랙과 엮이지 않은 작업은 **메인 라벨만** 붙인다.
 - 예: 백엔드 기능인데 보안이 엮여 있음 → `fullstack` + `sub:security`
@@ -37,31 +38,39 @@
 > 수정 가능 범위 = **메인 라벨 경로 + 서브 라벨 트랙의 경로**. 서브 라벨이 없으면 메인 라벨 경로만.
 
 ### `fullstack`
-- `apps/web/**`, `apps/api/**`, `apps/ai/**`
-- `packages/**` (web·api 공유 패키지 — 예: `packages/schemas`)
+- `apps/web/**`, `apps/identity/**`, `apps/document/**`, `apps/rag/api/**`
+- `packages/**` (공유 패키지, 예: `packages/schemas`)
 - `tracks/fullstack/**`
 
 ### `infra`
-- `infra/**`
+- `infra/**`, `apps/rag/indexer/**`
 - `tracks/infra/**`
 
 ### `security`
-- `apps/security/**`
+- `apps/rag/search/**`
 - `sc-test/**`
 - `tracks/security/**`
+
+### `ml`
+- `apps/absa/**`
+- `tracks/ml/**`
 
 ### `contracts` (팀장 승인)
 - `contracts/**`
 
 ### `harness` (팀장 승인)
-- 루트 `CLAUDE.md`
+- 루트 `AGENTS.md`, `CLAUDE.md`, `setting.md`
 - `docs/SPEC.md`, `docs/BOUNDARIES.md`, `docs/conventions/**`
 - `docs/lessons/**` (공통으로 승격된 교훈)
 - `.claude/**` (settings.json, agents/, skills/)
 - `tracks/*/CLAUDE.md` — 트랙 하네스라도 공통 규칙과 충돌할 수 있으므로 같은 절차를 따른다
+- `tracks/fullstack/docs/workflow.md`, `tracks/fullstack/docs/test-agent-rules.md`
+- `apps/rag/README.md` 및 여러 트랙이 공유하는 RAG 루트의 빌드·패키지 설정. 트랙별 실행 설정은 각 담당 하위 경로에 둔다.
 - `.github/**` (PR·이슈 템플릿, CODEOWNERS, 워크플로우)
-- `.gitattributes`
+- `.gitattributes`, `.gitignore`
 - 루트 `package.json`, `pnpm-workspace.yaml` (pnpm 워크스페이스 설정)
+
+하네스 전용 경로에 해당하면 트랙 디렉토리 내부에 있어도 하네스 승인 절차를 적용한다. 루트 `docs/STATUS.md`는 §4의 팀장 갱신 규칙을 따른다.
 
 ### 모든 라벨이 쓸 수 있는 공유 경로 (§4 쓰기 규칙 적용)
 - `pnpm-lock.yaml` — 의존성을 바꾼 작업이면 어느 트랙이든 수정한다. 직렬화 대상이라 `/parallel`에서 동시에 바꾸지 않는다 (`tracks/fullstack/docs/workflow.md` §7)
@@ -81,7 +90,7 @@
 4. **강제 수단** (방어 수준 낮은 순):
    - 문서 규칙 (이 절)
    - 스킬 단계 — fullstack 스킬은 계획 단계에서 변경 파일 목록에 하네스 경로가 있으면 멈춘다
-   - `.github/CODEOWNERS` + 브랜치 보호의 "Code Owner 리뷰 필수" — 하네스 경로는 팀장을 owner로 지정. 사람이 실수해도 머지가 막힌다 (TODO: 팀장 GitHub 아이디 입력)
+   - `.github/CODEOWNERS` + 브랜치 보호의 "Code Owner 리뷰 필수" — 하네스 경로는 팀장 리뷰 대상이다.
 
 ### 여러 트랙에 걸친 티켓
 - 한 기능에 다른 트랙이 **일부** 엮인 경우 → 메인 라벨 + 서브 라벨로 PR 하나에서 처리한다 (커밋은 트랙 scope별로 나눔).

@@ -1,7 +1,7 @@
 {
   "name": "paperbird",
   "private": true,
-  "description": "PaperBird pnpm 워크스페이스 루트 — 앱(apps/*)과 공유 패키지(packages/*)를 묶는다",
+  "description": "PaperBird TypeScript 앱·실행 단위와 공유 패키지의 pnpm 워크스페이스",
   "packageManager": "pnpm@10.33.2",
   "scripts": {
     "format": "pnpm -r --if-present run format",

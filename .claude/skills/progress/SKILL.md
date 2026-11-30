@@ -1,6 +1,6 @@
 ---
 name: progress
-description: [fullstack] 읽기 전용 상태 보고 — 트랙 STATUS와 GitHub Projects·PR 상태를 비교해 진행 중, 다음 작업, 사람 확인 필요, 불일치를 보고한다. 세션 시작 시나 현황 질문 시 사용.
+description: "[fullstack] 읽기 전용 상태 보고 — 트랙 STATUS와 GitHub Projects·PR 상태를 비교해 진행 중, 다음 작업, 사람 확인 필요, 불일치를 보고한다. 세션 시작 시나 현황 질문 시 사용."
 ---
 
 # /progress — 상태 보고 (읽기 전용)
