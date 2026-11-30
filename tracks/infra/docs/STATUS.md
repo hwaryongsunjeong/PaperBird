@@ -14,3 +14,10 @@
 3. VPC·EKS·Argo CD를 구성하고, 빌드 조건이 갖춰진 첫 배포 단위의 ECR 게시·GitOps 배포·롤백을 검증한다.
 
 Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 후속 RAG 인덱서 작업에서 진행한다.
+
+## 아키텍처 참고 문서
+
+- [아키텍처 요약](./references/PaperBird-Architecture-Summary-v0.1.md) — 기능 흐름, 서비스 간 연결과 배포 개요.
+- [상세 아키텍처](./references/PaperBird-Architecture-v0.1.md) — AWS·EKS, 서비스 경계, GitOps, 운영·복구의 설계 근거.
+
+두 문서는 설계 초안이다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md), 인프라 작업의 순서와 완료 기준은 [작업 계획](./platform-plan.md)을 따른다.
