@@ -4,7 +4,19 @@
 
 ## 아키텍처의 산정 입력
 
-[상세 아키텍처 §15](./references/PaperBird-Architecture-v0.1.md)는 4주 AWS 기본 예산 $500, 추가 $50+α 협의 가능, OpenAI 임베딩 약 $30 별도라는 가정을 둔다. 기준 기간은 28일 672시간이며, 기본 CPU On-Demand 노드 1대와 추가 CPU, GPU Spot 1대 합계 160시간, 관측 신호 28일 보관을 고려한다. CPU·GPU 기종, 실제 트래픽·저장량, 세금·크레딧은 미정이다.
+[상세 아키텍처 §15](./references/PaperBird-Architecture-v0.1.md)는 4주 AWS 기본 예산 $500, 추가 $50+α 협의 가능, OpenAI 임베딩 약 $30 별도라는 가정을 둔다. 기준 기간은 28일 672시간이며, 기본 CPU On-Demand 노드 1대와 추가 CPU, GPU Spot 1대 합계 160시간, 관측 신호 28일 보관을 고려한다. CPU 기종, GPU 후보의 실측 적합성, 실제 트래픽·저장량, 세금·크레딧은 미정이다.
+
+2026-12-01 사용자가 알려준 GPU 후보는 다음과 같다. Spot의 실제 가격·공급·학습과 서빙의 자원 적합성은 아직 검증하지 않았다.
+
+| 워크로드 | 모델과 GPU 후보 | 실행 방식 |
+| --- | --- | --- |
+| ABSA 학습 | `mDeBERTa-v3`, `g6.xlarge` Spot | Kubeflow 야간 파이프라인. 검증 시에는 사용자가 원하는 시점에 수동 트리거할 수 있어야 한다. |
+| ABSA 추론 API | 학습된 ABSA 모델, `g4dn.xlarge` Spot | 학습 후 서빙. 아키텍처의 KServe 실행 환경과 연동 방식을 확인한다. |
+| RAG 모델 서빙 | `Qwen/Qwen3.5-9B-FP8`, `g6.xlarge` Spot | 모델 가용성·정확한 저장소 식별자, vLLM·GPU 메모리와 추론 성능 검증 필요. |
+
+GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이며, 공급 가능한 리전과 가장 저렴한 AZ를 검토한다. 기존 환경 리전은 우선 도쿄다. 서울에서 GPU를 사용하는 경우 실행 환경·연결·데이터 이동 및 리전 간 비용을 별도로 설계해야 하므로 자동으로 기존 EKS에 연결된다고 가정하지 않는다. AZ별 가격은 시점에 따라 변하므로 실행 시점의 Spot 가격·공급을 확인한다. [Spot 가격 이력](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances-history.html)
+
+기존 160시간은 GPU 한 대의 합계 가정이다. ABSA 학습·서빙과 RAG 서빙의 실제 가동시간 및 동시 실행 대수를 확정해 기종·리전별로 합산한다. 세 워크로드에 각각 160시간을 자동 배정하지 않는다.
 
 표준 지원 EKS 클러스터 한 개를 672시간 운영하면 관리비는 $0.10 × 672 = **$67.20**이다. 확장 지원은 $0.60/시간이며 같은 시간 기준 $403.20이다. 컴퓨팅·네트워크와 다른 서비스 비용은 별도다. [EKS 가격](https://aws.amazon.com/eks/pricing/)
 
@@ -37,7 +49,7 @@
 
 사용자는 현재 AWS 계정이 비어 있고 GPU 쿼터가 없어 증설을 신청할 예정이라고 확인했다. 계정별 쿼터 수치와 신청 상태는 아직 직접 조회하지 못했다. 적용 쿼터는 AWS 기본값과 다를 수 있으므로 Service Quotas에서 계정·리전별 적용값과 사용량을 확인하고, 조회되지 않는 값은 미확인으로 남긴다. [AWS Service Quotas](https://docs.aws.amazon.com/servicequotas/latest/userguide/gs-request-quota.html)
 
-아키텍처의 GPU Spot 경로는 GPU 개수가 아니라 인스턴스 계열별 vCPU 쿼터를 사용한다. 선택할 GPU 기종의 vCPU 수와 동시 인스턴스 수를 곱해 `ap-northeast-1`의 해당 Spot 계열 쿼터 증설값을 정한다. 기종·수량이 미정이므로 요청값은 아직 확정하지 않았다. 쿼터 증설 승인과 실제 Spot 공급 가능성은 각각 확인한다. [EC2 Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
+아키텍처의 GPU Spot 경로는 GPU 개수가 아니라 인스턴스 계열별 vCPU 쿼터를 사용한다. `g6.xlarge`와 `g4dn.xlarge`는 각각 4 vCPU이며 같은 G/VT Spot 쿼터에 속한다. 한 리전에서 동시에 한 대면 4 vCPU, 두 대면 8 vCPU, 세 워크로드를 각 한 대로 동시에 실행하면 12 vCPU가 필요하다. 이는 추가 여유를 포함하지 않은 계산이다. 실제 동시 실행 대수와 요청값은 미정이다. 리전별 쿼터를 따로 확인하고, 쿼터 승인과 실제 Spot 공급 가능성도 각각 확인한다. [EC2 사양](https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html), [EC2 Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
 
 ## 초과 시 대응
 
@@ -45,4 +57,4 @@
 
 ## 남은 작업
 
-현재 AWS CLI 세션 만료로 계정의 쿼터와 사용량을 조회하지 못했다. 재인증 후 대상 계정 확인, 적용 쿼터·사용량·AZ, 승인 한도를 확인하고 기종·사용량별 도쿄 단가와 기본·상한 금액을 채운다. 이슈 #41은 미완료 상태다.
+현재 AWS CLI 세션 만료로 계정의 쿼터와 사용량을 조회하지 못했다. 재인증 후 대상 계정 확인, 도쿄·서울의 적용 쿼터·AZ별 Spot 가격·공급, 승인 한도를 확인하고 워크로드별 시간·동시성에 따른 기본·상한 금액을 채운다. 이슈 #41은 미완료 상태다.
