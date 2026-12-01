@@ -45,3 +45,5 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 같은 날 임시 시험 역할을 생성해 검증을 시도했으나 현재 인증 주체가 AWS 계정 루트여서 직접 STS 역할 전환이 거부됐다. 시험 역할과 전용 객체는 정리했다. 후속 실제 접근·거부 시험은 수동 관리할 CodeBuild 실행 역할을 통해 진행할 수 있다. 임시 역할의 결과는 운영 역할의 유효 권한을 대신 증명하지 않는다. 실제 state 버킷에 삭제 요청을 보내지 않는다. [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)
 
 이후 격리된 임시 CodeBuild 프로젝트와 서비스 역할 두 개로 시험했다. 허용 역할의 시험 객체 읽기와 잠금 객체 쓰기·읽기·삭제가 성공했고, 같은 역할의 시험 state 객체 삭제와 미승인 역할의 시험 객체 읽기는 AccessDenied로 거부됐다. 허용 역할의 버킷 삭제는 IAM 정책 시뮬레이션에서 거부됐다. 실제 버킷 삭제 요청은 보내지 않았다. 임시 프로젝트·역할·객체 버전은 정리했다. 이는 시험 역할에 대한 결과이며, 수동으로 마련할 운영 CodeBuild 역할의 실제 정책과 접근 검증은 남아 있다. IAM 시뮬레이션은 실제 요청 및 모든 정책 조합 검증을 대체하지 않는다. [IAM 시뮬레이션 제한](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
+
+후속 #48에서 수동 생성한 초기 plan 역할은 state 객체·그 버전·버킷 삭제를 명시적으로 거부하며 IAM 시뮬레이션으로 각 거부를 확인했다. 해당 CodeBuild 역할로 격리된 key에서 Terraform 1.17.2 원격 초기화와 plan을 실행한 뒤 시험 객체 버전을 정리했다. 이 역할은 인프라 적용 권한이 없는 초기 plan 기반이다. 별도 apply 역할의 유효 권한과 미승인 접근을 검증한 것은 아니므로 #46은 열린 상태다. [실행 기반 기록](../operations/codebuild/terraform-runner/README.md)

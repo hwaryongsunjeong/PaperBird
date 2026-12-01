@@ -1,0 +1,13 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - test "$(aws sts get-caller-identity --query Account --output text)" = "$EXPECTED_ACCOUNT_ID"
+      - curl --fail --silent --show-error --location https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip --output /tmp/terraform.zip
+      - echo 'e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b  /tmp/terraform.zip' | sha256sum --check
+      - unzip -q /tmp/terraform.zip -d /tmp/terraform-bin
+      - mkdir -p /tmp/state-fixture && cd /tmp/state-fixture
+      - printf 'terraform {\n  backend "s3" {}\n}\nresource "terraform_data" "probe" {}\n' > main.tf
+      - /tmp/terraform-bin/terraform init -input=false -no-color -backend-config="bucket=$STATE_BUCKET" -backend-config=key=verification/codebuild-runner/probe.tfstate -backend-config=region=ap-northeast-1 -backend-config=use_lockfile=true -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]"
+      - /tmp/terraform-bin/terraform plan -input=false -no-color >/dev/null
