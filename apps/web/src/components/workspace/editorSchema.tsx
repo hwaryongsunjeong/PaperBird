@@ -18,10 +18,37 @@ const panel = createReactBlockSpec(
     },
   },
   {
-    renderFrame: ({ block, slotRef }) => {
+    renderFrame: ({ block, slotRef, editor }) => {
       const { icon: Icon } = panelTones[block.props.tone];
       return (
-        <div className="pb-editor-panel" data-tone={block.props.tone}>
+        <div
+          className={`pb-editor-panel pb-panel-${block.props.tone} group relative`}
+        >
+          {editor.isEditable && (
+            <div
+              contentEditable={false}
+              className="absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible"
+            >
+              <select
+                aria-label="패널 종류"
+                className="rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm"
+                value={block.props.tone}
+                onChange={(event) =>
+                  editor.updateBlock(block, {
+                    props: {
+                      tone: event.target.value as typeof block.props.tone,
+                    },
+                  })
+                }
+              >
+                {Object.entries(panelTones).map(([tone, item]) => (
+                  <option key={tone} value={tone}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <span contentEditable={false}>
             <Icon size={18} aria-hidden />
           </span>
@@ -50,12 +77,42 @@ const columns = createReactBlockSpec(
     type: 'pbColumns',
     content: 'none',
     layoutOnly: true,
-    propSchema: {},
+    propSchema: {
+      ratio: { default: 'equal', values: ['equal', 'left', 'right'] },
+    },
     children: { allow: ['pbColumn'], min: 2, dissolve: false },
   },
   {
-    renderFrame: ({ slotRef }) => (
-      <div className="pb-editor-columns" ref={slotRef} />
+    renderFrame: ({ block, editor, slotRef }) => (
+      <div className={`pb-columns-frame group relative`}>
+        {editor.isEditable && (
+          <div
+            contentEditable={false}
+            className="absolute right-0 -top-9 z-20 invisible group-hover:visible group-focus-within:visible"
+          >
+            <select
+              aria-label="2단 너비"
+              value={block.props.ratio}
+              className="rounded-lg border border-[#E7E7EA] bg-white px-2 py-1 text-xs text-[#18181B] shadow-sm"
+              onChange={(event) =>
+                editor.updateBlock(block, {
+                  props: {
+                    ratio: event.target.value as typeof block.props.ratio,
+                  },
+                })
+              }
+            >
+              <option value="equal">같은 너비</option>
+              <option value="left">왼쪽 좁게</option>
+              <option value="right">오른쪽 좁게</option>
+            </select>
+          </div>
+        )}
+        <div
+          className={`pb-editor-columns pb-columns-${block.props.ratio}`}
+          ref={slotRef}
+        />
+      </div>
     ),
   },
 );

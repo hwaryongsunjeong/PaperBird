@@ -1,0 +1,204 @@
+import { useState } from 'react';
+import { useBlockNoteEditor, useEditorState } from '@blocknote/react';
+import {
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  List,
+  ListChecks,
+  Table2,
+  Image as ImageIcon,
+  Link as LinkIcon,
+} from 'lucide-react';
+import { WorkspaceDialog } from './WorkspaceDialog';
+import { Button } from '../ui/button';
+import type { EditorActions } from './RichEditor';
+import { blockContent } from './editorContent';
+
+export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
+  const editor = useBlockNoteEditor();
+  const { styles, blockType } = useEditorState({
+    editor,
+    selector: ({ editor }) => {
+      const block = editor.getTextCursorPosition().block;
+      return {
+        styles: editor.getActiveStyles(),
+        blockType:
+          editor.isFocused() && block.type === 'heading'
+            ? String(block.props.level)
+            : 'paragraph',
+      };
+    },
+  });
+  const [link, setLink] = useState<{ url: string; text: string } | null>(null);
+  const [linkError, setLinkError] = useState('');
+  return (
+    <>
+      <div
+        className="writeFormattingToolbar"
+        role="toolbar"
+        aria-label="문서 서식"
+      >
+        <select
+          aria-label="본문 유형"
+          value={blockType}
+          onChange={(event) => {
+            const value = event.target.value;
+            editor.updateBlock(
+              editor.getTextCursorPosition().block,
+              value === 'paragraph'
+                ? { type: 'paragraph' }
+                : {
+                    type: 'heading',
+                    props: { level: Number(value) as 1 | 2 | 3 },
+                  },
+            );
+            editor.focus();
+          }}
+        >
+          <option value="paragraph">본문</option>
+          <option value="1">제목 1</option>
+          <option value="2">제목 2</option>
+          <option value="3">제목 3</option>
+        </select>
+        <span className="writeToolbarDivider" />
+        {(
+          [
+            ['bold', '굵게', Bold],
+            ['italic', '기울임', Italic],
+            ['underline', '밑줄', Underline],
+            ['strike', '취소선', Strikethrough],
+          ] as const
+        ).map(([style, label, Icon]) => (
+          <button
+            key={style}
+            type="button"
+            aria-label={label}
+            title={label}
+            aria-pressed={!!styles[style]}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              editor.focus();
+              editor.toggleStyles({ [style]: true });
+            }}
+          >
+            <Icon size={15} />
+          </button>
+        ))}
+        <span className="writeToolbarDivider" />
+        <button
+          type="button"
+          aria-label="글머리 목록"
+          title="글머리 목록"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            editor.updateBlock(editor.getTextCursorPosition().block, {
+              type: 'bulletListItem',
+            });
+            editor.focus();
+          }}
+        >
+          <List size={16} />
+        </button>
+        <button
+          type="button"
+          aria-label="체크리스트 삽입"
+          title="체크리스트"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => insert(blockContent('체크리스트'))}
+        >
+          <ListChecks size={16} />
+        </button>
+        <button
+          type="button"
+          aria-label="표 삽입"
+          title="표"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => insert(blockContent('표'))}
+        >
+          <Table2 size={15} />
+        </button>
+        <button
+          type="button"
+          aria-label="이미지 삽입"
+          title="이미지"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => insert([{ type: 'image' }])}
+        >
+          <ImageIcon size={15} />
+        </button>
+        <button
+          type="button"
+          aria-label="링크 삽입"
+          title="링크"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setLinkError('');
+            setLink({
+              url: editor.getSelectedLinkUrl() ?? '',
+              text: editor.getSelectedText(),
+            });
+          }}
+        >
+          <LinkIcon size={15} />
+        </button>
+      </div>
+      <WorkspaceDialog
+        open={link !== null}
+        onOpenChange={(open) => {
+          if (!open) setLink(null);
+        }}
+        title="링크 삽입"
+      >
+        {link && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!/^(https?:\/\/|mailto:)/i.test(link.url.trim())) {
+                setLinkError(
+                  'https:// 또는 mailto:로 시작하는 주소를 입력해 주세요.',
+                );
+                return;
+              }
+              editor.focus();
+              editor.createLink(link.url.trim(), link.text || undefined);
+              setLink(null);
+            }}
+          >
+            <label className="field">
+              표시할 텍스트
+              <input
+                value={link.text}
+                onChange={(e) => setLink({ ...link, text: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              링크 주소
+              <input
+                required
+                value={link.url}
+                placeholder="https://"
+                onChange={(e) => {
+                  setLink({ ...link, url: e.target.value });
+                  setLinkError('');
+                }}
+              />
+            </label>
+            {linkError && <p role="alert">{linkError}</p>}
+            <div className="actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setLink(null)}
+              >
+                취소
+              </Button>
+              <Button>적용</Button>
+            </div>
+          </form>
+        )}
+      </WorkspaceDialog>
+    </>
+  );
+}

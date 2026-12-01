@@ -2,7 +2,7 @@
 import { UserAvatar } from '../UserAvatar';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
-import { FileText, LayoutTemplate } from 'lucide-react';
+import { ArrowRight, Check, ChevronLeft, LoaderCircle } from 'lucide-react';
 import { DynamicEditor } from './DynamicEditor';
 import type { EditorActions } from './RichEditor';
 import { blockContent } from './editorContent';
@@ -11,14 +11,16 @@ import { customTemplate, libraryContent } from './customTemplates';
 import { findTemplate } from './templateCatalog';
 import { decodeDocumentId } from './documentCatalog';
 import { useDocument, transition, type Doc } from './useDocument';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEditorDraft } from './useEditorDraft';
+import { EditorSidebar } from './EditorSidebar';
 import Link from 'next/link';
-import { Workspace, Field, Tabs } from './UI';
+import { Workspace, Field } from './UI';
 import { useReadReports } from './useReadReports';
 import { useStored } from './useStored';
 import { improvementComments } from './fixtures';
-import { templates, blocks, people } from './fixtures';
-export function Documents({
+function DocumentContent({
   base,
   space,
   id: routeId,
@@ -36,22 +38,27 @@ export function Documents({
   const id = decodeDocumentId(routeId);
   useReadReports(space, edit ? undefined : 'docs/' + id);
   const href = base + '/docs/' + encodeURIComponent(id);
-  const [doc, setDoc] = useDocument(space, id, params),
-    [tab, setTab] = useState(
+  const router = useRouter();
+  const [savedDoc, setDoc] = useDocument(space, id, params);
+  const [leaveTo, setLeaveTo] = useState('');
+  const draft = useEditorDraft(savedDoc, setDoc, !!leaveTo);
+  const doc = edit ? draft.doc : savedDoc;
+  const [tab, setTab] = useState(
       params.tab || (params.block ? '블록' : '문서 정보'),
     ),
-    [candidate, setCandidate] = useState(params.confirm || ''),
+    [candidate, setCandidate] = useState(
+      params.confirm === '성과보고'
+        ? 'performance-report'
+        : params.confirm || '',
+    ),
     [reason, setReason] = useState(''),
     [comment, setComment] = useState(''),
-    [filter, setFilter] = useState('전체'),
-    [preview, setPreview] = useState(
-      params.tab === '템플릿' && !params.confirm ? '주간 보고' : '',
-    ),
-    [q, search] = useState(''),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(
+      params.requested ? '검토를 요청했어요' : '',
+    );
   const editorActions = useRef<EditorActions | null>(null);
   const [chosenDialog, setDialog] = useState<
-    'action' | 'finished' | 'closed' | null
+    'action' | 'finished' | 'closed' | 'request' | 'leave' | null
   >(null);
   const dialog =
     chosenDialog ??
@@ -63,31 +70,126 @@ export function Documents({
         : 'closed');
   function update(change: Partial<Doc>) {
     const next = { ...doc, ...change };
-    return setDoc(next);
+    return edit ? draft.update(change) : setDoc(next);
   }
   function move(target: string, reason = '') {
     const next = transition(doc, target, doc.reviewer, reason);
-    return next ? setDoc(next) : false;
+    return next ? (edit ? draft.save(next) : setDoc(next)) : false;
   }
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 2500);
+    return () => window.clearTimeout(timer);
+  }, [message]);
+  useEffect(() => {
+    if (!edit || !draft.dirty) return;
+    const guardLink = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest('a[href]')
+          : null;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target === '_blank' ||
+        link.hasAttribute('download') ||
+        link.dataset.saveBeforeNavigation
+      )
+        return;
+      const url = new URL(link.href);
+      if (url.origin !== location.origin || url.pathname === location.pathname)
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      setLeaveTo(url.pathname + url.search + url.hash);
+      setDialog('leave');
+    };
+    document.addEventListener('click', guardLink, true);
+    return () => document.removeEventListener('click', guardLink, true);
+  }, [edit, draft.dirty]);
+  if (edit && findTemplate(params.template ?? '')?.usable === false)
+    return (
+      <Workspace space={space} title="문서 작성">
+        <div className="writeUnavailable" role="status">
+          <h2>자동으로 만들어지는 보고서예요</h2>
+          <p>유저 반응 보고서는 매주 금요일에 자동으로 만들어져요.</p>
+          <Link className="button" href={base + '/templates'}>
+            템플릿으로 돌아가기
+          </Link>
+        </div>
+      </Workspace>
+    );
   return (
     <Workspace space={space} title={edit ? '문서 작성' : '문서 열람'}>
       <div className="actions editorActions">
-        <Link href={base + '/board'}>
-          ‹　보드　/　{edit ? '문서 작성' : '문서 열람'}
-        </Link>
-        <span className="chip">{doc.status}</span>
         {edit ? (
-          <Button
-            disabled={
-              !doc.reviewer || ['확정', '검토대기'].includes(doc.status)
-            }
-            onClick={() => {
-              if (!move('검토대기')) return;
-              setMessage('검토를 요청했어요.');
-            }}
-          >
-            검토 요청
-          </Button>
+          <>
+            <Link
+              href={base + '/board'}
+              className="writeBack"
+              aria-label="보드로 돌아가기"
+            >
+              <ChevronLeft size={18} />
+            </Link>
+            <div className="writeBreadcrumb">
+              <span>보드</span>
+              <span>/</span>
+              <strong>{edit ? '새 보고서' : '문서 열람'}</strong>
+            </div>
+            <span className="writeStatus">
+              {doc.status === '작성한 문서' ? '작성 중' : doc.status}
+            </span>
+          </>
+        ) : (
+          <>
+            <Link href={base + '/board'}>‹　보드　/　문서 열람</Link>
+            <span className="chip">{doc.status}</span>
+          </>
+        )}
+        {edit ? (
+          <div className="writeHeaderActions">
+            <span className="writeSaveStatus" role="status">
+              {draft.state === 'saving' ? (
+                <>
+                  <LoaderCircle size={13} className="animate-spin" />
+                  저장 중…
+                </>
+              ) : draft.state === 'error' ? (
+                '저장하지 못했어요'
+              ) : (
+                <>
+                  <Check size={13} />
+                  방금 저장됨
+                </>
+              )}
+            </span>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (draft.save()) setMessage('저장했어요');
+              }}
+            >
+              저장
+            </Button>
+            <Button
+              title={!doc.reviewer ? '리뷰어를 지정해 주세요' : undefined}
+              disabled={
+                !doc.reviewer || ['확정', '검토대기'].includes(doc.status)
+              }
+              onClick={() => setDialog('request')}
+            >
+              검토 요청
+              <ArrowRight size={15} />
+            </Button>
+          </div>
         ) : (
           <>
             <Link className="button" href={href + '/edit'}>
@@ -103,29 +205,45 @@ export function Documents({
             <Button
               variant="outline"
               disabled={doc.status !== '검토대기'}
-              onClick={() => setDialog('action')}
+              onClick={() => {
+                setReason('');
+                setDialog('action');
+              }}
             >
               반려
             </Button>
           </>
         )}
       </div>
+      {edit && draft.state === 'error' && (
+        <div className="writeSaveError" role="alert">
+          변경사항을 저장하지 못했어요. 입력한 내용은 유지돼요.
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (draft.save()) setMessage('저장했어요');
+            }}
+          >
+            다시 시도
+          </Button>
+        </div>
+      )}
       <div className="split editorSplit">
         <div className="documentStage">
           <article className="paper">
             {edit ? (
               <>
                 <small className="paperMeta">
-                  템플릿{' '}
-                  {customTemplate(custom, params.template ?? '')?.name ||
-                    findTemplate(params.template ?? '')?.name ||
-                    params.template ||
-                    '없음'}
-                  　·　11월 30일 월요일 작성 시작
+                  <span>
+                    {customTemplate(custom, doc.templateId ?? '')?.name ||
+                      findTemplate(doc.templateId ?? '')?.name ||
+                      '템플릿 없음'}
+                  </span>
+                  11월 30일 월요일 작성 시작
                 </small>
                 <Field name="제목">
                   <input
-                    placeholder="제목 입력"
+                    placeholder="제목 없음"
                     value={doc.title}
                     onChange={(e) => update({ title: e.target.value })}
                   />
@@ -135,10 +253,10 @@ export function Documents({
                   body={doc.body}
                   sections={doc.sections}
                   editable
+                  toolbar
                   onChange={update}
                   actionsRef={editorActions}
                 />
-                <small>이 탭에 자동 저장</small>
               </>
             ) : (
               <>
@@ -156,164 +274,29 @@ export function Documents({
             )}
           </article>
         </div>
-        <aside className="panel">
+        <aside className={edit ? 'panel writeSidebar' : 'panel'}>
           {edit ? (
-            <>
-              <Tabs
-                items={['문서 정보', '템플릿', '블록']}
-                value={tab}
-                onChange={setTab}
-              >
-                {tab === '문서 정보' ? (
-                  <>
-                    <fieldset className="priority">
-                      <legend>우선순위</legend>
-                      {['높음', '보통', '낮음'].map((rank, i) => (
-                        <label key={rank}>
-                          <input
-                            name="priority"
-                            type="radio"
-                            value={rank}
-                            checked={rank === doc.priority}
-                            onChange={() => update({ priority: rank })}
-                          />
-                          <span
-                            style={{
-                              color: ['#b93d55', '#ab8626', '#358064'][i],
-                            }}
-                          >
-                            ◆
-                          </span>
-                          {rank}
-                        </label>
-                      ))}
-                    </fieldset>
-                    <Field name="리뷰어">
-                      <select
-                        value={doc.reviewer}
-                        onChange={(e) => update({ reviewer: e.target.value })}
-                      >
-                        <option value="">팀장을 선택해 주세요</option>
-                        <option>정하린</option>
-                      </select>
-                    </Field>
-                    <h3>참조자</h3>
-                    <Button
-                      variant="outline"
-                      onClick={() => update({ cc: people })}
-                    >
-                      전체 추가
-                    </Button>
-                    <div className="referencePeople">
-                      {people.map((n) => (
-                        <p key={n}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={doc.cc.includes(n)}
-                              onChange={(e) =>
-                                update({
-                                  cc: e.target.checked
-                                    ? [...doc.cc, n]
-                                    : doc.cc.filter((x) => x !== n),
-                                })
-                              }
-                            />
-                            {n}
-                          </label>
-                        </p>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <input
-                      aria-label="항목 검색"
-                      placeholder="검색"
-                      value={q}
-                      onChange={(e) => search(e.target.value)}
-                    />
-                    {tab === '템플릿' && (
-                      <Tabs
-                        items={['전체', '보고서', '회의·회고']}
-                        value={filter}
-                        onChange={setFilter}
-                      />
-                    )}
-                    <div
-                      className={
-                        tab === '블록'
-                          ? 'stack templateChoices blockChoices'
-                          : 'stack templateChoices'
-                      }
-                      onMouseLeave={() => setPreview('')}
-                      onBlur={(e) => {
-                        if (!e.currentTarget.contains(e.relatedTarget))
-                          setPreview('');
-                      }}
-                    >
-                      {tab === '템플릿' && preview && (
-                        <aside className="choicePreview">
-                          <small>템플릿 미리보기</small>
-                          <h3>{preview}</h3>
-                          <DynamicEditor
-                            key={preview}
-                            {...libraryContent(preview, custom)}
-                          />
-                        </aside>
-                      )}
-                      {(tab === '템플릿'
-                        ? [...templates, ...custom.map((item) => item.name)]
-                        : blocks
-                      )
-                        .filter(
-                          (x) =>
-                            x.includes(q) &&
-                            (tab !== '템플릿' ||
-                              filter === '전체' ||
-                              (filter === '회의·회고') ===
-                                ['회의록', '회고'].includes(
-                                  findTemplate(x)?.kind ?? x,
-                                )),
-                        )
-                        .map((x) => (
-                          <Button
-                            variant="outline"
-                            key={x}
-                            disabled={
-                              tab === '템플릿' &&
-                              findTemplate(x)?.usable === false
-                            }
-                            title={
-                              tab === '템플릿' &&
-                              findTemplate(x)?.usable === false
-                                ? '매주 금요일에 자동으로 만들어져요'
-                                : undefined
-                            }
-                            onMouseEnter={() => setPreview(x)}
-                            onFocus={() => setPreview(x)}
-                            onClick={() => {
-                              if (tab === '템플릿') {
-                                setCandidate(x);
-                                setDialog('action');
-                              } else {
-                                editorActions.current?.insert(blockContent(x));
-                              }
-                            }}
-                          >
-                            {tab === '템플릿' ? (
-                              <LayoutTemplate size={16} />
-                            ) : (
-                              <FileText size={14} />
-                            )}
-                            <span>{x}</span>
-                          </Button>
-                        ))}
-                    </div>
-                  </>
-                )}
-              </Tabs>
-            </>
+            <EditorSidebar
+              base={base}
+              space={space}
+              doc={doc}
+              update={update}
+              custom={custom}
+              tab={tab}
+              setTab={setTab}
+              initialPreview={
+                params.tab === '템플릿' && !params.confirm
+                  ? 'weekly-report'
+                  : ''
+              }
+              applyTemplate={(template) => {
+                setCandidate(template);
+                setDialog('action');
+              }}
+              insertBlock={(name) =>
+                editorActions.current?.insert(blockContent(name))
+              }
+            />
           ) : (
             <>
               <h2>코멘트 {doc.comments.length}</h2>
@@ -375,7 +358,11 @@ export function Documents({
           )}
         </aside>
       </div>
-      <p role="status">{message}</p>
+      {message && (
+        <p className="writeToast" role="status">
+          {message}
+        </p>
+      )}
       {!!doc.history?.length && (
         <details>
           <summary>이전 반려 사유</summary>
@@ -406,10 +393,42 @@ export function Documents({
         className={edit ? 'sm:max-w-[460px]' : 'sm:max-w-[560px]'}
         title={edit ? '이 템플릿을 선택하시겠습니까?' : '문서를 반려할까요?'}
         open={dialog === 'action'}
-        onOpenChange={() => setDialog('closed')}
+        onOpenChange={() => {
+          setDialog('closed');
+          setReason('');
+        }}
       >
-        {edit ? (
-          <p>기존 콘텐츠가 {candidate} 템플릿으로 교체돼요.</p>
+        {edit && findTemplate(candidate)?.usable === false ? (
+          <p>
+            유저 반응 보고서는 매주 금요일에 자동으로 만들어져요. 직접 적용할 수
+            없어요.
+          </p>
+        ) : edit ? (
+          <div className="writeReplaceCopy">
+            <span className="writeTemplateLabel">
+              {findTemplate(candidate)?.label ?? '내 템플릿'}
+            </span>
+            <p>기존 콘텐츠가 제거되고 선택된 템플릿으로 대체됩니다.</p>
+            <Link
+              data-save-before-navigation="true"
+              href={
+                base +
+                '/docs/new/edit?template=' +
+                encodeURIComponent(candidate)
+              }
+              onClick={(event) => {
+                event.preventDefault();
+                if (draft.save())
+                  router.push(
+                    base +
+                      '/docs/new/edit?template=' +
+                      encodeURIComponent(candidate),
+                  );
+              }}
+            >
+              또는 이 콘텐츠를 유지하고 새 페이지 또는 문서를 시작하세요
+            </Link>
+          </div>
         ) : (
           <div>
             <p>
@@ -427,7 +446,17 @@ export function Documents({
                   type="button"
                   variant="outline"
                   key={note}
-                  onClick={() => setReason(note)}
+                  aria-pressed={reason
+                    .split('\n')
+                    .includes(note.replace(/ 필요$/, '') + '이 필요해요.')}
+                  onClick={() =>
+                    setReason((current) => {
+                      const line = note.replace(/ 필요$/, '') + '이 필요해요.';
+                      return current.split('\n').includes(line)
+                        ? current
+                        : [current, line].filter(Boolean).join('\n');
+                    })
+                  }
                 >
                   {note}
                 </Button>
@@ -439,23 +468,38 @@ export function Documents({
                 onChange={(e) => setReason(e.target.value)}
               />
             </Field>
+            <small>{reason.length}자</small>
           </div>
         )}
         <div className="actions">
-          <Button variant="outline" onClick={() => setDialog('closed')}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setDialog('closed');
+              setReason('');
+            }}
+          >
             취소
           </Button>
           <Button
-            disabled={!edit && !reason.trim()}
+            disabled={
+              edit ? findTemplate(candidate)?.usable === false : !reason.trim()
+            }
             onClick={() => {
               if (edit) {
+                if (findTemplate(candidate)?.usable === false) return;
                 if (
                   update({
-                    title: candidate,
+                    templateId:
+                      customTemplate(custom, candidate)?.id ??
+                      findTemplate(candidate)?.id ??
+                      candidate,
                     ...libraryContent(candidate, custom),
                   })
-                )
+                ) {
                   setDialog('closed');
+                  setMessage('템플릿을 적용했어요');
+                }
               } else {
                 if (!move('반려', reason)) return;
                 setMessage('반려했어요.');
@@ -467,6 +511,68 @@ export function Documents({
           </Button>
         </div>
       </WorkspaceDialog>
+      <WorkspaceDialog
+        title="검토를 요청할까요?"
+        open={dialog === 'request'}
+        onOpenChange={() => setDialog('closed')}
+      >
+        <p>{doc.reviewer} 님에게 검토를 요청해요.</p>
+        <div className="actions">
+          <Button variant="outline" onClick={() => setDialog('closed')}>
+            취소
+          </Button>
+          <Button
+            onClick={() => {
+              if (!move('검토대기')) return;
+              setDialog('closed');
+              router.push(href + '?requested=1');
+            }}
+          >
+            검토 요청
+          </Button>
+        </div>
+      </WorkspaceDialog>
+      <WorkspaceDialog
+        title="저장하지 않은 내용이 있어요"
+        open={dialog === 'leave'}
+        onOpenChange={() => {
+          setDialog('closed');
+          setLeaveTo('');
+        }}
+      >
+        <p>저장하지 않고 나가거나, 변경사항을 저장한 뒤 이동할 수 있어요.</p>
+        <div className="actions">
+          <Button
+            variant="outline"
+            onClick={() => {
+              draft.discard();
+              setDialog('closed');
+              router.push(leaveTo);
+            }}
+          >
+            확인
+          </Button>
+          <Button
+            onClick={() => {
+              if (draft.save()) {
+                setDialog('closed');
+                router.push(leaveTo);
+              }
+            }}
+          >
+            저장
+          </Button>
+        </div>
+      </WorkspaceDialog>
     </Workspace>
+  );
+}
+
+export function Documents(props: Parameters<typeof DocumentContent>[0]) {
+  return (
+    <DocumentContent
+      key={props.space + '/' + props.id + '/' + props.edit}
+      {...props}
+    />
   );
 }

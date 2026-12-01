@@ -41,7 +41,11 @@ export const pages = [
     '템플릿 변경 확인',
     '/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고',
   ],
-  ['협업', '블록으로 시작', '/spaces/demo/docs/from-block/edit?block=요약'],
+  [
+    '협업',
+    '블록으로 시작',
+    '/spaces/demo/docs/from-block/edit?block=정보 패널',
+  ],
   ['협업', '구성원 초대', '/spaces/demo/members?invite=1'],
   ['협업', '오목이 · 추천 중', '/spaces/demo/omok?state=loading'],
   [
@@ -90,7 +94,7 @@ const verifiedPages = [
   '/spaces/demo/docs/demo/edit?tab=블록',
   '/spaces/demo/docs/demo/edit?tab=템플릿',
   '/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고',
-  '/spaces/demo/docs/from-block/edit?block=요약',
+  '/spaces/demo/docs/from-block/edit?block=정보 패널',
   '/spaces/demo/members?invite=1',
   '/spaces/demo/omok?state=loading',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1',
@@ -132,7 +136,7 @@ export const references: Record<string, string> = {
   '/spaces/demo/docs/demo/edit?tab=블록': '04-write-blocks',
   '/spaces/demo/docs/demo/edit?tab=템플릿': '04-write-templates',
   '/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고': '04-write-confirm',
-  '/spaces/demo/docs/from-block/edit?block=요약': '04-write-from-block',
+  '/spaces/demo/docs/from-block/edit?block=정보 패널': '04-write-from-block',
   '/spaces/demo/members?invite=1': '05-members-invite',
   '/spaces/demo/omok?state=loading': '06-omok-loading',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1':
