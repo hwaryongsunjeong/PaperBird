@@ -1,11 +1,21 @@
 'use client';
-import { useCreateBlockNote } from '@blocknote/react';
+import {
+  getDefaultReactSlashMenuItems,
+  SuggestionMenuController,
+  useCreateBlockNote,
+} from '@blocknote/react';
+import {
+  filterSuggestionItems,
+  insertOrUpdateBlockForSlashMenu,
+} from '@blocknote/core/extensions';
 import { BlockNoteView } from '@blocknote/shadcn';
 import { ko } from '@blocknote/core/locales';
-import type { PartialBlock } from '@blocknote/core';
+import { editorSchema, type EditorBlock as PartialBlock } from './editorSchema';
+import { blocks, blockGroups } from './fixtures';
+import { Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
-import { legacyBlocks, documentContent } from './editorContent';
+import { legacyBlocks, documentContent, blockContent } from './editorContent';
 import type { Doc } from './useDocument';
 
 export type EditorActions = {
@@ -29,6 +39,7 @@ export default function RichEditor({
   const source = JSON.stringify({ body, sections });
   const initialContent = sections?.flatMap((section) => section.blocks);
   const editor = useCreateBlockNote({
+    schema: editorSchema,
     dictionary: ko,
     initialContent: initialContent?.length
       ? initialContent
@@ -43,10 +54,13 @@ export default function RichEditor({
     const value = JSON.parse(source) as Pick<Doc, 'body' | 'sections'>;
     const blocks = value.sections?.flatMap((section) => section.blocks);
     applying.current = true;
-    editor.replaceBlocks(
-      editor.document,
-      blocks?.length ? blocks : legacyBlocks(value.body),
-    );
+    editor.transact((transaction) => {
+      transaction.setMeta('addToHistory', false);
+      editor.replaceBlocks(
+        editor.document,
+        blocks?.length ? blocks : legacyBlocks(value.body),
+      );
+    });
     applying.current = false;
     lastValue.current = source;
   }, [editor, source]);
@@ -76,6 +90,7 @@ export default function RichEditor({
         editor={editor}
         theme="light"
         editable={editable}
+        slashMenu={false}
         onChange={() => {
           if (applying.current || !editable) return;
           const value = documentContent(editor.document);
@@ -100,7 +115,39 @@ export default function RichEditor({
           applying.current = false;
           setSaveFailed(true);
         }}
-      />
+      >
+        {editable && (
+          <SuggestionMenuController
+            triggerCharacter="/"
+            getItems={async (query) =>
+              filterSuggestionItems(
+                [
+                  ...getDefaultReactSlashMenuItems(editor),
+                  ...blocks.map((name, index) => ({
+                    title: name,
+                    subtext: `PaperBird ${blockGroups[index]} 블록`,
+                    aliases: [name.replaceAll(' ', ''), blockGroups[index]],
+                    group: 'PaperBird 블록',
+                    icon: <Blocks size={18} />,
+                    onItemClick: () => {
+                      const [first, ...rest] = blockContent(name);
+                      editor.transact(() => {
+                        const inserted = insertOrUpdateBlockForSlashMenu(
+                          editor,
+                          first,
+                        );
+                        if (rest.length)
+                          editor.insertBlocks(rest, inserted, 'after');
+                      });
+                    },
+                  })),
+                ],
+                query,
+              )
+            }
+          />
+        )}
+      </BlockNoteView>
       {saveFailed && (
         <p role="alert">
           본문을 저장하지 못해 마지막 저장 상태로 복원했어요. 저장 공간을 확인한

@@ -1,0 +1,352 @@
+@layer components {
+  .pb-workspace-styles-surface {
+    .librarySearch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--pb-border);
+      border-radius: 12px;
+      padding-left: 14px;
+      color: var(--pb-text-muted);
+    }
+    .librarySearch input {
+      border: 0;
+      background: transparent;
+      min-width: 0;
+      width: 230px;
+    }
+    .libraryBanner {
+      background:
+        linear-gradient(90deg, #fff8eef2 5%, transparent 85%),
+        url('/images/templates-banner.webp') center 57% / cover;
+      padding: 40px;
+    }
+    .libraryLayout {
+      display: grid;
+      min-width: 0;
+      align-items: start;
+      gap: 24px;
+    }
+    .libraryLayout.hasPreview {
+      grid-template-columns: minmax(0, 1fr) 440px;
+    }
+    .libraryLayout.hasPreview .gallery.templates {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .libraryLayout.hasPreview .gallery.blocks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .galleryCardWrap {
+      position: relative;
+      min-width: 0;
+    }
+    .galleryCardWrap > .card {
+      width: 100%;
+      height: 100%;
+      text-align: left;
+    }
+    .galleryCardWrap > .card[aria-pressed='true'] {
+      border-color: var(--pb-brand);
+      box-shadow: 0 0 0 1px var(--pb-brand);
+    }
+    .galleryStar {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      border: 1px solid var(--pb-border-subtle);
+      background: var(--pb-surface);
+      color: var(--pb-text-muted);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .galleryCardWrap:hover .galleryStar,
+    .galleryCardWrap:focus-within .galleryStar,
+    .galleryStar.isStarred {
+      opacity: 1;
+    }
+    .galleryStar.isStarred {
+      color: #f5b301;
+    }
+    .newTemplate {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+    .libraryEmpty {
+      grid-column: 1 / -1;
+      padding: 48px 16px;
+      text-align: center;
+    }
+    .libraryEmpty a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--pb-brand);
+    }
+    .libraryPreview {
+      position: sticky;
+      top: 0;
+      padding: 20px;
+      min-width: 0;
+      max-height: calc(100dvh - 96px);
+      overflow-y: auto;
+    }
+    .libraryPreviewNav,
+    .libraryPreviewTitle {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .libraryPreviewTitle {
+      justify-content: space-between;
+      margin-top: 16px;
+    }
+    .libraryPreviewTitle h2 {
+      margin: 0;
+      font-size: 20px;
+      overflow-wrap: anywhere;
+    }
+    .libraryPreview > p {
+      color: var(--pb-text-muted);
+      line-height: 1.7;
+      margin: 16px 0;
+    }
+    .libraryPreviewBody {
+      padding: 16px 0;
+      border-top: 1px solid var(--pb-border-subtle);
+    }
+    .blockTasks {
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .blockTasks > div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .blockTasks > div > span:first-child {
+      width: 16px;
+      height: 16px;
+      border: 1px solid #d4d4d8;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+    }
+    .blockTasks > div > .checked {
+      background: var(--pb-brand);
+      border-color: var(--pb-brand);
+      color: white;
+    }
+    .miniDecision,
+    .miniToggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: white;
+      border: 1px solid var(--pb-border);
+      font-size: 12px;
+      width: 100%;
+    }
+    .miniDecision > span {
+      padding: 3px 8px;
+      background: var(--pb-brand);
+      color: white;
+      border-radius: 6px;
+    }
+    .miniQuote {
+      display: flex;
+      gap: 8px;
+      border-left: 3px solid var(--pb-brand);
+      padding: 8px 14px;
+      font-size: 12px;
+      font-style: italic;
+    }
+    .miniColumns > div {
+      width: 50%;
+      padding: 12px;
+      border: 1px dashed #d4d4d8;
+      border-radius: 10px;
+      background: white;
+    }
+    .miniColumns > div i {
+      display: block;
+      width: 100%;
+      height: 5px;
+      border: 0;
+      padding: 0;
+      margin-bottom: 6px;
+      background: #e4e4e7;
+      border-radius: 4px;
+    }
+    .miniColumns > div i:first-child {
+      width: 60%;
+      background: #d4d4d8;
+    }
+    .miniColumns > div i:last-child {
+      width: 80%;
+      margin: 0;
+    }
+    @media (max-width: 1400px) {
+      .libraryLayout.hasPreview .gallery.templates,
+      .libraryLayout.hasPreview .gallery.blocks {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 1000px) {
+      .libraryLayout.hasPreview {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .libraryPreview {
+        position: static;
+        order: -1;
+        max-height: 70dvh;
+      }
+      .libraryLayout.hasPreview .gallery.templates,
+      .libraryLayout.hasPreview .gallery.blocks {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 450px) {
+      .libraryLayout.hasPreview .gallery.templates,
+      .libraryLayout.hasPreview .gallery.blocks {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .libraryHead > div,
+      .librarySearch {
+        width: 100%;
+      }
+      .librarySearch input {
+        width: 100%;
+      }
+      .libraryBanner {
+        padding: 24px;
+      }
+    }
+    @media (hover: none) {
+      .galleryStar {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+@layer components {
+  .pb-workspace-styles-surface:is([data-view='템플릿'], [data-view='블록']) {
+    > .bulletin {
+      margin-bottom: 30px;
+    }
+    > h1 {
+      margin: 0 8px 8px;
+    }
+    .libraryHead {
+      position: relative;
+      min-height: 20px;
+      margin: 0 8px 17px;
+    }
+    .libraryHead p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 20px;
+    }
+    .libraryHead > div {
+      position: absolute;
+      right: 0;
+      bottom: 2px;
+    }
+    .librarySearch {
+      min-height: 44px;
+    }
+    .libraryHead .librarySearch input {
+      border: 0;
+    }
+    .libraryBanner {
+      margin-inline: 8px;
+      min-height: 180px;
+      border: 0;
+      border-radius: 20px;
+    }
+    .libraryBanner a {
+      min-width: 120px;
+      min-height: 46px;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 14px;
+    }
+    .libraryFilters {
+      margin: 20px 8px 24px;
+    }
+    .libraryLayout {
+      margin-inline: 8px;
+    }
+    .gallery {
+      gap: 24px;
+    }
+    .gallery .card {
+      box-shadow: 0 2px 3px #18181b08;
+      border-color: var(--pb-border-subtle);
+    }
+    .gallery .sheet {
+      max-width: 168px;
+    }
+    .gallery.blocks .preview {
+      padding: 20px 32px;
+      height: 150px;
+    }
+    .gallery.blocks .snippet {
+      padding: 12px 14px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+    .gallery.blocks .miniTable {
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--pb-border);
+    }
+    @media (max-width: 1000px) {
+      .libraryHead > div {
+        position: static;
+      }
+      .libraryHead {
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .libraryHead p {
+        width: 100%;
+      }
+    }
+  }
+  .pb-workspace-styles-surface[data-view='블록'] .libraryFilters {
+    margin-top: 17px;
+  }
+}
+@layer utilities {
+  .libraryFilters [role='tablist'] {
+    background: transparent;
+    padding: 0;
+    gap: 8px;
+  }
+  .libraryFilters [role='tab'] {
+    height: 38px;
+    flex: none;
+    font-size: 13px;
+    padding: 0 14px;
+    border: 1px solid var(--pb-border);
+    box-shadow: none;
+  }
+  .libraryFilters [role='tab'][data-state='active'] {
+    border-color: var(--pb-text-primary);
+  }
+  .gallery > .newTemplate {
+    min-height: 244px;
+    border-radius: 20px;
+  }
+}

@@ -2,15 +2,12 @@
 import { UserAvatar } from '../UserAvatar';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
-import { DocumentBody } from './DocumentBody';
 import { FileText, LayoutTemplate } from 'lucide-react';
 import { DynamicEditor } from './DynamicEditor';
 import type { EditorActions } from './RichEditor';
-import {
-  blockContent,
-  templateContent,
-  templateDocument,
-} from './editorContent';
+import { blockContent } from './editorContent';
+import { useCustomTemplates } from './useCustomTemplates';
+import { customTemplate, libraryContent } from './customTemplates';
 import { findTemplate } from './templateCatalog';
 import { decodeDocumentId } from './documentCatalog';
 import { useDocument, transition, type Doc } from './useDocument';
@@ -35,6 +32,7 @@ export function Documents({
   params: Record<string, string>;
 }) {
   const [profile] = useStored('profile', { name: '이승열' });
+  const [custom] = useCustomTemplates(space);
   const id = decodeDocumentId(routeId);
   useReadReports(space, edit ? undefined : 'docs/' + id);
   const href = base + '/docs/' + encodeURIComponent(id);
@@ -119,7 +117,8 @@ export function Documents({
               <>
                 <small className="paperMeta">
                   템플릿{' '}
-                  {findTemplate(params.template ?? '')?.name ||
+                  {customTemplate(custom, params.template ?? '')?.name ||
+                    findTemplate(params.template ?? '')?.name ||
                     params.template ||
                     '없음'}
                   　·　11월 30일 월요일 작성 시작
@@ -257,10 +256,16 @@ export function Documents({
                         <aside className="choicePreview">
                           <small>템플릿 미리보기</small>
                           <h3>{preview}</h3>
-                          <DocumentBody body={templateContent(preview)} />
+                          <DynamicEditor
+                            key={preview}
+                            {...libraryContent(preview, custom)}
+                          />
                         </aside>
                       )}
-                      {(tab === '템플릿' ? templates : blocks)
+                      {(tab === '템플릿'
+                        ? [...templates, ...custom.map((item) => item.name)]
+                        : blocks
+                      )
                         .filter(
                           (x) =>
                             x.includes(q) &&
@@ -437,7 +442,7 @@ export function Documents({
                 if (
                   update({
                     title: candidate,
-                    ...templateDocument(candidate),
+                    ...libraryContent(candidate, custom),
                   })
                 )
                   setDialog('closed');

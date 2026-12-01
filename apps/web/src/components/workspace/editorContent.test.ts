@@ -4,6 +4,7 @@ import {
   contentText,
   legacyBlocks,
   templateDocument,
+  blockContent,
 } from './editorContent';
 import { createDocument } from './useDocument';
 
@@ -21,6 +22,20 @@ it('기존 본문의 태그 모양 문자열과 주석을 텍스트 노드로 �
     expect(text).toContain(literal);
   expect(blocks[0].type).toBe('heading');
   expect(contentText(blocks.at(-1)?.content)).toBe('일반 & 문자와 강조');
+});
+
+it('중첩 패널과 2단 레이아웃의 본문을 검색용 텍스트에도 보존한다', () => {
+  const panel = blockContent('정보 패널');
+  expect(panel[0].type).toBe('pbPanel');
+  expect(blocksToBody(panel)).toContain('이번 주 배포는');
+  const columns = blockContent('2단 레이아웃');
+  expect(columns[0].type).toBe('pbColumns');
+  expect(columns[0].children?.length).toBe(2);
+  expect(blocksToBody(columns)).toContain('문제 상황');
+  expect(blocksToBody(columns)).toContain('개선 결과');
+  expect(blocksToBody([{ type: 'pbStatus', props: { value: '완료' } }])).toBe(
+    '완료',
+  );
 });
 
 it('기존 표의 텍스트와 빈 셀을 보존한다', () => {

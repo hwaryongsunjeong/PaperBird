@@ -1,5 +1,5 @@
 import { findTemplate } from './templateCatalog';
-import type { PartialBlock } from '@blocknote/core';
+import type { EditorBlock as PartialBlock } from './editorSchema';
 import { blocks, blockSamples, defaultBody } from './fixtures';
 
 export function blockContent(name: string): PartialBlock[] {
@@ -13,25 +13,43 @@ export function blockContent(name: string): PartialBlock[] {
           props: { checked: true },
         },
         { type: 'checkListItem', content: 'QA 2차 확인' },
+        { type: 'checkListItem', content: '리뷰어에게 제출' },
       ];
     case '표':
-    case '2단 레이아웃':
       return [
         {
           type: 'table',
           content: {
             type: 'tableContent',
-            rows:
-              name === '표'
-                ? [{ cells: ['항목', '담당', '상태'] }, { cells: ['', '', ''] }]
-                : [{ cells: ['문제 상황', '개선 결과'] }],
+            rows: [
+              { cells: ['항목', '담당', '상태'] },
+              { cells: ['이벤트 오픈', '정하린', '완료'] },
+              { cells: ['로딩 개선', '안지호', '검토'] },
+            ],
           },
         },
       ];
+    case '2단 레이아웃':
+      return [
+        {
+          type: 'pbColumns',
+          children: ['문제 상황', '개선 결과'].map((title) => ({
+            type: 'pbColumn',
+            children: [
+              { type: 'heading', props: { level: 3 }, content: title },
+              { type: 'paragraph', content: '내용을 입력하세요.' },
+            ],
+          })),
+        },
+      ];
+    case '결정 사항':
+      return [{ type: 'pbDecision', content: '시즌 패스 가격은 현행 유지' }];
+    case '상태 라벨':
+      return [{ type: 'pbStatus', props: { value: '진행 중' } }];
     case '인용':
       return [{ type: 'quote', content: text }];
     case '코드 블록':
-      return [{ type: 'codeBlock', content: text }];
+      return [{ type: 'codeBlock', content: text + '\nstatus: ok' }];
     case '펼치기':
       return [
         {
@@ -41,21 +59,22 @@ export function blockContent(name: string): PartialBlock[] {
         },
       ];
     default: {
-      const backgrounds: Record<string, string> = {
-        '정보 패널': 'blue',
-        '노트 패널': 'gray',
-        '성공 패널': 'green',
-        '경고 패널': 'yellow',
-        '상태 라벨': 'purple',
-        '결정 사항': 'green',
-      };
-      return [
-        {
-          type: 'paragraph',
-          content: text,
-          props: { backgroundColor: backgrounds[name] || 'default' },
-        },
-      ];
+      const tones = {
+        '정보 패널': 'info',
+        '노트 패널': 'note',
+        '성공 패널': 'success',
+        '경고 패널': 'warning',
+      } as const;
+      const tone = tones[name as keyof typeof tones];
+      if (tone)
+        return [
+          {
+            type: 'pbPanel',
+            props: { tone },
+            children: [{ type: 'paragraph', content: text }],
+          },
+        ];
+      return [{ type: 'paragraph', content: text }];
     }
   }
 }
@@ -177,11 +196,13 @@ export function blocksToBody(blocks: PartialBlock[]): string {
   return blocks
     .map((block) => {
       const text =
-        block.type === 'table' && block.content
-          ? block.content.rows
-              .map((row) => row.cells.map(contentText).join(' | '))
-              .join('\n')
-          : contentText(block.content);
+        block.type === 'pbStatus'
+          ? (block.props?.value ?? '진행 중')
+          : block.type === 'table' && block.content
+            ? block.content.rows
+                .map((row) => row.cells.map(contentText).join(' | '))
+                .join('\n')
+            : contentText(block.content);
       const children = block.children?.length
         ? '\n' + blocksToBody(block.children)
         : '';

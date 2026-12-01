@@ -83,7 +83,7 @@ export function Tabs({
   items: readonly string[];
   value: string;
   onChange: (v: string) => void;
-  label?: (value: string) => string;
+  label?: (value: string) => ReactNode;
   children?: ReactNode;
 }) {
   return (

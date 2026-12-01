@@ -1,0 +1,124 @@
+.paperbird-editor {
+  min-width: 0;
+}
+.paperbird-editor .bn-editor {
+  padding-inline: 24px;
+  font-family: var(--pb-font);
+  font-size: 14px;
+  color: var(--pb-text-secondary);
+  background: transparent;
+}
+.paperbird-editor .bn-block-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.paperbird-editor .bn-block-content h2 {
+  font-size: 20px;
+}
+.paperbird-editor .bn-block-content h3 {
+  font-size: 17px;
+}
+.pb-editor-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  width: 100%;
+  background: #eaf3fb;
+  color: #2b5378;
+}
+.pb-editor-panel > span {
+  flex-shrink: 0;
+  margin-top: 7px;
+}
+.pb-editor-panel > div {
+  flex: 1;
+  min-width: 0;
+}
+.pb-editor-panel[data-tone='note'] {
+  color: #6e44e0;
+  background: #f1ecfe;
+}
+.pb-editor-panel[data-tone='success'] {
+  color: #1f8a45;
+  background: #e8f7ec;
+}
+.pb-editor-panel[data-tone='warning'] {
+  color: #b45317;
+  background: #fdf1ea;
+}
+.pb-editor-panel .bn-block-content {
+  color: inherit;
+}
+.pb-editor-columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.pb-editor-column {
+  min-width: 0;
+  padding: 12px;
+  border: 1px dashed var(--pb-border-strong);
+  border-radius: 10px;
+}
+.pb-editor-decision {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 10px;
+}
+.pb-editor-decision > span {
+  color: white;
+  background: var(--pb-brand);
+  border-radius: 5px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pb-editor-decision > div {
+  flex: 1;
+  min-width: 0;
+}
+.pb-editor-status {
+  display: inline-flex;
+  color: #9a6700;
+  background: #fef6e4;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pb-editor-status[data-status='검토대기'] {
+  color: #4a5a6a;
+  background: #eef1f4;
+}
+.pb-editor-status[data-status='완료'] {
+  color: #1f8a45;
+  background: #e8f7ec;
+}
+.pb-editor-status[data-status='반려'] {
+  color: #b45317;
+  background: #fdf1ea;
+}
+.pb-editor-status select {
+  width: auto;
+  min-height: 28px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+}
+@media (max-width: 600px) {
+  .paperbird-editor .bn-editor {
+    padding-inline: 12px;
+  }
+  .pb-editor-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
