@@ -37,6 +37,8 @@ GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이
 
 합계는 각 항목의 리전·사용량별 비용과 CodeBuild·Step Functions·KMS 및 기타 비용을 더한다. NAT는 시간과 처리량 모두 비용이 발생하며 AZ 간 전송도 별도 검토한다. [NAT 과금](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-pricing.html)
 
+2026-12-01 Pricing API의 도쿄 Linux·공유 테넌시 기준 `t3.xlarge`는 $0.2176/시간(672시간 $146.23), `m7i.xlarge`는 $0.2604/시간(672시간 $174.99)이다. T3 Unlimited의 추가 CPU 크레딧, EBS와 나머지 서비스는 별도다. 자세한 비교는 [버전·용량 검토](./platform-versions.md)를 따른다.
+
 ## 쿼터와 용량 확인
 
 | 대상 | 확인할 값 | 결과 |

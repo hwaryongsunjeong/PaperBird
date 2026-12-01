@@ -46,10 +46,10 @@
 | EKS·도구 | Kubernetes 1.36, kubectl·kubelet 1.36. 표준 지원 2027-08-02까지 | 도구별 패치·업그레이드 순서 확인. 1.35의 표준 지원 종료는 2027-03-27이다. |
 | AMI | EKS 최적화 Amazon Linux 2023 x86_64 표준·NVIDIA | 도쿄 리전 SSM 추천 이미지가 2026-12-01에 각각 `ami-0f01eef09abc20d29`, `ami-0f6ec2657e8e9359f`로 조회됐다. 적용 직전 재조회하고 AMI·드라이버를 고정해 검증한다. |
 | EKS 애드온 | 위 1.36 기본 버전 표의 CNI·CoreDNS·kube-proxy·Pod Identity·EBS CSI | 정확한 아키텍처·설정과 플랫폼 버전의 호환 및 실행 상태 검증. 기본값은 자동 최신 추적이 아니다. |
-| Istio Ambient | Istio 1.32 계열. Kubernetes 1.36 지원, 예상 지원 종료 2027-06 | CNI·ztunnel과 mTLS·ingress 경로 시험. [지원 표](https://istio.io/latest/docs/releases/supported-releases/) |
-| Karpenter | 1.14 LTS 계열. Kubernetes 1.36은 1.13 이상, LTS 지원 종료 2027-07 | NodePool·NodeClass·IAM과 Spot 중단 처리 검증. [호환성·지원](https://karpenter.sh/v1.14/upgrading/compatibility/) |
-| Argo CD | 3.6 계열은 Kubernetes 1.36을 시험한 버전으로 명시 | 세부 패치·지원 종료와 관리자 권한 경계 및 동기화 시험. [설치·시험 버전](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) |
-| AWS Load Balancer Controller | Kubernetes 1.36에서 사용할 정확한 릴리스와 chart 후보 확인 중 | 최소 Kubernetes 조건 외에 CRD·IAM·NLB 동작을 검증한다. [설치 조건](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/) |
+| Istio Ambient | `1.32.0`. Kubernetes 1.36 지원, 예상 지원 종료 2027-06 | CNI·ztunnel과 mTLS·ingress 경로 시험. [지원 표](https://istio.io/latest/docs/releases/supported-releases/) |
+| Karpenter | `1.14.4` LTS. Kubernetes 1.36은 1.13 이상, LTS 지원 종료 2027-07 | NodePool·NodeClass·IAM과 Spot 중단 처리 검증. [호환성·지원](https://karpenter.sh/v1.14/upgrading/compatibility/) |
+| Argo CD | `3.6.3`. 3.6 계열은 Kubernetes 1.36을 시험한 버전으로 명시 | 지원 종료와 관리자 권한 경계 및 동기화 시험. [설치·시험 버전](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) |
+| AWS Load Balancer Controller | `3.7.0`을 조사 후보로 둔다. 설치 안내의 Kubernetes 최소 조건은 충족한다. | Kubernetes 1.36에서 CRD·chart·IAM·NLB 동작을 검증한다. 3.7.0은 CRD 및 추가 IAM 권한을 요구한다. [설치 조건](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/), [릴리스](https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/tag/v3.7.0) |
 | KFP·KServe | KFP 2.16.1·KServe 0.18.0은 Kubeflow 배포판의 Kubernetes 1.36 CI 기록에 등장하는 조사 후보 | 배포판 CI 결과를 독립형 KFP와 KServe Standard 구성의 확정 지원으로 간주하지 않는다. 수동 트리거·모델 실행·버전 호환을 별도로 시험한다. [Kubeflow 배포판 릴리스](https://github.com/kubeflow/community-distribution/releases) |
 
 ## 용량 산정
@@ -58,24 +58,27 @@
 
 Pod 여유는 kubelet의 실제 `maxPods`에서 실행 중인 시스템·업무 Pod 수를 뺀 값과 사용 가능한 Pod IP 수를 함께 확인한다. ENI·IP 기반 기본 산식은 `ENI 수 × (ENI당 IPv4 수 − 1) + 2`이지만 prefix delegation, 사용자 지정 설정, 인스턴스와 관리형 노드의 제한에 따라 실제 값이 달라진다. subnet 잔여 IP는 AZ별 노드·Pod·로드밸런서·기타 ENI와 확장 여유를 반영해 별도로 계산한다. [EKS 인스턴스 선택](https://docs.aws.amazon.com/eks/latest/userguide/choosing-instance-type.html)
 
-CPU 인스턴스 유형, 각 구성요소의 requests·Pod 수, subnet 크기가 아직 없어 수치상 최소 용량을 확정할 수 없다. 실제 노드에서 allocatable·예약·requests·Pod/IP와 Pending 원인을 기록하고, 노드 중단 시 업무 및 관측 중단 영향을 검증한다. GPU는 선택 리전의 G/VT Spot 8 vCPU 확보를 계획 가정으로 사용하며 실제 승인과 공급은 별도 확인한다.
+Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 기준 노드 후보와 용량 산정식을 선택하고, 이후 실제 노드에서 allocatable·예약·requests·Pod/IP와 Pending 원인을 기록한다. 노드 중단 시 업무 및 관측 중단 영향을 검증한다. GPU는 선택 리전의 G/VT Spot 8 vCPU 확보를 계획 가정으로 사용하며 실제 승인과 공급은 별도 확인한다.
 
 ### CPU 인스턴스 비교와 검증 기준
 
 2026-12-01 도쿄 리전 `describe-instance-types`와 `describe-instance-type-offerings`를 조회했다. 세 유형 모두 리전 제공 목록에 있으나 특정 AZ의 실제 용량 확보를 의미하지 않는다. 아래 Pod 수는 일반 IPv4 비-prefix 산식의 이론값으로 실제 `maxPods`와 다를 수 있다.
 
-| 후보 | vCPU | 메모리 | ENI × ENI당 IPv4 | Pod 이론값 |
-| --- | --- | --- | --- | --- |
-| `m7i.large` | 2 | 8 GiB | 3 × 10 | 3 × (10 − 1) + 2 = 29 |
-| `m7i.xlarge` | 4 | 16 GiB | 4 × 15 | 4 × (15 − 1) + 2 = 58 |
-| `m7i.2xlarge` | 8 | 32 GiB | 4 × 15 | 4 × (15 − 1) + 2 = 58 |
+| 후보 | vCPU | 메모리 | ENI × ENI당 IPv4 | Pod 이론값 | 도쿄 시간당 가격 |
+| --- | --- | --- | --- | --- | --- |
+| `m7i.xlarge` | 4 | 16 GiB | 4 × 15 | 4 × (15 − 1) + 2 = 58 | $0.2604 |
+| `t3.xlarge` | 4 | 16 GiB | 4 × 15 | 4 × (15 − 1) + 2 = 58 | $0.2176 |
 
-초기 검토 후보는 `m7i.xlarge` 한 대다. `large`보다 CPU와 메모리에 여유가 있고, `2xlarge`와 기본 IP 산식의 Pod 이론값이 같다. 가격·실제 requests와 함께 판정하며, 이 비교는 한 대가 모든 구성요소를 수용한다는 결론이 아니다. [EC2 인스턴스 유형](https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instance-types.html)
+두 유형을 기본 CPU 노드 후보로 둔다. 가격은 2026-12-01 AWS Pricing API에서 조회한 Linux·공유 테넌시 온디맨드 단가다. 672시간이면 각각 $174.99와 $146.23이며 EBS·전송·T3 추가 CPU 크레딧 등은 별도다. 두 유형은 동일한 vCPU·메모리·IPv4 한도를 보이지만, 실제 Pod 제한과 성능은 노드 설정과 부하에 따라 검증한다. [EC2 인스턴스 유형](https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-instance-types.html), [EC2 가격](https://aws.amazon.com/ec2/pricing/on-demand/)
+
+초기 산정은 지속 CPU 성능을 제공하는 `m7i.xlarge` 1대로 진행하고, 플랫폼 가동 후 CPU 사용률과 비용을 관측해 `t3.xlarge` 전환을 비교한다. 이 선택은 후속 부하와 예산 확인에 따라 변경할 수 있다.
+
+`t3.xlarge`는 vCPU당 기준 CPU 사용률 40%, 시간당 96 CPU 크레딧을 얻는 버스터블 유형이다. Unlimited 모드에서 기준치를 지속 초과하면 Linux 기준 추가 vCPU 시간당 $0.05가 발생할 수 있다. Standard 모드는 크레딧이 소진되면 CPU 성능이 제한된다. CPU 사용률과 크레딧 잔액·추가 청구를 측정해 T3의 총비용과 응답성을 판단한다. `m7i.xlarge`는 지속 CPU 사용과 크레딧 비용의 불확실성을 줄이는 후보이며, 결정은 실제 플랫폼 부하·예산을 함께 보고 내린다. [T3 사양](https://aws.amazon.com/ec2/instance-types/t3/), [Unlimited 크레딧](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html)
 
 예를 들어 4 vCPU·16 GiB 노드에서 kubelet·OS에 CPU 0.6 vCPU와 메모리 0.6 GiB가 예약되고 다른 예약이 없다고 가정하면 allocatable은 3.4 vCPU·15.4 GiB다. 여기에 시스템·앱 requests 합계가 각각 2 vCPU·10 GiB라면 여유는 1.4 vCPU·5.4 GiB다. 이 수치는 계산 방법을 보여 주는 가상 입력이며 실제 설정·실측치가 아니다.
 
-검증 시에는 노드의 capacity·allocatable·`maxPods`, 모든 namespace의 requests 및 DaemonSet·실제 Pod 수를 수집한다. 대상 subnet의 가용 IP와 추가 노드용 IP를 대조하고, 배포·확장 시 Pending·eviction, DNS 및 노드 교체 시 서비스와 관측 중단을 기록한다. 서비스와 플랫폼의 requests가 작성되지 않은 현재 저장소에서는 수치 판정을 완료할 수 없다.
+검증 시에는 노드의 capacity·allocatable·`maxPods`, 그 시점에 배포된 모든 namespace의 requests 및 DaemonSet·실제 Pod 수를 수집한다. 대상 subnet의 가용 IP와 추가 노드용 IP를 대조하고, 배포·확장 시 Pending·eviction, DNS 및 노드 교체 시 서비스와 관측 중단을 기록한다. 새 워크로드가 추가될 때 같은 산식을 다시 적용한다. 현재 구성에 대한 실측과 향후 워크로드의 수치를 구분한다.
 
 ## 남은 작업
 
-도쿄 이외의 GPU 실행 리전을 선택하면 해당 리전의 애드온·AMI 가용성도 확인한다. 각 컨트롤러 릴리스와 Kubernetes의 호환 범위·지원 종료일을 근거와 함께 고정하고, 실제 requests와 인스턴스별 CPU·메모리·Pod/IP 수치를 채운다. 이슈 #42는 미완료 상태다.
+도쿄 이외의 GPU 실행 리전을 선택하면 해당 리전의 애드온·AMI 가용성도 확인한다. LBC·독립형 KFP·KServe의 1.36 실행 적합성과 정확한 chart·지원 기간, 실제 노드의 CPU·메모리·Pod/IP를 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다. 이슈 #42는 미완료 상태다.
