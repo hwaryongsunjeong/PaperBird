@@ -2,7 +2,7 @@
 
 콘솔에서 GitHub 연결, 역할과 프로젝트를 설정하고 실행하는 방법은 [CodeBuild 콘솔 안내](../../../docs/codebuild-console.md)를 따른다. CodeBuild 프로젝트와 역할은 수동 관리하며 Terraform 소유에서 제외한다. [ADR-44](../../../../tracks/infra/docs/adr/ADR-44-platform-ownership.md)
 
-현재 plan 프로젝트는 `NO_SOURCE`다. 프로젝트에 저장된 `reviewed-plan-buildspec.yml`이 `develop`을 가져와 `run-reviewed-plan.sh`를 실행하므로 GitHub Source 전환 전에는 이 두 파일을 삭제하지 않는다. `buildspec.yml`은 GitHub Source 전환을 위한 plan 실행 초안이며 아직 운영 프로젝트에 연결되지 않았다. 연결 승인과 전환 검증은 콘솔 안내를 따른다.
+plan·apply 프로젝트는 GitHub Source로 전환했다. plan은 `buildspec.yml` 내용을 프로젝트에 임시로 직접 입력해 사용하며, 저장소의 buildspec이 develop에 병합되면 경로 참조로 전환한다. apply는 실행기가 검증될 때까지 실패하도록 차단했다. 기존 `reviewed-plan-buildspec.yml`과 `run-reviewed-plan.sh`는 전환 전 설정의 복구에 사용하며 정리 여부는 검증 후 결정한다.
 
 `paperbird-terraform-apply` 프로젝트와 역할은 존재하지만 실제 리소스 변경 권한과 검증된 apply 실행 경로가 없다. #49 완료 전에는 사용하지 않는다. 확인용 plan 파일은 루트만 읽으며 apply에서는 재사용하지 않는다. 사람이 같은 SHA의 apply 빌드를 수동 시작하면 apply 시점에 새로운 plan을 계산하는 것이 목표다. 이전 plan과 실제 변경은 다를 수 있다.
 

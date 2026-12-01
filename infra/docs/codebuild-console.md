@@ -5,15 +5,17 @@
 ## 현재 상태와 전환 상태
 
 - 2026-12-01 현재 `paperbird-terraform-plan` 프로젝트와 같은 이름의 서비스 역할은 이미 존재한다. 리전은 도쿄(`ap-northeast-1`)다. 새로 생성하지 말고 설정을 먼저 확인한다.
-- 현재 운영 프로젝트는 `NO_SOURCE`이고 프로젝트 안의 buildspec이 공개 GitHub 저장소를 직접 복제한다. 이전 작업에서 이 방법을 사용한 이유는 결정 기록으로 남아 있지 않다. GitHub Source provider를 사용할 수 없어서 선택했다고 단정할 근거는 없다.
-- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. 아래 GitHub 소스 설정은 **전환 목표**이며 아직 현재 프로젝트에는 적용되지 않았다.
+- 기존 프로젝트는 `NO_SOURCE`에서 직접 저장소를 복제했다. 현재 plan·apply 프로젝트는 GitHub Source provider와 GitHub App 연결로 전환했다. 이전 방식의 선택 이유는 기록돼 있지 않다.
+- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. 현재 plan buildspec은 PR이 develop에 병합될 때까지 CodeBuild 프로젝트에 임시로 직접 입력되어 있다. apply buildspec은 실행기가 검증되기 전까지 실패하도록 설정되어 있다.
 - `paperbird-terraform-apply` 프로젝트와 역할도 이미 있지만 실제 리소스를 변경할 권한과 검증된 apply buildspec이 없다. #49 완료 전에는 apply를 실행하지 않는다.
 
 ### 현재 운영 설정으로 실행한 시험
 
-- 기존 `NO_SOURCE` plan 프로젝트에서 `develop` 커밋 `9587abbeae4d57da11d6c2ee5ce4a9becfd40de5`를 지정해 `foundation`과 `cluster`를 각각 수동 시작했고 두 빌드가 성공했다. 빌드 ID 끝자리는 각각 `f943adea-7e75-4048-9fa3-b3b4c466045d`, `f7738900-96e9-4afb-8a07-b6f5b94f39ca`다. 이 시험은 기존 buildspec이 GitHub를 직접 복제한 결과이며 GitHub Source provider 시험은 아니다.
+- 전환 전 기존 `NO_SOURCE` plan 프로젝트에서 `develop` 커밋 `9587abbeae4d57da11d6c2ee5ce4a9becfd40de5`를 지정해 `foundation`과 `cluster`를 각각 수동 시작했고 두 빌드가 성공했다. 빌드 ID 끝자리는 각각 `f943adea-7e75-4048-9fa3-b3b4c466045d`, `f7738900-96e9-4afb-8a07-b6f5b94f39ca`다. 이 시험은 기존 buildspec이 GitHub를 직접 복제한 결과이며 GitHub Source provider 시험은 아니다.
 - 기존 apply 프로젝트의 시험 buildspec을 수동 시작해 `foundation` prefix 목록과 검증 전용 잠금 객체의 생성·조회·삭제를 확인했다. 빌드 ID 끝자리 `ebed3ab0-c629-4aaa-9f9d-914d1b13b95a`, 결과 성공. 이 시험은 Terraform apply나 실제 state 쓰기, EC2 생성 권한을 증명하지 않는다. 버전 관리 버킷이므로 삭제된 시험 객체의 이전 버전은 남을 수 있다.
-- IAM 콘솔의 각 역할 신뢰 정책에 CodeBuild 서비스, 해당 계정 및 각 프로젝트 ARN이 지정된 것을 확인했다. GitHub 연결에 대한 역할 권한과 GitHub Source 프로젝트 설정은 아직 적용하지 않았다.
+- IAM 콘솔의 각 역할 신뢰 정책에 CodeBuild 서비스, 해당 계정 및 각 프로젝트 ARN이 지정된 것을 확인했다. 두 역할에 해당 GitHub 연결의 `codeconnections:GetConnection`·`codeconnections:GetConnectionToken` 권한을 인라인 정책 `github-source-connection`으로 추가했다.
+- GitHub Source provider와 위 연결을 `foundation` plan 빌드 한 건에만 override하고 저장소의 새 buildspec 내용을 임시 전달해 실행했다. 빌드 `c1e37a90-023b-450e-944e-e528f81c122a`는 성공했고, 소스 유형 `GITHUB`와 확인한 develop SHA가 일치했다. 이후 cluster도 같은 방법으로 성공했고, 두 프로젝트의 기본 소스도 GitHub로 전환했다. apply의 Terraform 실행은 아직 검증하지 않았다.
+- 전환 후 기본 설정으로 실행한 plan도 두 root 모두 성공했다. foundation 빌드 `f1e5495e-4b62-4780-9d6e-86b7c3286911`, cluster 빌드 `c2b94be4-152e-4a29-b0f1-0c6977fabd71`이며 둘 다 GitHub에서 위 SHA를 받았다. apply 빌드 `a2ca9d21-670b-44c9-98ed-3f3d986ce1b1`도 같은 SHA의 GitHub 소스를 받았고, 의도된 차단 buildspec의 BUILD 단계에서 실패했다. 따라서 apply를 실행하거나 리소스를 생성하지 않았다.
 
 ## 1. 준비물과 역할
 
@@ -175,7 +177,7 @@
 2. **Source provider → GitHub**를 선택하고 2단계의 GitHub App 연결을 선택한다. **Public repository**와 저장소 URL `https://github.com/hwaryongsunjeong/PaperBird.git`을 지정한다. Source version은 `develop`으로 설정한다. GitHub webhook/자동 빌드 이벤트는 활성화하지 않는다.
 3. **Environment**에서 Managed image, Linux, `aws/codebuild/standard:7.0`, `BUILD_GENERAL1_SMALL`을 선택하고 privileged mode를 끈다. VPC는 연결하지 않는다. Service role은 **Existing service role → `paperbird-terraform-plan`**을 선택한다.
 4. 환경 변수에 `STATE_BUCKET`(수동 생성한 버킷 이름)과 `EXPECTED_ACCOUNT_ID`(대상 계정 ID)를 넣는다. 두 값은 CodeBuild 콘솔에서 볼 수 있는 일반 텍스트다. 비밀번호·토큰·AWS 키를 넣지 않는다. `TF_ROOT`는 수동 실행할 때 지정한다.
-5. **Buildspec → Use a buildspec file**을 선택하고 경로 `infra/operations/codebuild/terraform-runner/buildspec.yml`을 입력한다. GitHub Source provider가 저장소에서 이 파일을 읽는다. 이 파일은 하나의 plan 진입점이며 CodeBuild가 받은 소스 SHA를 `develop`의 현재 SHA와 비교한다. 수동으로 git clone하는 두 번째 buildspec이나 별도 runner 스크립트를 등록하지 않는다.
+5. 현재는 해당 buildspec이 develop에 아직 없어 **Insert build commands**로 `infra/operations/codebuild/terraform-runner/buildspec.yml` 내용을 임시 입력해 사용한다. PR 병합 후 **Buildspec → Use a buildspec file**을 선택하고 해당 경로를 입력한다. GitHub Source provider가 저장소에서 이 파일을 읽는다. 이 파일은 하나의 plan 진입점이며 CodeBuild가 받은 소스 SHA를 `develop`의 현재 SHA와 비교한다. 수동으로 git clone하는 두 번째 buildspec이나 별도 runner 스크립트를 등록하지 않는다.
 6. **Artifacts → No artifacts**, CloudWatch Logs 활성화, 로그 그룹 `/paperbird/codebuild/terraform-plan`, 제한 시간 10분으로 설정한다. plan은 buildspec이 state 버킷의 `plans/`에 직접 암호화 저장하므로 CodeBuild 기본 artifact가 필요하지 않다. 로그 그룹의 기존 14일 보존 설정을 확인한다.
 7. 설정 저장 후 다음 수동 실행으로 검증한다. 이 절차는 GitHub 앱 승인과 대상 buildspec이 `develop`에 반영된 뒤 적용한다. 현재 운영의 NO_SOURCE 방식에서 전환하기 전에 기존 설정을 기록하고 롤백 경로를 보존한다.
 
@@ -191,7 +193,7 @@
 
 1. **IAM → Roles → `paperbird-terraform-apply`**에서 기존 역할의 신뢰 관계를 확인한다. 해당 계정의 `paperbird-terraform-apply` 프로젝트만 신뢰하며, 예제는 [apply 신뢰 정책](../operations/codebuild/terraform-runner/apply-trust-policy.example.json)이다.
 2. 기존 [apply 권한 예제](../operations/codebuild/terraform-runner/apply-permissions-policy.example.json)는 state·잠금·로그만 다루며 AWS 리소스 생성·변경·삭제 권한이 없다. Terraform에 실제 리소스가 추가될 때 해당 리소스에 필요한 조회·변경 권한을 별도 검토해야 한다. 권한이 아직 확정되지 않았으므로 임의의 광범위한 정책을 붙이거나 apply를 실행하지 않는다.
-3. **CodeBuild → Build projects → `paperbird-terraform-apply`**의 서비스 역할이 같은 이름의 apply 역할인지 확인한다. GitHub Source, 빌드 환경, SHA와 root 입력은 plan과 같은 원칙으로 구성할 예정이며, apply 전용 실행 분기와 결과 저장 권한이 준비되고 검증된 후에만 설정한다. 아직 이 단계는 실행 가능한 절차가 아니다.
+3. **CodeBuild → Build projects → `paperbird-terraform-apply`**의 서비스 역할이 같은 이름의 apply 역할인지 확인한다. GitHub Source, 빌드 환경, SHA와 root 입력은 plan과 같은 원칙으로 구성할 예정이며, apply 전용 실행 분기와 결과 저장 권한이 준비되고 검증된 후에만 설정한다. 현재 프로젝트는 GitHub Source로 전환했지만 buildspec이 의도적으로 실패하므로 아직 apply를 실행할 수 없다.
 
 ## 7. apply와 실패 처리
 
