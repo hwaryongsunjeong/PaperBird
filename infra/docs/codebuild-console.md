@@ -17,6 +17,15 @@
 - GitHub Source provider와 위 연결을 `foundation` plan 빌드 한 건에만 override하고 저장소의 새 buildspec 내용을 임시 전달해 실행했다. 빌드 `c1e37a90-023b-450e-944e-e528f81c122a`는 성공했고, 소스 유형 `GITHUB`와 확인한 develop SHA가 일치했다. 이후 cluster도 같은 방법으로 성공했고, 두 프로젝트의 기본 소스도 GitHub로 전환했다. apply의 Terraform 실행은 아직 검증하지 않았다.
 - 전환 후 기본 설정으로 실행한 plan도 두 root 모두 성공했다. foundation 빌드 `f1e5495e-4b62-4780-9d6e-86b7c3286911`, cluster 빌드 `c2b94be4-152e-4a29-b0f1-0c6977fabd71`이며 둘 다 GitHub에서 위 SHA를 받았다. apply 빌드 `a2ca9d21-670b-44c9-98ed-3f3d986ce1b1`도 같은 SHA의 GitHub 소스를 받았고, 의도된 차단 buildspec의 BUILD 단계에서 실패했다. 따라서 apply를 실행하거나 리소스를 생성하지 않았다.
 
+### PR 병합 후 반드시 수행할 작업
+
+1. PR이 `develop`에 병합된 것을 확인하고 병합된 커밋 SHA와 `infra/operations/codebuild/terraform-runner/buildspec.yml`이 해당 커밋에 존재하는지 확인한다.
+2. **CodeBuild → Build projects → 각 프로젝트 → Edit → Buildspec → Use a buildspec file**에서 위 경로를 지정한다. 임시로 직접 입력한 buildspec은 프로젝트별로 제거한다. apply의 경우 그 전에 #49의 역할 권한과 실행기 검증이 필요하다.
+3. 병합 SHA를 Source version으로 지정해 `foundation`과 `cluster` plan을 각각 실행하고 Resolved source version 및 실행 결과를 확인한다. 실패하면 적용을 시작하지 않고 기존 설정과 오류를 확인한다.
+4. 변경 일시, SHA와 검증 결과를 이 문서에 기록한다. 이 작업이 끝나기 전에는 임시 buildspec 제거와 전환이 완료된 것으로 처리하지 않는다.
+
+시험용 EC2 생성·종료는 사용자가 도쿄 기본 VPC, `t3.nano`, Amazon Linux, 퍼블릭 IP 없음으로 승인했다. 시험 전용 Terraform 입력 `TF_VAR_codebuild_validation_ec2`는 기본값이 `false`다. 실제 시험 전 plan과 apply에 사용할 커밋·입력을 맞추고, 역할에 필요한 EC2·SSM 조회 및 인스턴스 생성·종료 권한과 apply 진단 객체 쓰기 권한을 추가·검증해야 한다. 현재 apply 프로젝트는 차단 상태이며 이 시험은 아직 실행되지 않았다. 시험 후에는 입력을 `false`로 되돌려 plan을 확인하고 apply로 EC2를 종료한 다음 EC2 콘솔과 state를 확인한다. 시험 전용 코드는 검증을 마친 뒤 제거한다.
+
 ## 1. 준비물과 역할
 
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
