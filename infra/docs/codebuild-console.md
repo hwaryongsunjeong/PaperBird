@@ -6,8 +6,14 @@
 
 - 2026-12-01 현재 `paperbird-terraform-plan` 프로젝트와 같은 이름의 서비스 역할은 이미 존재한다. 리전은 도쿄(`ap-northeast-1`)다. 새로 생성하지 말고 설정을 먼저 확인한다.
 - 현재 운영 프로젝트는 `NO_SOURCE`이고 프로젝트 안의 buildspec이 공개 GitHub 저장소를 직접 복제한다. 이전 작업에서 이 방법을 사용한 이유는 결정 기록으로 남아 있지 않다. GitHub Source provider를 사용할 수 없어서 선택했다고 단정할 근거는 없다.
-- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 생성됐으나 GitHub 앱 승인이 필요한 `PENDING` 상태다. 아래 GitHub 소스 설정은 **전환 목표**이며 연결 승인·검증 전에는 현재 프로젝트를 변경하지 않는다.
+- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. 아래 GitHub 소스 설정은 **전환 목표**이며 아직 현재 프로젝트에는 적용되지 않았다.
 - `paperbird-terraform-apply` 프로젝트와 역할도 이미 있지만 실제 리소스를 변경할 권한과 검증된 apply buildspec이 없다. #49 완료 전에는 apply를 실행하지 않는다.
+
+### 현재 운영 설정으로 실행한 시험
+
+- 기존 `NO_SOURCE` plan 프로젝트에서 `develop` 커밋 `9587abbeae4d57da11d6c2ee5ce4a9becfd40de5`를 지정해 `foundation`과 `cluster`를 각각 수동 시작했고 두 빌드가 성공했다. 빌드 ID 끝자리는 각각 `f943adea-7e75-4048-9fa3-b3b4c466045d`, `f7738900-96e9-4afb-8a07-b6f5b94f39ca`다. 이 시험은 기존 buildspec이 GitHub를 직접 복제한 결과이며 GitHub Source provider 시험은 아니다.
+- 기존 apply 프로젝트의 시험 buildspec을 수동 시작해 `foundation` prefix 목록과 검증 전용 잠금 객체의 생성·조회·삭제를 확인했다. 빌드 ID 끝자리 `ebed3ab0-c629-4aaa-9f9d-914d1b13b95a`, 결과 성공. 이 시험은 Terraform apply나 실제 state 쓰기, EC2 생성 권한을 증명하지 않는다. 버전 관리 버킷이므로 삭제된 시험 객체의 이전 버전은 남을 수 있다.
+- IAM 콘솔의 각 역할 신뢰 정책에 CodeBuild 서비스, 해당 계정 및 각 프로젝트 ARN이 지정된 것을 확인했다. GitHub 연결에 대한 역할 권한과 GitHub Source 프로젝트 설정은 아직 적용하지 않았다.
 
 ## 1. 준비물과 역할
 
