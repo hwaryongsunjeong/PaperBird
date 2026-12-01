@@ -1,4 +1,5 @@
 import { blockSamples, templateCatalog } from './fixtures';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import {
   Info,
   FileText,
@@ -22,6 +23,7 @@ const tones = [
   '#6e44e0',
 ];
 export function GalleryCard({
+  id,
   name,
   template,
   index,
@@ -30,6 +32,7 @@ export function GalleryCard({
   starred = false,
   toggleStar,
 }: {
+  id?: string;
   name: string;
   template: boolean;
   index: number;
@@ -40,12 +43,13 @@ export function GalleryCard({
 }) {
   const item = templateCatalog.find((item) => item.name === name);
   const tone = template
-      ? tones[index % tones.length]
+      ? (item?.color ?? tones[index % tones.length])
       : ['#3976a3', '#7354a3', '#38885a', '#b96836'][index] || '#52525b',
     Icon = [Info, FileText, CircleCheck, TriangleAlert][index % 4];
   return (
     <div className="galleryCardWrap">
       <button
+        data-library-id={id ?? name}
         className="pb-workspace-gallery-card-tile card"
         onClick={choose}
         aria-pressed={selected}
@@ -55,9 +59,14 @@ export function GalleryCard({
             <div className="sheet">
               <i style={{ background: tone, width: '38%' }} />
               <i />
-              <i />
-              <i />
-              <i />
+              {(item?.previewSections ?? ['개요', '본문', '다음 단계']).map(
+                (heading, line) => (
+                  <i
+                    key={heading}
+                    style={{ width: [90, 72, 84, 55, 68][line % 5] + '%' }}
+                  />
+                ),
+              )}
             </div>
           ) : index === 4 ? (
             <div className="blockLabels">
@@ -66,6 +75,7 @@ export function GalleryCard({
                   key={label}
                   style={{
                     background: ['#fff4d9', '#eef1f4', '#e9f6ea', '#f7e5e5'][i],
+                    color: ['#9A6700', '#4A5A6A', '#1F8A45', '#B45317'][i],
                   }}
                 >
                   {label}
@@ -163,18 +173,17 @@ export function GalleryCard({
           {template && (
             <small
               className="chip"
-              style={{ background: tone + '14', color: tone }}
+              style={{
+                background: item?.background ?? tone + '14',
+                color: tone,
+              }}
             >
-              {item?.id === 'bug-report' ? '개선 보고' : (item?.kind ?? name)}
+              {item?.label ?? '내 템플릿'}
             </small>
           )}
           <h3>{name}</h3>
           <small>
-            {template
-              ? (['김도윤', '정하린', '안지호', '이승열'][index - 5] ??
-                'PaperBird')
-              : 'PaperBird'}{' '}
-            · 사용{' '}
+            {template ? (item?.author ?? '이승열') : 'PaperBird'} · 사용{' '}
             {template
               ? (item?.uses ?? 0)
               : ([24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4][index] ?? 0)}
@@ -183,15 +192,22 @@ export function GalleryCard({
         </footer>
       </button>
       {toggleStar && (
-        <button
-          type="button"
-          className={'galleryStar ' + (starred ? 'isStarred' : '')}
-          aria-label={name + ' 별표'}
-          aria-pressed={starred}
-          onClick={toggleStar}
-        >
-          <Star size={15} fill={starred ? 'currentColor' : 'none'} />
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              className={'galleryStar ' + (starred ? 'isStarred' : '')}
+              aria-label={name + ' 별표'}
+              aria-pressed={starred}
+              onClick={toggleStar}
+            >
+              <Star size={15} fill={starred ? 'currentColor' : 'none'} />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {starred ? '즐겨찾기에서 제거' : '즐겨찾기에 추가'}
+          </TooltipContent>
+        </Tooltip>
       )}
     </div>
   );

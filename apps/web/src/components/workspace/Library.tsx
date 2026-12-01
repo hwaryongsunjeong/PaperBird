@@ -4,7 +4,13 @@ import { useStored } from './useStored';
 import { GalleryCard } from './GalleryCard';
 import { ArrowRight, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Tabs, Workspace } from './UI';
 import {
   findTemplate,
@@ -61,7 +67,10 @@ export function Library({
     setSearch(initialCustom.name);
     select(initialCustom.id);
   }
-  const [stars, setStars] = useStored<string[]>(space + kind, []);
+  const [stars, setStars] = useStored<string[]>(
+    space + kind,
+    space === 'demo' ? (template ? ['weekly-report'] : ['체크리스트']) : [],
+  );
   const starIds = template
     ? stars.map(
         (value) => customTemplate(custom, value)?.id ?? templateId(value),
@@ -84,7 +93,12 @@ export function Library({
     .toLocaleLowerCase();
   const inTab = (id: string, selected: string) => {
     if (selected === 'My Templates' || selected === '별표')
-      return starIds.includes(id) || (template && !!customTemplate(custom, id));
+      return (
+        starIds.includes(id) ||
+        (template &&
+          (!!customTemplate(custom, id) ||
+            (space === 'demo' && findTemplate(id)?.author === '이승열')))
+      );
     if (selected === 'Popular') return (findTemplate(id)?.uses ?? 0) >= 20;
     return (
       template ||
@@ -106,20 +120,41 @@ export function Library({
         .toLocaleLowerCase()
         .includes(query) && inTab(id, tab),
   );
-  const trigger = useRef<HTMLElement | null>(null);
+  const gallery = useRef<HTMLDivElement>(null);
+  const filters = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const previousSelection = useRef(chosen);
+  const focusSelection = useCallback((id: string) => {
+    const card = gallery.current?.querySelector<HTMLElement>(
+      '[data-library-id="' + CSS.escape(id) + '"]',
+    );
+    const filter = filters.current?.querySelector<HTMLElement>(
+      '[role="tab"][data-state="active"]',
+    );
+    (card ?? filter ?? searchInput.current)?.focus({ preventScroll: true });
+  }, []);
   // A filter only clears the selection when its card actually leaves the list.
   if (chosen && !filtered.includes(chosen)) select('');
+  useLayoutEffect(() => {
+    if (
+      !chosen &&
+      previousSelection.current &&
+      document.activeElement === document.body
+    )
+      focusSelection(previousSelection.current);
+    previousSelection.current = chosen;
+  }, [chosen, focusSelection]);
   useEffect(() => {
     if (!chosen || draft) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (document.querySelector('[role="dialog"][data-state="open"]')) return;
       select('');
-      trigger.current?.focus();
+      focusSelection(chosen);
     };
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
-  }, [chosen, draft]);
+  }, [chosen, draft, focusSelection]);
   const chosenIndex = filtered.indexOf(chosen);
   const toggleStar = (id: string) =>
     setStars(
@@ -129,12 +164,11 @@ export function Library({
     );
   function choose(id: string) {
     setInitialSelection('');
-    trigger.current = document.activeElement as HTMLElement;
     select(chosen === id ? '' : id);
   }
   function closePreview() {
     select('');
-    trigger.current?.focus();
+    focusSelection(chosen);
   }
   function newTemplate() {
     setDraft({
@@ -160,6 +194,7 @@ export function Library({
           <label className="librarySearch">
             <Search size={16} aria-hidden />
             <input
+              ref={searchInput}
               className="border-0 bg-transparent"
               aria-label="검색"
               placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
@@ -211,7 +246,7 @@ export function Library({
           </span>
         </Link>
       )}
-      <div className="toolbar libraryFilters">
+      <div ref={filters} className="toolbar libraryFilters">
         <Tabs
           items={tabs}
           value={tab}
@@ -230,9 +265,13 @@ export function Library({
         />
       </div>
       <div className={chosen ? 'libraryLayout hasPreview' : 'libraryLayout'}>
-        <div className={template ? 'gallery templates' : 'gallery blocks'}>
+        <div
+          ref={gallery}
+          className={template ? 'gallery templates' : 'gallery blocks'}
+        >
           {filtered.map((id) => (
             <GalleryCard
+              id={id}
               name={nameOf(id)}
               template={template}
               index={items.indexOf(id)}
@@ -249,7 +288,9 @@ export function Library({
               className="newTemplate h-full border-dashed shadow-none"
               onClick={newTemplate}
             >
-              <Plus size={24} />
+              <span className="newTemplateIcon">
+                <Plus size={20} />
+              </span>
               <span>새 템플릿 만들기</span>
             </Button>
           )}
@@ -279,10 +320,30 @@ export function Library({
         {chosen && (
           <LibraryPreview
             name={nameOf(chosen)}
+            label={
+              template
+                ? (findTemplate(chosen)?.label ?? '내 템플릿')
+                : (blockGroups[blocks.indexOf(chosen)] ?? '블록')
+            }
+            author={
+              template
+                ? (findTemplate(chosen)?.author ?? '이승열')
+                : 'PaperBird'
+            }
+            uses={
+              template
+                ? (findTemplate(chosen)?.uses ?? 0)
+                : ([24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4][
+                    blocks.indexOf(chosen)
+                  ] ?? 0)
+            }
+            color={template ? findTemplate(chosen)?.color : undefined}
+            background={template ? findTemplate(chosen)?.background : undefined}
             description={
               chosenCustom?.description ||
               (template
-                ? `${findTemplate(chosen)?.kind ?? nameOf(chosen)}에 필요한 항목을 정리한 양식이에요. 내용을 확인하고 새 문서를 시작하세요.`
+                ? (findTemplate(chosen)?.description ??
+                  '반복해서 사용할 문서 양식이에요.')
                 : `${nameOf(chosen)} 블록을 문서에 추가하고 내용에 맞게 편집하세요.`)
             }
             content={

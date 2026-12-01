@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Star, X } from 'lucide-react';
 import { Button } from '../ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { DynamicEditor } from './DynamicEditor';
 import type { TemplateContent } from './customTemplates';
 
@@ -18,6 +19,11 @@ export function LibraryPreview({
   href,
   onEdit,
   disabledReason,
+  label,
+  author,
+  uses,
+  color,
+  background,
 }: {
   name: string;
   description: string;
@@ -31,6 +37,11 @@ export function LibraryPreview({
   href: string;
   onEdit?: () => void;
   disabledReason?: string;
+  label: string;
+  author: string;
+  uses: number;
+  color?: string;
+  background?: string;
 }) {
   const panel = useRef<HTMLElement>(null);
   const previousButton = useRef<HTMLButtonElement>(null);
@@ -107,20 +118,39 @@ export function LibraryPreview({
           <X />
         </Button>
       </div>
+      <span className="chip libraryPreviewLabel" style={{ color, background }}>
+        {label}
+      </span>
       <div className="libraryPreviewTitle">
         <h2>{name}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="별표"
-          aria-pressed={starred}
-          onClick={toggleStar}
-        >
-          <Star fill={starred ? 'currentColor' : 'none'} />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="별표"
+              aria-pressed={starred}
+              onClick={toggleStar}
+            >
+              <Star
+                className={starred ? 'text-[#F5B301]' : ''}
+                fill={starred ? 'currentColor' : 'none'}
+              />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            {starred ? '즐겨찾기에서 제거' : '즐겨찾기에 추가'}
+          </TooltipContent>
+        </Tooltip>
       </div>
+      <small className="libraryPreviewMeta">
+        {author} · 사용 {uses}회
+      </small>
       <p>{description}</p>
-      <div className="toolbar">
+      <div className="libraryPreviewBody">
+        <DynamicEditor body={content.body} sections={content.sections} />
+      </div>
+      <div className="toolbar libraryPreviewActions">
         {disabledReason ? (
           <div>
             <Button disabled aria-describedby="template-use-reason">
@@ -143,9 +173,6 @@ export function LibraryPreview({
             템플릿 편집
           </Button>
         )}
-      </div>
-      <div className="libraryPreviewBody">
-        <DynamicEditor body={content.body} sections={content.sections} />
       </div>
     </aside>
   );
