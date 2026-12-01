@@ -51,3 +51,5 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 같은 날 별도의 초기 apply 역할과 CodeBuild 프로젝트를 수동 생성했다. 역할은 Terraform state 및 잠금에 필요한 범위만 허용하며 인프라 리소스 적용 권한은 아직 없다. 이 역할로 격리된 Terraform 초기화·plan이 성공했고, 버킷·state 삭제 명시적 거부를 IAM 시뮬레이션으로 확인했다.
 
 사용자 승인에 따라 루트 계정과 두 CodeBuild 역할을 제외한 모든 주체의 버킷 접근을 명시적으로 거부하는 버킷 정책을 적용했다. 루트·두 CodeBuild 역할의 정상 접근과 IAM에 S3 읽기를 허용받은 미승인 임시 역할의 실제 foundation state key 접근 거부를 확인했다. 정책은 퍼블릭이 아니며 임시 역할과 객체는 정리했다. 추가 운영자·AWS 서비스가 state에 접근하려면 정책을 검토해야 한다. apply 역할의 권한을 확대하거나 정책을 변경할 때는 유효 권한을 다시 검증한다.
+
+추가 결정으로 `plans/`와 `plan-diagnostics/`의 객체는 루트만 읽도록 명시적 거부를 추가했다. 두 CodeBuild 역할에 개별 객체 읽기 IAM 허용을 임시로 부여해도 읽기가 거부됨을 시험하고 임시 권한·객체를 정리했다. 해당 두 prefix에만 현재 버전 15일 및 비최신 버전 1일 수명 주기를 적용했다. 버전 관리와 AWS 비동기 처리 때문에 실제 영구 삭제는 현재 버전의 15일 만료보다 늦으며, 덮어쓴 비최신 버전은 생성 후 15일 전에 삭제될 수 있다. state와 잠금 객체에는 이 수명 주기를 적용하지 않는다.

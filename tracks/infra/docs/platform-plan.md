@@ -4,7 +4,7 @@ AWS·EKS, Terraform, GitOps, CI/CD의 설계 검토안이다. 각 행의 선행 
 
 ## 목표와 완료 기준
 
-1. **개발 환경을 재현한다.** 권한을 받은 다른 운영자가 깨끗한 checkout에서 Terraform 초기화, CodeBuild의 승인된 plan/apply, EKS 접근, Argo CD bootstrap을 재현할 수 있다.
+1. **운영 환경을 재현한다.** 인프라 담당자가 깨끗한 checkout에서 Terraform 초기화, CodeBuild plan과 승인된 루트 수동 apply, EKS 접근, Argo CD bootstrap을 재현할 수 있다.
 2. **코드에서 배포까지 추적한다.** PR 검사 → 승인 병합 → 이미지 게시 → digest 승격 PR → Argo CD 동기화 → 요청 검증을 연결한다. 같은 소스 SHA에서 재시도해도 어떤 digest가 게시·배포됐는지 혼동이 없다.
 3. **실패에서 돌아온다.** 잘못된 manifest, AWS 권한 거부, 이미지 pull 실패, readiness 실패를 구분해 대응한다. 승인된 이전 Git 선언으로 복귀하여 이전 이미지가 실제 응답하는지 확인한다.
 4. **서비스를 받을 수 있다.** 준비된 업무 서비스가 공통 배포 방식으로 들어오고, 승격 권한·네트워크 노출 및 의존성 점검을 각 서비스별로 확인한다.
@@ -33,14 +33,14 @@ A1에서 검토할 환경을 정하면 비용·버전 검토를 병행할 수 �
 | T1. root·환경 입력 표준 | A5 | `foundation`, `cluster`의 경로·계정·리전·환경 입력을 정한다. Terraform/provider 버전과 root별 lockfile, 이름·태그·비민감 출력 규칙을 잠근다. 이후 `data` root의 state/소유 경계를 예약한다. state용 S3 버킷은 인프라 담당자가 최초 수동 생성하며 별도 bootstrap root는 두지 않는다. | 새 checkout에서 같은 버전으로 root를 초기화함. 계정·리전·환경이 예상 대상과 다르면 실행이 중단됨 |
 | T2. S3 원격 state 준비 | T1 | 인프라 담당자가 최초 수동 생성한 버킷의 암호화·버전 관리·공개 차단, `use_lockfile`, 환경/root별 key와 lock 파일 권한을 구성·검증한다. backend 자체 보호를 정한다. | 원격 초기화 성공, 동시 실행 직렬화, 미승인 역할 거부. bucket 삭제는 일반 적용 권한으로 실행할 수 없음 |
 | T3. state 백업·복구·접근 절차 | T2 | 버전 조회와 복원, 잠금 소유 확인, 새 작업환경 초기화를 정리한다. state·plan·출력의 민감도를 분류하고 읽을 수 있는 역할과 보존 위치를 제한한다. | 격리된 key에서 이전 버전 복원 및 초기화 검증. 전체 state를 공유하지 않고 VPC 등 비민감 입력 전달 |
-| T4. plan·apply와 동시성 | T7 | CodeBuild의 Terraform plan·apply 실행 역할과 승인 방법을 정한다. `foundation → cluster` 순서, 같은 root의 직렬 적용, stale plan·예상 밖 변경/삭제 중단, 실패 후 재계획 및 재검토를 정의한다. | 승인 대상 계정·리전·환경·커밋과 실제 apply가 일치. 고정 commit·Terraform 버전·state key·plan 해시가 승인과 일치. 변경 없는 재실행 및 stale plan·미승인 변경 거부 검증. 실패 후 상태와 AWS 실자원을 대조하고 새 plan을 검토 |
+| T4. plan·apply와 동시성 | T7 | `develop`의 같은 커밋으로 CodeBuild plan과 루트 수동 apply를 연결한다. plan 읽기는 루트만 허용한다. 서로 다른 실행 환경에서 같은 승인 plan을 재현하는 방법과 `foundation → cluster` 순서, 같은 root의 직렬 적용, stale plan·예상 밖 변경/삭제 중단, 실패 후 재계획 및 재검토를 정의한다. | 승인 대상 계정·리전·환경·커밋과 실제 apply가 일치. 고정 commit·Terraform 버전·state key·plan 해시가 승인과 일치. 변경 없는 재실행 및 stale plan·미승인 변경 거부 검증. 실패 후 상태와 AWS 실자원을 대조하고 새 plan을 검토 |
 | T5. drift·예외 변경 관리 | T4, K1 | 적용 후 AWS 상태와 선언을 대조한다. 승인된 비상 콘솔 변경의 기록, 다시 IaC에 반영하거나 되돌리는 방법과 변경 소유권을 정한다. | 검증 환경에서 임시 변경을 탐지하고 후속 PR 또는 승인된 복귀로 수렴. 보호 대상에는 무인 apply가 없음 |
 | T6. IaC 확장·정리 조건 | T4 및 자원 인수·구조 변경 필요 | 기존 AWS 자원을 인수하거나 모듈을 재구성할 때 import·주소 이동의 state 변경을 따로 검토한다. provider 업그레이드에서는 lockfile 변경, 호환성, replacement 유무를 확인한다. 환경 확대 시 key·역할이 섞이지 않도록 하고, 테스트 자원 정리 목록에서 state 버킷·기반 자원·데이터를 제외한다. | 해당되는 격리 환경에서 import/이동 계획 및 정리의 삭제 대상 검토. 공유 자원·state 잔존 확인 |
-| T7. CodeBuild Terraform 실행기 | T1, T2의 버킷·초기화·잠금 준비 | EKS·VPC에 의존하지 않는 최소 runner와 실행 IAM 역할을 인프라 담당자가 수동 관리한다. 역할 준비 후 T2의 운영 권한 검증을 마친다. 설정·신뢰·권한의 변경 기록과 재생성 절차, 소스 SHA·buildspec·Terraform 버전, plan 보관·실행 로그와 plan/apply 역할의 연결을 정의한다. | AWS API와 격리된 state에 접근하는 첫 실행 성공. 허용되지 않은 실행 권한 거부. 실제 VPC·private EKS 경로는 K1/K2/K4에서 검증 |
+| T7. CodeBuild Terraform 실행기 | T1, T2의 버킷·초기화·잠금 준비 | EKS·VPC에 의존하지 않는 최소 runner와 실행 IAM 역할을 인프라 담당자가 수동 관리한다. 역할 준비 후 T2의 운영 권한 검증을 마친다. 설정·신뢰·권한의 변경 기록과 재생성 절차, 소스 SHA·buildspec·Terraform 버전, plan 보관·실행 로그와 루트 수동 apply의 연결을 정의한다. | AWS API와 격리된 state에 접근하는 첫 실행 성공. 허용되지 않은 실행 권한 거부. 실제 VPC·private EKS 경로는 K1/K2/K4에서 검증 |
 
 T2와 T7은 완료를 서로 기다리지 않는다. T2에서 버킷·원격 초기화·동시 잠금을 먼저 확인하고 T7에서 실행 역할을 준비한다. 그 역할로 T2의 운영 권한을 검증해 T2를 완료한 뒤, T7의 나머지 실행기 검증을 완료한다.
 
-승인된 소스로 Terraform 명령을 실행한다. 외부 PR 소스에 apply 역할을 부여하지 않는다. CodeBuild가 생성 대상 EKS에 의존하지 않게 VPC 미준비 초기 실행과 private 관리 실행의 선행 관계를 구분한다. [CodeBuild VPC 연결](https://docs.aws.amazon.com/codebuild/latest/userguide/vpc-support.html) · [Terraform S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3) · [Terraform init과 상태 이관](https://developer.hashicorp.com/terraform/cli/commands/init)
+승인된 소스로 Terraform 명령을 실행하며 외부 PR 소스는 운영 plan에 사용하지 않는다. CodeBuild가 생성 대상 EKS에 의존하지 않게 VPC 미준비 초기 실행과 private 관리 실행의 선행 관계를 구분한다. [CodeBuild VPC 연결](https://docs.aws.amazon.com/codebuild/latest/userguide/vpc-support.html) · [Terraform S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3) · [Terraform init과 상태 이관](https://developer.hashicorp.com/terraform/cli/commands/init)
 
 ## 3. AWS 기반과 EKS
 

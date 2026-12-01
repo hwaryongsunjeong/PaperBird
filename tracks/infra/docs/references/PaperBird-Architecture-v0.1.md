@@ -240,7 +240,7 @@ GPU를 확보하지 못하면 로컬 학습 후 S3 결과 등록, ABSA CPU 추�
 | Terraform foundation | VPC·subnet·ECR·Step Functions·그 밖의 영구 IAM | CodeBuild Terraform 실행 기반·그 실행 역할, 개별 image·업무 데이터 |
 | Terraform data | RDS·데이터 S3·Backup vault/policy | 리뷰·문서·모델·로그 객체 |
 | Terraform cluster | EKS·MNG·add-on·클러스터 권한 연결 | 업무 테이블 데이터 |
-| CodeBuild | 검토한 Terraform 변경의 plan·승인된 apply 실행 | 서비스 이미지 빌드·업무 배포 |
+| CodeBuild | 검토한 Terraform 변경의 plan 생성 | 승인 plan 읽기·Terraform apply, 서비스 이미지 빌드·업무 배포 |
 | GitHub Actions | 배포 단위별 테스트·이미지 빌드·ECR 게시 | Terraform apply·EKS 배포 |
 | Argo CD | Git에 선언한 Deployment·Ambient/관측 설정·NodePool·KServe를 EKS와 동기화 | 영속 데이터 실체 |
 | 앱·ML | S3 upload·모델·SQL·서비스 코드 | AWS 기반의 수동 변경 |
@@ -249,7 +249,7 @@ GPU를 확보하지 못하면 로컬 학습 후 S3 결과 등록, ABSA CPU 추�
 
 `foundation`, `data`, `cluster` 3개 root module과 서로 다른 S3 state key를 사용한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 별도 bootstrap Terraform root와 그 state는 두지 않는다. 버킷·암호화·잠금 설정은 #46에서 확인하고 일반 삭제 대상에서 제외한다. 잠금 방식은 선택한 Terraform/provider의 지원 방식을 고정한다. CLI workspace 이름만 바꿔 수명이 다른 구성을 같은 코드로 관리하지 않는다.
 
-평상시 인프라 변경은 CodeBuild에서 Terraform `plan`을 실행해 검토한다. 승인 후 같은 커밋과 환경에 대해 CodeBuild에서 Terraform `apply`로 해당 계획을 반영한다. 인프라 담당자가 원격 state 버킷과 CodeBuild Terraform 실행 기반 및 그 실행 역할을 수동 관리한다. 생성·변경 이력과 복구 절차는 별도로 기록한다. EKS 관리 API에 접근해야 하는 실행은 VPC에 연결한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
+평상시 인프라 변경은 `develop`의 커밋으로 CodeBuild에서 Terraform `plan`을 생성한다. plan과 진단 파일은 루트만 읽고 15일 보관 기준을 적용한다. 승인 후 같은 커밋·대상의 계획을 루트 세션에서 수동 apply한다. 다른 실행 환경에서 동일 plan을 적용하기 위한 작업 디렉터리·provider·경로 재현과 stale plan 검증은 #49에서 마련한다. 인프라 담당자가 원격 state 버킷과 CodeBuild Terraform 실행 기반 및 그 실행 역할을 수동 관리한다. 생성·변경 이력과 복구 절차는 별도로 기록한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
 
 영구 IAM role과 클러스터 소속 Pod Identity association·Access Entry를 분리한다. 기존 role을 재사용해도 새 EKS의 association은 다시 만든다. EKS add-on을 Terraform과 Argo CD가 중복 관리하지 않도록 자원별 소유 도구를 목록에 기록한다. [S10]
 
@@ -299,7 +299,7 @@ EBS·S3 용량은 기간만으로 확정하지 않는다. 메트릭 samples/s와
 
 선호 운영안은 웹·API 상시, GPU 시간제다. 예산 초과 시 전체 컴퓨팅 시간제로 바꾸며 EKS 자체를 삭제한다. RDS·S3·백업·Parameter Store와 복구 실행 환경은 유지한다. 처음에는 사용자가 Step Functions를 수동 실행하고, 이후 단계는 자동 처리한다. 예약 실행은 초기 범위에 없다.
 
-Step Functions가 순서·재시도·분기를 관리하고 VPC 연결 CodeBuild가 Terraform·kubectl·검증 스크립트를 실행한다. 실행 환경을 삭제할 EKS에 두지 않는다. 장시간 백업 대기는 상태 머신의 대기·조회로 처리해 실행 러너를 불필요하게 점유하지 않는 구성을 검토한다. [S12]
+Step Functions가 순서·재시도·분기를 관리하고 VPC 연결 CodeBuild가 필요한 검증 스크립트를 실행하는 구성을 검토한다. Terraform apply는 루트의 수동 승인·실행 경계를 지킨다. 자동 종료·복구와 수동 apply의 연결은 후속 설계한다. 실행 환경을 삭제할 EKS에 두지 않는다. 장시간 백업 대기는 상태 머신의 대기·조회로 처리해 실행 러너를 불필요하게 점유하지 않는 구성을 검토한다. [S12]
 
 ### 14.1 계획 종료
 
@@ -318,7 +318,7 @@ SQS는 EKS 밖에 남지만 queue를 영구 작업 원장으로 간주하지 않
 ### 14.2 복구
 
 1. 영구 자원·비밀값 원본·state·T0 manifest·image·모델 존재와 버전 호환성을 확인한다.
-2. CodeBuild가 Terraform을 실행하여 EKS·MNG·필수 add-on·Access Entry·Pod Identity association을 생성한다. 복구에 필요한 EBS CSI부터 준비한다.
+2. 승인된 Terraform 계획을 루트 세션에서 수동 적용해 EKS·MNG·필수 add-on·Access Entry·Pod Identity association을 생성한다. 복구에 필요한 EBS CSI부터 준비한다. 자동 복구 흐름과 수동 승인 경계의 연결은 후속 설계한다.
 3. 업무 Argo CD 자동 동기화는 아직 시작하지 않는다. 객체별로 Git이 만들 대상과 백업이 복원할 대상을 분류한다.
 4. 정상 재기동은 보존 EBS의 PV/PVC를 올바른 AZ에 재연결한다. 볼륨 손실·손상 시 AWS Backup으로 대체 복구하고 새 volume ID와 이전 참조의 매핑을 검증한다. 두 경로를 같은 대상에 동시에 적용하지 않는다.
 5. AWS Backup은 기존 객체를 덮어쓰지 않으므로 GitOps가 빈 PVC·StatefulSet을 먼저 만들지 않도록 한다. 건너뛴 객체와 실패한 child도 검사한다. [S14]
@@ -439,7 +439,7 @@ ID는 대화의 설계 질문 번호다. 세부 이름·버전·수량까지 모
 | 16 | ML 리뷰·승인 후 배포 | 학습 성공과 승격 분리 |
 | 17 | 배포 단위별 Actions CI·ECR·Argo CD | 서비스별 CI와 GitOps 배포를 연결하고 commit·digest·배포 상태 추적 |
 | 18 | Prometheus EBS, Loki·Tempo S3 | flush·백업 검증 |
-| 19 | Terraform 실행은 CodeBuild, 종료·복구 순서는 Step Functions | EKS 밖에서 평상시 인프라 변경과 종료·복구 실행 |
+| 19 | Terraform plan은 CodeBuild, 승인된 apply는 루트 수동 실행 | 종료·복구 순서의 자동화와 수동 승인 경계는 후속 설계 |
 | 20 | Terraform state 3개 | foundation·data·cluster 분리 |
 | 21 | private+public 관리 API, 관리자 IP 제한 | private 노드·로컬 관리 경로 |
 | 22 | Parameter Store+ESO | 비용·복구 단순화 |

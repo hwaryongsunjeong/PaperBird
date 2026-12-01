@@ -369,7 +369,7 @@ KServe 컨트롤러의 설치 네임스페이스와 모델 서버가 실행되�
 
 ### 인프라 변경과 서비스 배포
 
-AWS 인프라를 바꿀 때는 CodeBuild에서 Terraform `plan`으로 변경 내용을 확인한다. 계획이 승인되면 CodeBuild에서 `apply`를 실행한다. CodeBuild는 EKS 밖에서 실행한다. 인프라 담당자가 이 Terraform 실행 기반과 실행 IAM 역할을 수동 관리하고 설정·변경 이력·복구 절차를 기록한다.
+AWS 인프라를 바꿀 때는 `develop`의 커밋으로 CodeBuild에서 Terraform `plan`을 생성한다. 루트 계정만 plan을 읽고 확인하며, 승인 후 같은 커밋의 계획을 루트 세션에서 수동 `apply`한다. CodeBuild는 EKS 밖에서 실행한다. 인프라 담당자가 이 Terraform 실행 기반과 실행 IAM 역할을 수동 관리하고 설정·변경 이력·복구 절차를 기록한다. plan과 진단 파일은 15일 보관 기준이며 S3 버전의 실제 삭제 시점은 별도로 확인한다.
 
 서비스 CI는 Web, Identity API, Document API, RAG API, RAG 인덱서, ABSA API처럼 배포 단위별로 정한다. 각 담당자는 테스트·빌드 명령, Dockerfile과 빌드에 필요한 파일 범위, 공유 의존성, ECR 저장소를 확인한다. 조건이 갖춰진 서비스부터 GitHub Actions 워크플로우를 작성한다.
 
@@ -398,7 +398,7 @@ EKS를 삭제하더라도 RDS, S3, 비밀값 원본, 백업과 복구 실행 환
 1. 사용자가 Step Functions 실행을 수동으로 시작한다.
 2. 워크플로는 새 요청을 중단하고 진행 중 작업과 데이터 저장을 정리한다.
 3. Qdrant와 관측 데이터의 저장·백업 결과를 확인한다. 필수 백업이 실패하면 삭제를 중단한다.
-4. CodeBuild가 Terraform과 필요한 명령을 실행해 EKS를 삭제한다.
+4. 승인된 종료 계획에 따라 루트 세션에서 Terraform을 수동 적용해 EKS를 삭제한다. 종료 자동화와의 연결은 이 수동 승인 경계를 반영해 후속 설계한다.
 5. 다시 시작할 때 CodeBuild가 EKS와 필수 구성 요소를 만든다.
 6. 보존한 EBS를 다시 연결하거나 AWS Backup에서 데이터를 복구한다. Argo CD가 빈 PVC를 먼저 만들지 않도록 순서를 제어한다.
 7. Document 데이터, Qdrant 검색, 과거 메트릭·로그·트레이스와 Secret 연결을 확인한 뒤 서비스를 연다.

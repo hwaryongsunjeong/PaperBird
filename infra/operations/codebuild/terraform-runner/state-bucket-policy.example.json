@@ -19,6 +19,21 @@
           ]
         }
       }
+    },
+    {
+      "Sid": "DenyPlanReadExceptRoot",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:GetObject*",
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>/plans/*",
+        "arn:aws:s3:::<STATE_BUCKET>/plan-diagnostics/*"
+      ],
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::<ACCOUNT_ID>:root"
+        }
+      }
     }
   ]
 }
