@@ -1,6 +1,6 @@
 # 플랫폼 버전과 용량 검토
 
-[이슈 #42](https://github.com/hwaryongsunjeong/PaperBird/issues/42)의 조사 초안이다. 2026-12-01에 공식 문서와 도쿄 리전 EKS 애드온 API를 확인했다. 실행 환경은 검증하지 않았고, 아래 후보는 배포할 버전 조합으로 확정하지 않았다.
+[이슈 #42](https://github.com/hwaryongsunjeong/PaperBird/issues/42)의 버전·용량 계획이다. 2026-12-01에 공식 문서와 도쿄 리전 EKS 애드온 API를 확인했다. 아래 조합은 구현과 재측정을 위한 기준이며 실제 배포·동작은 후속 이슈에서 검증한다.
 
 ## EKS 버전 후보
 
@@ -13,7 +13,7 @@
 
 종료일은 AWS가 표시한 UTC 기준이며 변경 여부를 적용 전에 다시 확인한다. [EKS 버전 수명](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
 
-사용자가 선호한 1.35·1.36 가운데 1.36을 우선 검토한다. EKS 표준 지원 기간이 1.35보다 길며, 조회 시점에 Istio 1.32와 Karpenter의 호환성 표가 1.36을 포함한다. Karpenter는 1.36에 1.13 이상을 명시한다. Argo CD·KFP·KServe 및 각 정확한 릴리스의 호환성과 실행 검증은 남아 있으므로 최종 확정 전 1.35와 함께 대조한다. [Istio 지원](https://istio.io/latest/docs/releases/supported-releases/), [Karpenter 호환성](https://github.com/aws/karpenter-provider-aws/blob/main/website/content/en/v1.15/upgrading/compatibility.md)
+사용자가 선호한 1.35·1.36 가운데 **1.36을 계획 기준으로 선택한다**. EKS 표준 지원 기간이 1.35보다 길며, Istio 1.32와 Karpenter 호환성 표 및 Argo CD 3.6 시험 범위가 1.36을 포함한다. Karpenter는 1.36에 1.13 이상을 명시한다. 후속 배포에서 선택한 패치·chart·실제 동작을 재검증한다. [Istio 지원](https://istio.io/latest/docs/releases/supported-releases/), [Karpenter 호환성](https://karpenter.sh/v1.14/upgrading/compatibility/), [Argo CD 시험 범위](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/)
 
 ### 도쿄 리전 기본 EKS 애드온 조회
 
@@ -27,7 +27,7 @@
 | Pod Identity Agent | `v1.4.1-eksbuild.3` | `v1.4.1-eksbuild.3` |
 | EBS CSI | `v1.68.1-eksbuild.1` | `v1.68.1-eksbuild.1` |
 
-## 구성요소별 미결 검증
+## 구성요소별 후속 검증
 
 | 구성요소 | 확인 항목 |
 | --- | --- |
@@ -37,20 +37,22 @@
 | Argo CD·Karpenter·AWS Load Balancer Controller | 각 프로젝트의 릴리스별 지원 범위와 CRD·chart·IAM 호환성을 확인한다. LBC 설치 안내의 최소 버전 조건만으로 특정 최신 Kubernetes 버전의 전체 동작을 판정하지 않는다. [LBC 설치](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/) |
 | KFP·KServe·vLLM·GPU | 선택 버전의 Kubernetes 호환성, GPU 드라이버·플러그인, 모델과 런타임·메모리 적합성을 확인한다. [GPU 계획](./aws-cost-quotas.md) |
 
-### Kubernetes 1.36 기준 후보 조합
+### Kubernetes 1.36 기준 조합
 
-다음은 2026-12-01 기준 버전 선택안이다. 릴리스별 문서상 호환 여부와 실제 PaperBird 구성의 동작 검증은 별도로 기록한다. 패치 버전·이미지 digest와 chart는 구현 시점의 최신 지원 릴리스를 확인해 고정한다.
+다음은 2026-12-01 기준 버전 선택이다. 릴리스별 문서상 호환 여부와 실제 PaperBird 구성의 동작 검증은 별도로 기록한다. 구현 시점에 지원·보안 패치를 재확인하고 이미지 digest를 고정한다.
 
 | 구성 | 후보와 근거 | 남은 검증 |
 | --- | --- | --- |
-| EKS·도구 | Kubernetes 1.36, kubectl·kubelet 1.36. 표준 지원 2027-08-02까지 | 도구별 패치·업그레이드 순서 확인. 1.35의 표준 지원 종료는 2027-03-27이다. |
+| EKS·도구 | Kubernetes 1.36, kubectl·kubelet 1.36. 표준 지원 2027-08-02까지, 확장 지원 2028-08-02까지 | 도구별 패치·업그레이드 순서 확인. kubectl은 API 서버와 한 마이너 이내를 지원한다. [버전 차이 정책](https://kubernetes.io/releases/version-skew-policy/) |
 | AMI | EKS 최적화 Amazon Linux 2023 x86_64 표준·NVIDIA | 도쿄 리전 SSM 추천 이미지가 2026-12-01에 각각 `ami-0f01eef09abc20d29`, `ami-0f6ec2657e8e9359f`로 조회됐다. 적용 직전 재조회하고 AMI·드라이버를 고정해 검증한다. |
 | EKS 애드온 | 위 1.36 기본 버전 표의 CNI·CoreDNS·kube-proxy·Pod Identity·EBS CSI | 정확한 아키텍처·설정과 플랫폼 버전의 호환 및 실행 상태 검증. 기본값은 자동 최신 추적이 아니다. |
 | Istio Ambient | `1.32.0`. Kubernetes 1.36 지원, 예상 지원 종료 2027-06 | CNI·ztunnel과 mTLS·ingress 경로 시험. [지원 표](https://istio.io/latest/docs/releases/supported-releases/) |
 | Karpenter | `1.14.4` LTS. Kubernetes 1.36은 1.13 이상, LTS 지원 종료 2027-07 | NodePool·NodeClass·IAM과 Spot 중단 처리 검증. [호환성·지원](https://karpenter.sh/v1.14/upgrading/compatibility/) |
 | Argo CD | `3.6.3`. 3.6 계열은 Kubernetes 1.36을 시험한 버전으로 명시 | 지원 종료와 관리자 권한 경계 및 동기화 시험. [설치·시험 버전](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) |
-| AWS Load Balancer Controller | `3.7.0`을 조사 후보로 둔다. 설치 안내의 Kubernetes 최소 조건은 충족한다. | Kubernetes 1.36에서 CRD·chart·IAM·NLB 동작을 검증한다. 3.7.0은 CRD 및 추가 IAM 권한을 요구한다. [설치 조건](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation/), [릴리스](https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/tag/v3.7.0) |
+| AWS Load Balancer Controller | controller `3.7.0` 및 공식 Helm chart `3.7.0`. 설치 안내의 Kubernetes 최소 조건을 충족한다. | 최소 조건만으로 실제 1.36 동작을 보증하지 않는다. CRD·IAM·NLB를 후속 검증한다. 3.7.0은 CRD 및 추가 IAM 권한을 요구한다. [chart](https://github.com/aws/eks-charts/blob/master/stable/aws-load-balancer-controller/Chart.yaml), [릴리스](https://github.com/kubernetes-sigs/aws-load-balancer-controller/releases/tag/v3.7.0) |
 | KFP·KServe | KFP 2.16.1·KServe 0.18.0은 Kubeflow 배포판의 Kubernetes 1.36 CI 기록에 등장하는 조사 후보 | 배포판 CI 결과를 독립형 KFP와 KServe Standard 구성의 확정 지원으로 간주하지 않는다. 수동 트리거·모델 실행·버전 호환을 별도로 시험한다. [Kubeflow 배포판 릴리스](https://github.com/kubeflow/community-distribution/releases) |
+
+Argo CD·LBC·EKS 애드온별 고정된 지원 종료일은 위 자료에서 확인하지 못했다. 구현 담당은 배포 시 지원 상태를 재확인하고, 버전 변경은 [작업 계획 O4](./platform-plan.md)의 업그레이드 절차로 추적한다. KFP·KServe는 이번 이슈의 필수 버전 결정 대상 밖인 후속 모델 플랫폼 검증으로 남긴다.
 
 ## 용량 산정
 
@@ -62,7 +64,7 @@ Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 �
 
 ### CPU 인스턴스 비교와 검증 기준
 
-2026-12-01 도쿄 리전 `describe-instance-types`와 `describe-instance-type-offerings`를 조회했다. 세 유형 모두 리전 제공 목록에 있으나 특정 AZ의 실제 용량 확보를 의미하지 않는다. 아래 Pod 수는 일반 IPv4 비-prefix 산식의 이론값으로 실제 `maxPods`와 다를 수 있다.
+2026-12-01 도쿄 리전 `describe-instance-types`와 `describe-instance-type-offerings`를 조회했다. 두 유형 모두 리전 제공 목록에 있으나 특정 AZ의 실제 용량 확보를 의미하지 않는다. 아래 Pod 수는 일반 IPv4 비-prefix 산식의 이론값으로 실제 `maxPods`와 다를 수 있다.
 
 | 후보 | vCPU | 메모리 | ENI × ENI당 IPv4 | Pod 이론값 | 도쿄 시간당 가격 |
 | --- | --- | --- | --- | --- | --- |
@@ -79,6 +81,6 @@ Pod별 requests와 Pod 수는 워크로드가 추가될 때 정한다. 현재 �
 
 검증 시에는 노드의 capacity·allocatable·`maxPods`, 그 시점에 배포된 모든 namespace의 requests 및 DaemonSet·실제 Pod 수를 수집한다. 대상 subnet의 가용 IP와 추가 노드용 IP를 대조하고, 배포·확장 시 Pending·eviction, DNS 및 노드 교체 시 서비스와 관측 중단을 기록한다. 새 워크로드가 추가될 때 같은 산식을 다시 적용한다. 현재 구성에 대한 실측과 향후 워크로드의 수치를 구분한다.
 
-## 남은 작업
+## 완료 기준과 후속 검증
 
-도쿄 이외의 GPU 실행 리전을 선택하면 해당 리전의 애드온·AMI 가용성도 확인한다. LBC·독립형 KFP·KServe의 1.36 실행 적합성과 정확한 chart·지원 기간, 실제 노드의 CPU·메모리·Pod/IP를 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다. 이슈 #42는 미완료 상태다.
+이슈 #42의 산출물은 위 버전 선택·지원 일정, CPU·메모리·Pod/IP 산식과 후속 재측정 기준이다. AWS 리소스 생성과 실제 배포는 이 이슈의 범위 밖이다. 도쿄 이외의 GPU 실행 리전을 선택하면 해당 리전의 애드온·AMI 가용성을 확인한다. LBC·독립형 KFP·KServe의 1.36 실행 적합성과 실제 노드의 CPU·메모리·Pod/IP는 해당 후속 구축 작업에서 검증한다. 새 Pod는 추가 시 requests와 여유를 산정한다.
