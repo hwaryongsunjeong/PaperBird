@@ -14,7 +14,7 @@
 - 인프라 담당자의 승인에 따라 CodeBuild Terraform 실행 기반과 실행 역할은 수동 관리하며 foundation Terraform 소유에서 제외한다. 생성·변경 기록과 복구 절차는 #48에서 마련한다.
 - [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 수동 생성했다.
 - [Terraform 원격 state](../../../infra/docs/terraform-state.md)에 #46의 S3 backend와 버킷·접근·잠금 검증 결과를 정리했다. 두 root의 원격 초기화와 plan, 격리된 state의 동시 잠금 검증을 마쳤다. 역할별 접근 및 버킷 삭제 거부 검증은 남아 있다.
-- #46의 임시 역할 시험은 현재 AWS 루트 세션의 직접 역할 전환이 거부돼 중단됐고 시험용 역할과 객체는 정리했다. 수동 관리할 CodeBuild 실행 역할을 통해 권한을 확인하는 경로를 준비한다.
+- #46에서 임시 CodeBuild 서비스 역할로 허용·거부 접근을 시험하고 버킷 삭제 권한을 시뮬레이션했다. 시험 자원은 정리했다. 실제 운영 CodeBuild 역할과 정책은 아직 없으며 해당 역할의 권한 검증이 남아 있다.
 - [인프라 교훈](./lessons/)에 회사·워크스페이스 경계, 아키텍처 대조, 승인·가정 기록과 이슈 완료 판정의 교훈을 정리했다.
 - Terraform root와 원격 state backend가 준비됐다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우는 구현 전이다. 실제 root의 apply와 성능 실측은 하지 않았다.
 
