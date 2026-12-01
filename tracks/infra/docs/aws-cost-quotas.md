@@ -1,6 +1,6 @@
 # AWS 비용과 서비스 쿼터
 
-[이슈 #41](https://github.com/hwaryongsunjeong/PaperBird/issues/41)의 산정 초안이다. 기준 리전은 `ap-northeast-1`이고 가격 출처 확인일은 2026-12-01이다. GPU Spot 이외의 적용 쿼터, 사용량과 승인 한도는 아직 확인하지 못했다. 따라서 총액과 예산 충족 여부는 미확정이다.
+[이슈 #41](https://github.com/hwaryongsunjeong/PaperBird/issues/41)의 산정 기록이다. 기준 리전은 `ap-northeast-1`이고 가격 출처 확인일은 2026-12-01이다. 4주 AWS 기본 예산은 $500이며 추가 $50+α는 협의 가능하다. 나머지 적용 쿼터·사용량과 실제 구성의 총액은 확인 중이다.
 
 ## 아키텍처의 산정 입력
 
@@ -84,7 +84,7 @@ GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이
 | VPC·IP·ENI | VPC·subnet·NAT·Elastic IP 한도, subnet 잔여 IP, 선택 인스턴스별 ENI·Pod 용량 | 2026-12-01 도쿄 VPC 5/리전, subnet 200/VPC, NAT 5/AZ, Elastic IP 5/리전. 사용량·잔여 IP는 미확인 |
 | EKS·LB | 클러스터·NLB·대상 그룹 등 해당 리전 적용 한도와 사용량 | 미확인 |
 | AZ | 선택 리전에서 계정에 제공되는 AZ와 CPU·GPU 기종별 가용성 | 도쿄에서 사용 가능 AZ 3개를 조회. 기종별 실제 공급은 미확인 |
-| 예산·계정 한도 | 인프라 담당이 확인한 지출 한도 및 알림·대응 기준 | 미확인 |
+| 예산·계정 한도 | 4주 AWS 기본 예산 및 초과 시 대응 | 기본 $500, 추가 $50+α 협의 가능. OpenAI 임베딩 약 $30 별도. 실제 지출과 알림 설정은 후속 확인 |
 
 사용자는 현재 AWS 계정이 비어 있고 GPU 쿼터 증설을 신청할 예정이라고 확인했다. 2026-12-01 Service Quotas 조회에서 도쿄·서울의 G/VT Spot 적용 쿼터는 각각 0 vCPU였다. 증설 신청 상태와 실제 사용량은 조회하지 않았다. 적용 쿼터는 AWS 기본값과 다를 수 있으므로 계정·리전별 적용값과 사용량을 확인하고, 조회되지 않는 값은 미확인으로 남긴다. [AWS Service Quotas](https://docs.aws.amazon.com/servicequotas/latest/userguide/gs-request-quota.html)
 
@@ -98,4 +98,4 @@ GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이
 
 ## 남은 작업
 
-GPU Spot 쿼터는 두 리전에서 0으로 확인했다. 나머지 적용 쿼터·사용량, AZ별 Spot 가격·공급, 승인 한도를 확인하고 워크로드별 시간·동시성에 따른 기본·상한 금액을 채운다. 이슈 #41은 미완료 상태다.
+GPU Spot 쿼터는 두 리전에서 0으로 확인했다. 나머지 적용 쿼터·사용량, AZ별 Spot 가격·공급을 확인하고 워크로드별 시간·동시성에 따른 기본·상한 금액을 채운다. 이슈 #41은 사용자의 요청대로 열린 상태다.
