@@ -83,7 +83,7 @@ function MoveDialog({
         }}
       >
         <DialogTitle>{review ? '검토 요청' : move.target}</DialogTitle>
-        <DialogDescription>{doc.title}</DialogDescription>
+        <DialogDescription>{doc.title.trim() || '제목 없음'}</DialogDescription>
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -183,7 +183,7 @@ export function Board({ space, base }: { space: string; base: string }) {
             const cards = docs.filter(
               (d) =>
                 d.status === status &&
-                d.title
+                (d.title.trim() || '제목 없음')
                   .toLocaleLowerCase()
                   .includes(query.trim().toLocaleLowerCase()),
             );
@@ -226,6 +226,7 @@ export function Board({ space, base }: { space: string; base: string }) {
                   {cards.map((doc) => {
                     const seed = documents.find((row) => row[0] === doc.id);
                     const next = destinations(status);
+                    const title = doc.title.trim() || '제목 없음';
                     return (
                       <Card
                         key={doc.id}
@@ -244,8 +245,11 @@ export function Board({ space, base }: { space: string; base: string }) {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <Link
-                            aria-label={doc.title + ' ' + doc.status}
-                            className="min-w-0 grow text-sm font-semibold [overflow-wrap:anywhere] no-underline hover:underline"
+                            aria-label={title + ' ' + doc.status}
+                            className={
+                              'min-w-0 grow text-sm font-semibold [overflow-wrap:anywhere] no-underline hover:underline' +
+                              (doc.title.trim() ? '' : ' min-h-11')
+                            }
                             href={
                               base +
                               '/docs/' +
@@ -253,7 +257,7 @@ export function Board({ space, base }: { space: string; base: string }) {
                               (status === '작성한 문서' ? '/edit' : '')
                             }
                           >
-                            {doc.title}
+                            {title}
                           </Link>
                           {!!next.length && (
                             <DropdownMenu>
@@ -261,7 +265,7 @@ export function Board({ space, base }: { space: string; base: string }) {
                                 <Button
                                   variant="ghost"
                                   size="icon-xs"
-                                  aria-label={doc.title + ' 상태 변경'}
+                                  aria-label={title + ' 상태 변경'}
                                 >
                                   <Ellipsis />
                                 </Button>

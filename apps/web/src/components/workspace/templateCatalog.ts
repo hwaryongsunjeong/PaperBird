@@ -29,6 +29,7 @@ export const templateCatalog = [
   },
   {
     id: 'user-reactions',
+    usable: false,
     name: '유저 반응 보고서',
     kind: '유저 반응 모니터링',
     uses: 52,

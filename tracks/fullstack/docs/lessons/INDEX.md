@@ -7,3 +7,4 @@
 - [문서 상태 전이는 보드와 편집기에서 공유한다](2026-12-01-document-review-transition.md) — L3
 - [편집기 초기화와 저장 성공을 사용자 편집과 구분한다](2026-12-01-editor-content-persistence.md) — L3
 - [편집기 확장은 실제 DOM 배치와 저장 왕복을 함께 확인한다](2026-12-01-layout-block-roundtrip.md) — L3
+- [편집기 메뉴와 입력 모달의 Escape 처리를 분리한다](2026-12-01-nested-editor-escape.md) — L0

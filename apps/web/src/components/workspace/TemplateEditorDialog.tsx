@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '../ui/button';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { DynamicEditor } from './DynamicEditor';
@@ -17,7 +17,51 @@ export function TemplateEditorDialog({
 }) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
+  const editorRoot = useRef<HTMLDivElement>(null);
   const invalid = !draft.name.trim() || nameTaken(draft.name.trim());
+  function deferEscapeToEditor(event: KeyboardEvent) {
+    const editor = editorRoot.current;
+    if (!editor) return;
+    const roots: HTMLElement[] = [editor];
+    // BlockNote's mobile toolbar and its popups portal outside the dialog.
+    document
+      .querySelectorAll('.bn-mobile-formatting-toolbar')
+      .forEach((bar) => {
+        const root = bar.closest<HTMLElement>('.bn-root');
+        if (
+          root &&
+          (editor.contains(document.activeElement) ||
+            (event.target instanceof Node && root.contains(event.target)))
+        )
+          roots.push(root);
+      });
+    const selector = [
+      '.bn-suggestion-menu',
+      '.bn-frimousse-picker',
+      '.bn-formatting-toolbar',
+      '.bn-link-toolbar',
+      '[data-slot="popover-content"][data-open]',
+      '[data-slot="dropdown-menu-content"][data-open]',
+      '[data-slot="dropdown-menu-sub-content"][data-open]',
+      '[data-slot="select-content"][data-open]',
+    ].join(', ');
+    const hasOverlay = roots.some((root) =>
+      Array.from(root.querySelectorAll<HTMLElement>(selector)).some(
+        (element) =>
+          // The persistent mobile toolbar itself is not Escape-dismissable.
+          !(
+            element.matches('.bn-formatting-toolbar') &&
+            element.closest('.bn-mobile-formatting-toolbar')
+          ) &&
+          !element.closest('[hidden], [data-closed]') &&
+          element.getClientRects().length > 0 &&
+          getComputedStyle(element).visibility !== 'hidden',
+      ),
+    );
+    // Radix listens during document capture; let BlockNote's later Floating UI
+    // handler close its overlay without dismissing this form or stopping Escape.
+    if (hasOverlay) event.preventDefault();
+  }
   return (
     <WorkspaceDialog
       open
@@ -26,6 +70,7 @@ export function TemplateEditorDialog({
       }}
       title="템플릿 편집"
       wide
+      onEscapeKeyDown={deferEscapeToEditor}
     >
       <form
         onSubmit={(e) => {
@@ -67,7 +112,7 @@ export function TemplateEditorDialog({
           문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할 수
           있어요.
         </p>
-        <div className="min-h-56 rounded-xl border py-4">
+        <div ref={editorRoot} className="min-h-56 rounded-xl border py-4">
           <DynamicEditor
             body={draft.body}
             sections={draft.sections}

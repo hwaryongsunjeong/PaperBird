@@ -280,6 +280,16 @@ export function Documents({
                           <Button
                             variant="outline"
                             key={x}
+                            disabled={
+                              tab === '템플릿' &&
+                              findTemplate(x)?.usable === false
+                            }
+                            title={
+                              tab === '템플릿' &&
+                              findTemplate(x)?.usable === false
+                                ? '매주 금요일에 자동으로 만들어져요'
+                                : undefined
+                            }
                             onMouseEnter={() => setPreview(x)}
                             onFocus={() => setPreview(x)}
                             onClick={() => {

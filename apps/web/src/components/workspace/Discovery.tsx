@@ -9,14 +9,28 @@ import {
   Undo2,
   Search as SearchIcon,
 } from 'lucide-react';
-import { useStored } from './useStored';
-import { Fragment, useState } from 'react';
+import { subscribe, useStored } from './useStored';
+import { Fragment, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { sampleName, sampleIds } from '../home/sample';
 import { templateSearchText } from './templateCatalog';
 import { useBoardDocuments } from './documentCatalog';
 import { Tabs, Workspace } from './UI';
 import { blocks, people, templateCatalog } from './fixtures';
+import { readSpace } from './spacePreview';
+import { customTemplateSearchEntries } from './customTemplateSearch';
+
+function customLibrarySnapshot() {
+  const localName = readSpace()?.name ?? null;
+  const spaces = localName === null ? sampleIds : [...sampleIds, 'local'];
+  return JSON.stringify({
+    localName,
+    templates: customTemplateSearchEntries(spaces, (key) =>
+      sessionStorage.getItem(key),
+    ),
+  });
+}
+const emptyCustomLibrary = '{"localName":null,"templates":[]}';
 const entries = [
   [
     '문서',
@@ -89,6 +103,19 @@ export function Search({
   const [sort, setSort] = useState(filters.sort || '최근 수정순');
   const demo = useBoardDocuments('demo');
   const puzzle = useBoardDocuments('block-puzzle');
+  const customRaw = useSyncExternalStore(
+    subscribe,
+    customLibrarySnapshot,
+    () => emptyCustomLibrary,
+  );
+  const customLibrary = JSON.parse(customRaw) as {
+    localName: string | null;
+    templates: ReturnType<typeof customTemplateSearchEntries>;
+  };
+  const visibleSpaces =
+    customLibrary.localName === null ? sampleIds : [...sampleIds, 'local'];
+  const nameOfSpace = (id: string) =>
+    id === 'local' ? customLibrary.localName || '내 스페이스' : sampleName(id);
   const query = q.trim();
   const matches = entries
     .map(([kind, title, url]) => {
@@ -108,6 +135,7 @@ export function Search({
           kind === '템플릿' ? templateSearchText(title) : (doc?.title ?? title),
       };
     })
+    .concat(customLibrary.templates)
     .filter(
       (row) =>
         (row.searchText + ' ' + row.snippet).includes(
@@ -159,9 +187,9 @@ export function Search({
             onChange={(e) => setSpace(e.target.value)}
           >
             <option value="">모든 스페이스</option>
-            {sampleIds.map((id) => (
+            {visibleSpaces.map((id) => (
               <option key={id} value={id}>
-                {sampleName(id)}
+                {nameOfSpace(id)}
               </option>
             ))}
           </select>
@@ -189,7 +217,7 @@ export function Search({
         <h2 className="sr-only">검색 결과 {found.length}개</h2>
         <ul className="list">
           {found.map(({ kind, title, url, spaceId, status, snippet }) => (
-            <li className="discoveryRow" key={title}>
+            <li className="discoveryRow" key={kind + ':' + url + ':' + title}>
               <FileText size={18} />
               <div>
                 <h3>
@@ -200,7 +228,7 @@ export function Search({
                 </h3>
                 {snippet && <p>{highlight(snippet, query)}</p>}
                 <small>
-                  {sampleName(spaceId)}　·　{status || kind}
+                  {nameOfSpace(spaceId)}　·　{status || kind}
                 </small>
               </div>
             </li>

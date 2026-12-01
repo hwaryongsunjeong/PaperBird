@@ -16,6 +16,7 @@
       width: 230px;
     }
     .libraryBanner {
+      text-decoration: none;
       background:
         linear-gradient(90deg, #fff8eef2 5%, transparent 85%),
         url('/images/templates-banner.webp') center 57% / cover;
@@ -274,7 +275,7 @@
       border: 0;
       border-radius: 20px;
     }
-    .libraryBanner a {
+    .libraryBanner .button {
       min-width: 120px;
       min-height: 46px;
       justify-content: center;

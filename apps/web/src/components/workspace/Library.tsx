@@ -4,7 +4,7 @@ import { useStored } from './useStored';
 import { GalleryCard } from './GalleryCard';
 import { ArrowRight, Plus, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Tabs, Workspace } from './UI';
 import {
   findTemplate,
@@ -41,10 +41,26 @@ export function Library({
       ? (findTemplate(initialQuery)?.name ?? initialQuery)
       : initialQuery,
   );
+  const [search, setSearch] = useState(q);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQ(search), 200);
+    return () => window.clearTimeout(timer);
+  }, [search]);
   const [tab, setTab] = useState(template ? 'All' : '전체');
   const [chosen, select] = useState(
     template ? (findTemplate(initialQuery)?.id ?? '') : '',
   );
+  const [initialSelection, setInitialSelection] = useState(initialQuery);
+  const initialCustom = template
+    ? customTemplate(custom, initialSelection)
+    : undefined;
+  // Browser storage hydrates after SSR; resolve deep links by stable custom ID.
+  if (initialCustom) {
+    setInitialSelection('');
+    setQ(initialCustom.name);
+    setSearch(initialCustom.name);
+    select(initialCustom.id);
+  }
   const [stars, setStars] = useStored<string[]>(space + kind, []);
   const starIds = template
     ? stars.map(
@@ -81,6 +97,7 @@ export function Library({
       (template
         ? [
             templateSearchText(id),
+            customTemplate(custom, id)?.id,
             customTemplate(custom, id)?.name,
             customTemplate(custom, id)?.description,
           ].join(' ')
@@ -90,6 +107,19 @@ export function Library({
         .includes(query) && inTab(id, tab),
   );
   const trigger = useRef<HTMLElement | null>(null);
+  // A filter only clears the selection when its card actually leaves the list.
+  if (chosen && !filtered.includes(chosen)) select('');
+  useEffect(() => {
+    if (!chosen || draft) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      select('');
+      trigger.current?.focus();
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => document.removeEventListener('keydown', onEscape);
+  }, [chosen, draft]);
   const chosenIndex = filtered.indexOf(chosen);
   const toggleStar = (id: string) =>
     setStars(
@@ -98,8 +128,9 @@ export function Library({
         : [...starIds, id],
     );
   function choose(id: string) {
+    setInitialSelection('');
     trigger.current = document.activeElement as HTMLElement;
-    select(id);
+    select(chosen === id ? '' : id);
   }
   function closePreview() {
     select('');
@@ -132,10 +163,10 @@ export function Library({
               className="border-0 bg-transparent"
               aria-label="검색"
               placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
-              value={q}
+              value={search}
               onChange={(e) => {
-                setQ(e.target.value);
-                select('');
+                setInitialSelection('');
+                setSearch(e.target.value);
               }}
             />
           </label>
@@ -161,6 +192,7 @@ export function Library({
               item,
             ];
             if (!saveCustom(next)) return false;
+            setSearch('');
             setQ('');
             setTab('All');
             select(item.id);
@@ -169,20 +201,23 @@ export function Library({
         />
       )}
       {template && (
-        <section className="panel templateBanner libraryBanner">
+        <Link
+          className="panel templateBanner libraryBanner"
+          href={base + '/omok'}
+        >
           <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
-          <Link className="primary button" href={base + '/omok'}>
+          <span className="primary button">
             요청하기 <ArrowRight size={16} />
-          </Link>
-        </section>
+          </span>
+        </Link>
       )}
       <div className="toolbar libraryFilters">
         <Tabs
           items={tabs}
           value={tab}
           onChange={(value) => {
+            setInitialSelection('');
             setTab(value);
-            select('');
           }}
           label={(value) => (
             <>
@@ -230,6 +265,7 @@ export function Library({
                 <Button
                   variant="outline"
                   onClick={() => {
+                    setSearch('');
                     setQ('');
                     setTab('전체');
                   }}
@@ -242,7 +278,6 @@ export function Library({
         </div>
         {chosen && (
           <LibraryPreview
-            key={chosen}
             name={nameOf(chosen)}
             description={
               chosenCustom?.description ||
@@ -256,6 +291,11 @@ export function Library({
                 : documentContent(blockContent(chosen))
             }
             template={template}
+            disabledReason={
+              template && findTemplate(chosen)?.usable === false
+                ? '매주 금요일에 자동으로 만들어져요'
+                : undefined
+            }
             starred={starIds.includes(chosen)}
             toggleStar={() => toggleStar(chosen)}
             onClose={closePreview}
