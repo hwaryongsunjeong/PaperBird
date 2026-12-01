@@ -1,5 +1,18 @@
-# Web
+# PaperBird 웹
 
-PaperBird 웹과 SSR을 맡는다. 계획된 스택은 Next.js App Router, vanilla-extract, TanStack Query다. 계정·문서·검색·리뷰 분석 화면은 서비스별 사용자용 API와 연결한다.
+`pnpm --filter @paperbird/web dev`로 시작한 뒤 `/login`을 연다. Next.js, Tailwind CSS와 shadcn/ui으로 로그인 화면을 표시한다. 폼은 입력을 검증하고 성공 시 홈 경로로 이동한다. 인증 서비스 연결은 후속 작업이다.
 
-현재는 README만 있다. 스택과 작업 범위는 [SPEC](../../docs/SPEC.md)과 [풀스택 규칙](../../tracks/fullstack/CLAUDE.md)을 따른다.
+상태 미리보기는 `/login/preview/invalid`, `/login/preview/loading`, `/login/preview/server`에서 확인한다.
+
+## 화면별 원본 이미지
+
+핸드오프 PNG와 대조해 WebP로 저장했다. 파일은 `public/images/`에 있다.
+
+| 이미지                | 핸드오프 화면                                                       |
+| --------------------- | ------------------------------------------------------------------- |
+| templates-banner.webp | 02 템플릿 상단 배너                                                 |
+| pricing.webp          | 25 요금제 히어로                                                    |
+| signup.webp           | 08 가입, 09 이메일 인증, 10 회사 만들기, 11 첫 스페이스의 왼쪽 패널 |
+| login.webp            | 07 로그인, 12 비밀번호 찾기·재설정, 13 초대 수락·만료의 왼쪽 패널   |
+| not-found.webp        | 24 오류 화면 중앙                                                   |
+| bird-emblem.webp      | 로그인 워드마크 옆 로고와 앱 파비콘                                 |
