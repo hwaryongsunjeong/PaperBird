@@ -1,5 +1,6 @@
+import { findTemplate } from './templateCatalog';
 import type { PartialBlock } from '@blocknote/core';
-import { blocks, blockSamples, defaultBody, templateCatalog } from './fixtures';
+import { blocks, blockSamples, defaultBody } from './fixtures';
 
 export function blockContent(name: string): PartialBlock[] {
   const text = blockSamples[blocks.indexOf(name)] || name;
@@ -60,7 +61,7 @@ export function blockContent(name: string): PartialBlock[] {
 }
 
 export function templateContent(name: string) {
-  const kind = templateCatalog.find((item) => item.name === name)?.kind ?? name;
+  const kind = findTemplate(name)?.kind ?? name;
   const headings: Record<string, string[]> = {
     '일간 보고': ['오늘 진행한 일', '이슈와 지원 요청', '내일 계획'],
     '성과 보고': ['목표', '주요 성과', '지표와 근거', '다음 계획'],
@@ -92,21 +93,35 @@ export function templateContent(name: string) {
 // Legacy previews support headings, pipe tables, bold and italic text.
 // Build text nodes directly so angle brackets and comments remain literal text.
 function inlineContent(text: string) {
-  return text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map((part) => {
-    if (part.startsWith('**') && part.endsWith('**'))
-      return {
-        type: 'text' as const,
-        text: part.slice(2, -2),
-        styles: { bold: true },
-      };
-    if (part.startsWith('*') && part.endsWith('*'))
-      return {
-        type: 'text' as const,
-        text: part.slice(1, -1),
-        styles: { italic: true },
-      };
-    return { type: 'text' as const, text: part, styles: {} };
-  });
+  return text
+    .split(
+      /(?<![\p{L}\p{N}_\\*])(\*\*[^\s*](?:[^*\n]*[^\s*])?\*\*|\*[^\s*](?:[^*\n]*[^\s*])?\*)(?![\p{L}\p{N}_*])/gu,
+    )
+    .map((part, index) => {
+      if (index % 2 === 0)
+        return { type: 'text' as const, text: part, styles: {} };
+      if (part.startsWith('**') && part.endsWith('**'))
+        return {
+          type: 'text' as const,
+          text: part.slice(2, -2),
+          styles: { bold: true },
+        };
+      if (part.startsWith('*') && part.endsWith('*'))
+        return {
+          type: 'text' as const,
+          text: part.slice(1, -1),
+          styles: { italic: true },
+        };
+      return { type: 'text' as const, text: part, styles: {} };
+    });
+}
+
+function legacyLine(line: string): PartialBlock {
+  if (line.startsWith('- '))
+    return { type: 'bulletListItem', content: inlineContent(line.slice(2)) };
+  if (line.startsWith('> '))
+    return { type: 'quote', content: inlineContent(line.slice(2)) };
+  return { type: 'paragraph', content: inlineContent(line) };
 }
 
 export function legacyBlocks(body: string): PartialBlock[] {
@@ -142,12 +157,9 @@ export function legacyBlocks(body: string): PartialBlock[] {
           props: { level: 2 },
           content: inlineContent(heading.replace(/^#+ /, '')),
         },
-        ...lines.map((line) => ({
-          type: 'paragraph' as const,
-          content: inlineContent(line),
-        })),
+        ...lines.map(legacyLine),
       ];
-    return [{ type: 'paragraph', content: inlineContent(part) }];
+    return [heading, ...lines].map(legacyLine);
   });
 }
 
@@ -176,4 +188,22 @@ export function blocksToBody(blocks: PartialBlock[]): string {
       return text + children;
     })
     .join('\n\n');
+}
+
+export function documentContent(blocks: PartialBlock[]) {
+  const sections: { heading: string; blocks: PartialBlock[] }[] = [];
+  for (const block of blocks) {
+    if (!sections.length || block.type === 'heading') {
+      sections.push({
+        heading: block.type === 'heading' ? contentText(block.content) : '',
+        blocks: [],
+      });
+    }
+    sections[sections.length - 1].blocks.push(block);
+  }
+  return { body: blocksToBody(blocks), sections };
+}
+
+export function templateDocument(name: string) {
+  return documentContent(legacyBlocks(templateContent(name)));
 }

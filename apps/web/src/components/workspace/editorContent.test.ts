@@ -1,5 +1,10 @@
 import { expect, it } from 'vitest';
-import { blocksToBody, contentText, legacyBlocks } from './editorContent';
+import {
+  blocksToBody,
+  contentText,
+  legacyBlocks,
+  templateDocument,
+} from './editorContent';
 import { createDocument } from './useDocument';
 
 it('기존 본문의 태그 모양 문자열과 주석을 텍스트 노드로 보존한다', () => {
@@ -41,4 +46,62 @@ it('확정 문서는 ID에 연결된 본문으로 열린다', () => {
   expect(doc.status).toBe('확정');
   expect(doc.body).toContain('점검 이후 로딩 시간');
   expect(doc.body).not.toContain('이번 주 요약');
+});
+
+it.each([
+  '총액 = 3 * 7 * 8',
+  '부피 = 가로 * 세로 * 높이',
+  '총액 = 3*7*8',
+  '부피 = 가로*세로*높이',
+  '주석 기호 * 는 그대로',
+  '*',
+  '**',
+  '***',
+  '별표 * 두 개 * 사이 공백',
+  '미완성 **강조',
+  String.raw`이스케이프 \*강조\*`,
+])('기존 수식과 단독 별표를 그대로 보존한다 — %s', (text) => {
+  expect(blocksToBody(legacyBlocks(text))).toBe(text);
+});
+
+it('공백 경계의 강조 구분자만 스타일로 변환한다', () => {
+  const [block] = legacyBlocks('**굵게** 그리고 *기울임*');
+  expect(block.content).toContainEqual({
+    type: 'text',
+    text: '굵게',
+    styles: { bold: true },
+  });
+  expect(block.content).toContainEqual({
+    type: 'text',
+    text: '기울임',
+    styles: { italic: true },
+  });
+});
+
+it('목록과 인용의 블록 유형을 보존한다', () => {
+  const blocks = legacyBlocks('- 첫 번째\n- 두 번째\n> 인용 내용');
+  expect(blocks.map((block) => block.type)).toEqual([
+    'bulletListItem',
+    'bulletListItem',
+    'quote',
+  ]);
+  expect(blocksToBody(blocks)).toContain('인용 내용');
+});
+
+it('템플릿 적용 데이터에는 새 본문과 전체 섹션을 함께 담는다', () => {
+  const content = templateDocument('성과 보고');
+  expect(content.sections.map((section) => section.heading)).toEqual([
+    '목표',
+    '주요 성과',
+    '지표와 근거',
+    '다음 계획',
+  ]);
+  expect(content.body).toBe(
+    blocksToBody(content.sections.flatMap((section) => section.blocks)),
+  );
+  const draft = createDocument('demo', 'new', {
+    template: 'performance-report',
+  });
+  expect(draft.title).toBe('성과 보고');
+  expect(draft.sections).toEqual(content.sections);
 });

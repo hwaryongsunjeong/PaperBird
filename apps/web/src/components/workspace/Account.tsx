@@ -309,13 +309,18 @@ export function Account({ space }: { space?: string }) {
                     variant="outline"
                     onClick={(e) => {
                       e.currentTarget.form?.reset();
-                      N(null);
-                      G(null);
-                      setJob(null);
-                      setPhoto(null);
-                      setDescription(null);
-                      setColor(null);
-                      S(null);
+                      if (tab === '프로필') {
+                        N(null);
+                        setJob(null);
+                        setPhoto(null);
+                      } else if (tab === '일반') {
+                        N(null);
+                        G(null);
+                        setDescription(null);
+                        setColor(null);
+                      } else if (tab !== '보안') {
+                        S(null);
+                      }
                       M('');
                     }}
                   >

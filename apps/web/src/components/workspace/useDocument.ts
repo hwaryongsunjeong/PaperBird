@@ -1,4 +1,9 @@
-import { blockContent, blocksToBody, templateContent } from './editorContent';
+import { findTemplate } from './templateCatalog';
+import {
+  blockContent,
+  documentContent,
+  templateDocument,
+} from './editorContent';
 import type { PartialBlock } from '@blocknote/core';
 import { useStored } from './useStored';
 import { seedDocuments } from './documentCatalog';
@@ -66,18 +71,16 @@ export function createDocument(
   const improvement = space === 'demo' && id === '로딩 시간 최적화 개선 보고';
   const initial: Doc = {
     title:
+      findTemplate(params.template ?? '')?.name ||
       params.template ||
       seed?.title ||
       delivered?.title ||
       (params.block ? '' : id === 'demo' ? '11월 5주차 주간 보고' : '새 문서'),
-    body: params.block
-      ? blocksToBody(blockContent(params.block))
+    ...(params.block
+      ? documentContent(blockContent(params.block))
       : params.template
-        ? templateContent(params.template)
-        : delivered?.body || documentBodies[id] || defaultBody,
-    sections: params.block
-      ? [{ heading: '', blocks: blockContent(params.block) }]
-      : undefined,
+        ? templateDocument(params.template)
+        : { body: delivered?.body || documentBodies[id] || defaultBody }),
     status: seed?.status || (delivered ? '확정' : '작성한 문서'),
     reviewer: '',
     priority: '보통',

@@ -6,7 +6,12 @@ import { DocumentBody } from './DocumentBody';
 import { FileText, LayoutTemplate } from 'lucide-react';
 import { DynamicEditor } from './DynamicEditor';
 import type { EditorActions } from './RichEditor';
-import { blockContent, templateContent } from './editorContent';
+import {
+  blockContent,
+  templateContent,
+  templateDocument,
+} from './editorContent';
+import { findTemplate } from './templateCatalog';
 import { decodeDocumentId } from './documentCatalog';
 import { useDocument, transition, type Doc } from './useDocument';
 import { useState, useRef } from 'react';
@@ -113,8 +118,11 @@ export function Documents({
             {edit ? (
               <>
                 <small className="paperMeta">
-                  템플릿 {params.template || '없음'}　·　11월 30일 월요일 작성
-                  시작
+                  템플릿{' '}
+                  {findTemplate(params.template ?? '')?.name ||
+                    params.template ||
+                    '없음'}
+                  　·　11월 30일 월요일 작성 시작
                 </small>
                 <Field name="제목">
                   <input
@@ -259,7 +267,9 @@ export function Documents({
                             (tab !== '템플릿' ||
                               filter === '전체' ||
                               (filter === '회의·회고') ===
-                                ['회의록', '회고'].includes(x)),
+                                ['회의록', '회고'].includes(
+                                  findTemplate(x)?.kind ?? x,
+                                )),
                         )
                         .map((x) => (
                           <Button
@@ -295,7 +305,9 @@ export function Documents({
               {doc.comments.map((entry, i) => {
                 const comment =
                   typeof entry === 'string'
-                    ? (improvementComments.find((c) => c.text === entry) ?? {
+                    ? ((space === 'demo' && id === '로딩 시간 최적화 개선 보고'
+                        ? improvementComments.find((c) => c.text === entry)
+                        : undefined) ?? {
                         id: 'legacy-' + i,
                         author: '작성자 미기록',
                         role: '',
@@ -425,8 +437,7 @@ export function Documents({
                 if (
                   update({
                     title: candidate,
-                    body: templateContent(candidate),
-                    sections: undefined,
+                    ...templateDocument(candidate),
                   })
                 )
                   setDialog('closed');

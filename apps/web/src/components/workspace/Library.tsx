@@ -7,6 +7,11 @@ import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Tabs, Workspace } from './UI';
+import {
+  findTemplate,
+  templateId,
+  templateSearchText,
+} from './templateCatalog';
 import { blockGroups, blocks, templateCatalog } from './fixtures';
 export function Library({
   base,
@@ -27,19 +32,30 @@ export function Library({
   const [dialogOpen, setDialogOpen] = useState(false);
   const template = kind === 'templates',
     items = template
-      ? [...templateCatalog.map((item) => item.name), ...custom]
+      ? [...templateCatalog.map((item) => item.id), ...custom]
       : blocks;
-  const [q, setQ] = useState(initialQuery),
+  const [q, setQ] = useState(
+      template
+        ? (findTemplate(initialQuery)?.name ?? initialQuery)
+        : initialQuery,
+    ),
     [tab, setTab] = useState(template ? 'All' : '전체'),
-    [chosen, select] = useState(''),
+    [chosen, select] = useState(
+      template ? (findTemplate(initialQuery)?.id ?? '') : '',
+    ),
     [stars, setStars] = useStored<string[]>(space + kind, []);
+  const starIds = template ? stars.map(templateId) : stars;
+  const chosenName = template ? (findTemplate(chosen)?.name ?? chosen) : chosen;
+  const query = q.trim().replace(/\s*템플릿$/, '');
+  const nameTaken = (name: string) =>
+    custom.includes(name) || !!findTemplate(name);
   const filtered = items.filter(
-    (n, i) =>
-      n.includes(q) &&
+    (item, i) =>
+      (template ? templateSearchText(item) : item).includes(query) &&
       (tab === 'My Templates' || tab === '별표'
-        ? stars.includes(n) || (template && custom.includes(n))
+        ? starIds.includes(item) || (template && custom.includes(item))
         : tab === 'Popular'
-          ? (templateCatalog.find((item) => item.name === n)?.uses ?? 0) >= 20
+          ? (findTemplate(item)?.uses ?? 0) >= 20
           : template || tab === '전체' || blockGroups[i] === tab),
   );
   return (
@@ -74,7 +90,7 @@ export function Library({
           onSubmit={(e) => {
             e.preventDefault();
             const name = newName.trim();
-            if (!name || items.includes(name)) return;
+            if (!name || nameTaken(name)) return;
             if (!saveCustom([...custom, name])) return;
             setNewName('');
             setTab('All');
@@ -99,9 +115,7 @@ export function Library({
             >
               취소
             </Button>
-            <Button
-              disabled={!newName.trim() || items.includes(newName.trim())}
-            >
+            <Button disabled={!newName.trim() || nameTaken(newName.trim())}>
               만들기
             </Button>
           </div>
@@ -137,7 +151,7 @@ export function Library({
         <div className={template ? 'gallery templates' : 'gallery blocks'}>
           {filtered.map((n) => (
             <GalleryCard
-              name={n}
+              name={template ? (findTemplate(n)?.name ?? n) : n}
               template={template}
               index={items.indexOf(n)}
               key={n}
@@ -162,22 +176,22 @@ export function Library({
                 닫기
               </Button>
             </div>
-            <h2>{chosen}</h2>
-            <p>{chosen} 내용을 문서에 추가해요.</p>
+            <h2>{chosenName}</h2>
+            <p>{chosenName} 내용을 문서에 추가해요.</p>
             <div className="toolbar">
               <Button
                 variant="outline"
-                aria-pressed={stars.includes(chosen)}
+                aria-pressed={starIds.includes(chosen)}
                 onClick={() => {
-                  const next = stars.includes(chosen)
-                    ? stars.filter((x) => x !== chosen)
-                    : [...stars, chosen];
+                  const next = starIds.includes(chosen)
+                    ? starIds.filter((x) => x !== chosen)
+                    : [...starIds, chosen];
                   setStars(next);
                 }}
               >
                 <Star
                   size={16}
-                  fill={stars.includes(chosen) ? 'currentColor' : 'none'}
+                  fill={starIds.includes(chosen) ? 'currentColor' : 'none'}
                 />{' '}
                 별표
               </Button>

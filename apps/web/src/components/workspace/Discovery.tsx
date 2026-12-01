@@ -13,9 +13,10 @@ import { useStored } from './useStored';
 import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { sampleName, sampleIds } from '../home/sample';
+import { templateSearchText } from './templateCatalog';
 import { useBoardDocuments } from './documentCatalog';
 import { Tabs, Workspace } from './UI';
-import { blocks, people, templates } from './fixtures';
+import { blocks, people, templateCatalog } from './fixtures';
 const entries = [
   [
     '문서',
@@ -39,10 +40,10 @@ const entries = [
     '/spaces/demo/blocks?q=' + encodeURIComponent(t),
   ]),
   ...people.map((t) => ['구성원', t, '/spaces/demo/members']),
-  ...templates.map((t) => [
+  ...templateCatalog.map((t) => [
     '템플릿',
-    t,
-    '/spaces/demo/templates?q=' + encodeURIComponent(t),
+    t.name,
+    '/spaces/demo/templates?q=' + encodeURIComponent(t.id),
   ]),
 ];
 const snippets: Record<string, string> = {
@@ -103,11 +104,15 @@ export function Search({
         status: doc?.status ?? (title === '서버 점검 결과 보고' ? '확정' : ''),
         spaceId,
         date: searchDates[title] ?? 0,
+        searchText:
+          kind === '템플릿' ? templateSearchText(title) : (doc?.title ?? title),
       };
     })
     .filter(
       (row) =>
-        (row.title + ' ' + row.snippet).includes(query) &&
+        (row.searchText + ' ' + row.snippet).includes(
+          row.kind === '템플릿' ? query.replace(/\s*템플릿$/, '') : query,
+        ) &&
         (!space || row.spaceId === space) &&
         (!status || status === row.status),
     );

@@ -2,10 +2,10 @@
 import { useCreateBlockNote } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/shadcn';
 import { ko } from '@blocknote/core/locales';
-import type { BlockNoteEditor, PartialBlock } from '@blocknote/core';
+import type { PartialBlock } from '@blocknote/core';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
-import { legacyBlocks, blocksToBody, contentText } from './editorContent';
+import { legacyBlocks, documentContent } from './editorContent';
 import type { Doc } from './useDocument';
 
 export type EditorActions = {
@@ -19,19 +19,6 @@ export type RichEditorProps = {
   onChange?: (change: Pick<Doc, 'body' | 'sections'>) => boolean;
   actionsRef?: React.RefObject<EditorActions | null>;
 };
-function sectionsFor(editor: BlockNoteEditor): NonNullable<Doc['sections']> {
-  const sections: NonNullable<Doc['sections']> = [];
-  for (const block of editor.document) {
-    if (!sections.length || block.type === 'heading') {
-      sections.push({
-        heading: block.type === 'heading' ? contentText(block.content) : '',
-        blocks: [],
-      });
-    }
-    sections[sections.length - 1].blocks.push(block);
-  }
-  return sections;
-}
 export default function RichEditor({
   body,
   sections,
@@ -91,10 +78,7 @@ export default function RichEditor({
         editable={editable}
         onChange={() => {
           if (applying.current || !editable) return;
-          const value = {
-            body: blocksToBody(editor.document),
-            sections: sectionsFor(editor),
-          };
+          const value = documentContent(editor.document);
           if (onChange?.(value)) {
             lastValue.current = JSON.stringify(value);
             setSaveFailed(false);

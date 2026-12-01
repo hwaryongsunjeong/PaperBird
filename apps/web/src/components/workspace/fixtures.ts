@@ -1,25 +1,6 @@
-export const templates = [
-  '주간 보고',
-  '일간 보고',
-  '성과 보고',
-  '개선 보고',
-  '유저 반응 모니터링',
-  '회의록',
-  '회고',
-  '장애 대응 보고',
-  '업데이트 일정',
-];
-export const templateCatalog = [
-  { name: '주간 보고', kind: '주간 보고', uses: 48 },
-  { name: '일간 보고', kind: '일간 보고', uses: 212 },
-  { name: '성과 보고', kind: '성과 보고', uses: 9 },
-  { name: '개선 보고', kind: '개선 보고', uses: 14 },
-  { name: '유저 반응 보고서', kind: '유저 반응 모니터링', uses: 52 },
-  { name: '라이브 회의록', kind: '회의록', uses: 21 },
-  { name: '패치 회고', kind: '회고', uses: 6 },
-  { name: '버그 리포트 정리', kind: '장애 대응 보고', uses: 11 },
-  { name: '내 주간 업무 정리', kind: '주간 보고', uses: 7 },
-];
+import { templateCatalog } from './templateCatalog';
+export { templateCatalog };
+export const templates = templateCatalog.map((item) => item.name);
 export const blocks = [
   '정보 패널',
   '노트 패널',
