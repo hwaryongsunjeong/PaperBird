@@ -1,4 +1,5 @@
 'use client';
+import {Menu} from '../workspace/Menu';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState, useSyncExternalStore } from 'react';
@@ -70,6 +71,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
     setDetail({ title, description });
     modal.current?.showModal();
   }
+  const menuDialog = useRef<HTMLDialogElement>(null);
   const reaction = sample ? reactions[selected] : undefined;
   return (
     <Shell data-compact={compact}>
@@ -142,7 +144,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
           </div>
         </div>
       </Side>
-      <Main ref={main}>
+      <Main ref={main}><button className="menuToggle" onClick={()=>menuDialog.current?.showModal()}>☰ 메뉴</button><dialog ref={menuDialog} aria-label="전체 메뉴"><Menu/><button onClick={()=>menuDialog.current?.close()}>닫기</button></dialog>
         <header>
           <p>
             {sample
