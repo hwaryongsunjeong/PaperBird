@@ -1,5 +1,23 @@
 'use client';
-import {Menu} from '../workspace/Menu';
+import {
+  House,
+  Columns3,
+  File,
+  Users,
+  Settings,
+  PanelLeftClose,
+  ChevronUp,
+  ChevronRight,
+  Bell,
+  CircleHelp,
+  Search,
+  ArrowUpToLine,
+  ArrowRight,
+  Menu as MenuIcon,
+  Layers,
+} from 'lucide-react';
+import { Menu } from '../workspace/Menu';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState, useSyncExternalStore } from 'react';
@@ -64,13 +82,17 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
       : [];
   const [selected, setSelected] = useState(0),
     [compact, setCompact] = useState(false);
-  const [detail, setDetail] = useState({ title: '', description: '' });
-  const modal = useRef<HTMLDialogElement>(null),
-    main = useRef<HTMLElement>(null);
-  function show(title: string, description: string) {
-    setDetail({ title, description });
-    modal.current?.showModal();
-  }
+  const router = useRouter();
+  const main = useRef<HTMLElement>(null);
+  const base = stored ? '/spaces/local' : '/spaces/demo';
+  const sections: Record<string, string> = {
+    템플릿: 'templates',
+    블록: 'blocks',
+    '전달받은 보고서': 'reports',
+    '구성원 보기': 'members',
+    관리: 'settings',
+    초대: 'members?invite=1',
+  };
   const menuDialog = useRef<HTMLDialogElement>(null);
   const reaction = sample ? reactions[selected] : undefined;
   return (
@@ -85,7 +107,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             aria-expanded={!compact}
             onClick={() => setCompact((v) => !v)}
           >
-            ◧
+            <PanelLeftClose size={18} />
           </button>
         </header>
         <div className="workspace">
@@ -99,7 +121,9 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             </>
           ) : (
             <>
-              <span aria-hidden>◇</span>
+              <span aria-hidden>
+                <Layers size={18} />
+              </span>
               <span className="wide">내 스페이스</span>
             </>
           )}
@@ -111,40 +135,61 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             className="navitem active"
             aria-current="page"
           >
-            ⌂ <span className="wide">홈</span>
+            <House size={18} /> <span className="wide">홈</span>
           </Link>
-          <div className="navitem" title="보드">
-            ▥ <span className="wide">보드</span>
-          </div>
+          <Link href={base + '/board'} className="navitem" title="보드">
+            <Columns3 size={18} /> <span className="wide">보드</span>
+          </Link>
           {[
-            ['▤', '문서', '템플릿', '블록', '전달받은 보고서'],
-            ['♧', '멤버', '구성원 보기', '관리', '초대'],
-          ].map(([icon, label, ...items]) => (
+            ['문서', '템플릿', '블록', '전달받은 보고서'],
+            ['멤버', '구성원 보기', '관리', '초대'],
+          ].map(([label, ...items]) => (
             <details open key={label}>
               <summary aria-label={label}>
-                {icon}
+                {label === '문서' ? <File size={18} /> : <Users size={18} />}
                 <span className="wide">{label}</span>
+                <ChevronUp className="disclosure wide" size={14} />
               </summary>
               <div className="wide">
                 {items.map((i) => (
-                  <p key={i}>{i}</p>
+                  <p key={i}>
+                    <Link href={base + '/' + sections[i]}>
+                      {i}
+                      {(i === '관리' || i === '초대') && (
+                        <small className="adminTag">관리자</small>
+                      )}
+                    </Link>
+                  </p>
                 ))}
               </div>
             </details>
           ))}
-          <div className="navitem" title="설정">
-            ⚙ <span className="wide">설정</span>
-          </div>
+          <Link href={base + '/settings'} className="navitem" title="설정">
+            <Settings size={18} /> <span className="wide">설정</span>
+          </Link>
         </nav>
-        <div className="profile">
-          <span aria-hidden>●</span>
+        <Link className="profile" href="/me">
+          <span className="profileAvatar" aria-hidden>
+            이
+          </span>
           <div className="wide">
             <b>{sample ? '이승열' : '내 정보'}</b>
             {sample && <small>seungyeol@raongames.io</small>}
           </div>
-        </div>
+          {sample && <small className="roleTag wide">임원</small>}
+        </Link>
       </Side>
-      <Main ref={main}><button className="menuToggle" onClick={()=>menuDialog.current?.showModal()}>☰ 메뉴</button><dialog ref={menuDialog} aria-label="전체 메뉴"><Menu/><button onClick={()=>menuDialog.current?.close()}>닫기</button></dialog>
+      <Main ref={main}>
+        <button
+          className="menuToggle"
+          onClick={() => menuDialog.current?.showModal()}
+        >
+          <MenuIcon size={17} /> 메뉴
+        </button>
+        <dialog ref={menuDialog} aria-label="전체 메뉴">
+          <Menu space={stored ? 'local' : 'demo'} />
+          <button onClick={() => menuDialog.current?.close()}>닫기</button>
+        </dialog>
         <header>
           <p>
             {sample
@@ -170,12 +215,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
               {spaces.map((space) => (
                 <Card
                   key={space.name}
-                  onClick={() =>
-                    show(
-                      space.name,
-                      space.role + ' · 구성원 ' + space.members + '명',
-                    )
-                  }
+                  onClick={() => router.push(base + '/board')}
                 >
                   <Initial {...space} />
                   <div>
@@ -184,7 +224,9 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                       {space.role} · 구성원 {space.members}명
                     </small>
                   </div>
-                  <i aria-hidden>›</i>
+                  <i aria-hidden>
+                    <ChevronRight size={16} />
+                  </i>
                 </Card>
               ))}
             </Spaces>
@@ -229,7 +271,12 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                             <button
                               className="textButton"
                               onClick={() =>
-                                show(title, label + ' · ' + status)
+                                router.push(
+                                  base +
+                                    '/docs/' +
+                                    encodeURIComponent(title) +
+                                    (state === 'draft' ? '/edit' : ''),
+                                )
                               }
                             >
                               {title}
@@ -263,7 +310,19 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                             </span>
                           </td>
                           <td>
-                            <span className="avatar">{author}</span>
+                            <span
+                              className="avatar"
+                              style={{
+                                background:
+                                  'var(--pb-avatar-' +
+                                  ({ 정: 'jeong', 김: 'kim', 안: 'an' }[
+                                    author as string
+                                  ] || 'lee') +
+                                  ')',
+                              }}
+                            >
+                              {author}
+                            </span>
                           </td>
                           <td>11/27</td>
                         </tr>
@@ -305,8 +364,10 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                         11월 4주 · Steam 추천 비율 · 리뷰 {reaction.reviews}건
                       </small>
                       <br />
-                      지난주 대비 {reaction.change < 0 ? '▼' : '▲'}{' '}
-                      {Math.abs(reaction.change)}%p
+                      <span className="delta">
+                        지난주 대비 {reaction.change < 0 ? '▼' : '▲'}{' '}
+                        {Math.abs(reaction.change)}%p
+                      </span>
                     </div>
                   </div>
                   {reaction.values.map((v, i) => (
@@ -329,18 +390,9 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                   ))}
                   <button
                     className="action"
-                    onClick={() =>
-                      show(
-                        spaces[selected].name + ' 유저 반응',
-                        'Steam 추천 비율 ' +
-                          reaction.score +
-                          '% · 리뷰 ' +
-                          reaction.reviews +
-                          '건',
-                      )
-                    }
+                    onClick={() => router.push(base + '/reports/week4')}
                   >
-                    보고서 열기　→
+                    보고서 열기 <ArrowRight size={16} />
                   </button>
                 </>
               ) : (
@@ -350,7 +402,11 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             <Box style={{ background: 'var(--pb-surface-muted)', flex: 1 }}>
               <div className="heading">
                 <h2>새로 전달된 보고서</h2>
-                {sample && <small>전달받은 보고서</small>}
+                {sample && (
+                  <Link className="reportLink" href={base + '/reports'}>
+                    전달받은 보고서
+                  </Link>
+                )}
               </div>
               {sample ? (
                 <ul className="reports">
@@ -359,7 +415,11 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                       <button
                         className="textButton"
                         onClick={() =>
-                          show(r, i < 2 ? '자동 생성' : '정하린 팀장')
+                          router.push(
+                            i < 2
+                              ? base + '/reports/week4'
+                              : base + '/docs/' + encodeURIComponent(r),
+                          )
                         }
                       >
                         <b>{r}</b>
@@ -384,31 +444,26 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
         </Columns>
       </Main>
       <Rail aria-label="도구">
-        <span className="tool" title="알림">
-          ♩
-        </span>
-        <span className="tool brand">
-          <Mark />
-        </span>
-        <span className="tool" title="도움말">
-          ⓘ
-        </span>
-        <span className="tool" title="테마">
-          ☾
-        </span>
+        <Link className="tool" href="/notifications" aria-label="알림">
+          <Bell size={19} />
+        </Link>
+        <Link className="tool brand" href={base + '/omok'} aria-label="오목이">
+          <span className="mascot" aria-hidden />
+        </Link>
+        <Link className="tool" href="/guide" aria-label="사용 가이드">
+          <CircleHelp size={18} />
+        </Link>
+        <Link className="tool" href="/search" aria-label="통합 검색">
+          <Search size={18} />
+        </Link>
         <button
           type="button"
           aria-label="맨 위로"
           onClick={() => main.current?.scrollTo({ top: 0 })}
         >
-          ↑
+          <ArrowUpToLine size={18} />
         </button>
       </Rail>
-      <dialog ref={modal} aria-labelledby="home-detail-title">
-        <h2 id="home-detail-title">{detail.title}</h2>
-        <p>{detail.description}</p>
-        <button onClick={() => modal.current?.close()}>닫기</button>
-      </dialog>
     </Shell>
   );
 }

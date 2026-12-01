@@ -8,9 +8,27 @@ export const Shell = styled.div`
   &[data-compact='true'] {
     grid-template-columns: 84px minmax(0, 1fr) 76px;
   }
-  .menuToggle {display:none}
-  @media(max-width:1440px){.menuToggle{display:block;align-self:flex-start;border:1px solid var(--pb-border);border-radius:8px;padding:8px 14px;background:white}}
-  dialog nav{display:grid;gap:8px;margin-bottom:16px}dialog nav a{padding:6px 14px}
+  .menuToggle {
+    display: none;
+  }
+  @media (max-width: 1440px) {
+    .menuToggle {
+      display: block;
+      align-self: flex-start;
+      border: 1px solid var(--pb-border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      background: white;
+    }
+  }
+  dialog nav {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  dialog nav a {
+    padding: 6px 14px;
+  }
   dialog {
     border: 1px solid var(--pb-border);
     border-radius: 18px;
@@ -73,6 +91,56 @@ export const Side = styled.aside`
   header {
     font-size: 18px;
     height: 44px;
+  }
+  a {
+    text-decoration: none;
+  }
+  details p a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 12px;
+  }
+  .adminTag {
+    border: 1px solid #535359;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+  .roleTag {
+    margin-left: auto;
+    align-self: flex-start;
+    background: #ffe99c;
+    color: #66491e;
+    border-radius: 7px;
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+  .disclosure {
+    margin-left: auto;
+  }
+  details:not([open]) .disclosure {
+    transform: rotate(180deg);
+  }
+  .profileAvatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--pb-avatar-lee);
+    position: relative;
+  }
+  .profileAvatar::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--pb-surface-rail);
+    border-radius: 50%;
+    background: var(--pb-success);
   }
   header button {
     margin-left: auto;
@@ -205,6 +273,25 @@ export const Rail = styled.aside`
   button {
     margin-top: auto;
   }
+  .tool:first-child {
+    position: relative;
+  }
+  .tool:first-child::after {
+    position: absolute;
+    content: '';
+    top: 8px;
+    right: 9px;
+    width: 8px;
+    height: 8px;
+    background: #ef4444;
+    border-radius: 50%;
+  }
+  .mascot {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: url('/images/login.webp') 46% 57% / 280% auto;
+  }
   .brand {
     background: white;
   }
@@ -294,6 +381,14 @@ export const Box = styled.section`
     border-radius: 10px;
     background: white;
   }
+  .reportLink {
+    font-size: 13px;
+    color: var(--pb-text-muted);
+  }
+  .delta {
+    color: var(--pb-improvement-fg);
+    font-weight: 700;
+  }
   .table {
     overflow-x: auto;
   }
@@ -315,6 +410,19 @@ export const Box = styled.section`
   }
   td {
     height: 58px;
+  }
+  th {
+    padding-block: 5px;
+  }
+  td:first-child {
+    width: 46%;
+  }
+  td:last-child,
+  th:last-child {
+    white-space: nowrap;
+  }
+  .action svg {
+    vertical-align: middle;
   }
   td small {
     display: block;
@@ -344,7 +452,7 @@ export const Box = styled.section`
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 16px 0;
+    margin: 12px 0;
   }
   .score strong {
     font-size: 40px;
@@ -355,7 +463,8 @@ export const Box = styled.section`
     grid-template-columns: 64px 1fr 42px;
     align-items: center;
     gap: 8px;
-    margin: 6px 0;
+    margin: 4px 0;
+    font-size: 13px;
   }
   .track {
     height: 8px;

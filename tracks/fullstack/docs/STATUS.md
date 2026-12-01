@@ -13,6 +13,8 @@
 - 웹·Identity·Document와 RAG HTTP API의 디렉토리 및 소유 경계를 마련했다. 웹에 Emotion 기반 로그인 화면과 상태 미리보기를 추가했다 (#94). [구조](../../../setting.md)
 - pnpm 워크스페이스와 [공유 스키마 패키지](../../../packages/schemas/package.json)를 유지한다.
 
+- 페이지 현황판(/pages)에 인증·협업·보고서·관리·공개 화면 34개와 모바일 확인 상태를 등록했다 (#103).
+
 ## 다음 작업
 
 - Identity·Document 실행 단위를 준비한다.
