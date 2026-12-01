@@ -40,10 +40,14 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 
 2026-12-01 인프라 담당자가 버킷을 수동 생성했다. 현재 인증 계정의 소유 버킷이며 리전, 버전 관리, SSE-S3 암호화, 퍼블릭 액세스 차단 네 가지 설정을 확인했다. `foundation`과 `cluster` 각각 원격 backend 초기화와 `plan`을 실행했다. 격리된 임시 state에서 동시 `plan`이 잠금 충돌로 거부되고 작업 종료 후 잠금이 해제됨을 확인했으며, 시험용 객체와 버전은 삭제했다. 실제 root에는 `apply`하지 않았다.
 
-미승인 역할의 접근 거부와 일반 적용 역할의 버킷 삭제 거부는 아직 검증하지 않았다. 후속 역할과 정책을 마련한 뒤 실제 유효 권한을 확인하며, 이슈 #46은 그 결과까지 열린 상태로 유지한다.
+이후 CodeBuild 실행 역할과 버킷 정책을 마련해 미승인 역할의 접근 거부와 적용 역할의 버킷 삭제 거부를 아래와 같이 검증했다. 인프라 자원에 대한 적용 권한과 plan 승인·apply 절차는 #49에서 준비한다.
 
 같은 날 임시 시험 역할을 생성해 검증을 시도했으나 현재 인증 주체가 AWS 계정 루트여서 직접 STS 역할 전환이 거부됐다. 시험 역할과 전용 객체는 정리했다. 후속 실제 접근·거부 시험은 수동 관리할 CodeBuild 실행 역할을 통해 진행할 수 있다. 임시 역할의 결과는 운영 역할의 유효 권한을 대신 증명하지 않는다. 실제 state 버킷에 삭제 요청을 보내지 않는다. [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)
 
 이후 격리된 임시 CodeBuild 프로젝트와 서비스 역할 두 개로 시험했다. 허용 역할의 시험 객체 읽기와 잠금 객체 쓰기·읽기·삭제가 성공했고, 같은 역할의 시험 state 객체 삭제와 미승인 역할의 시험 객체 읽기는 AccessDenied로 거부됐다. 허용 역할의 버킷 삭제는 IAM 정책 시뮬레이션에서 거부됐다. 실제 버킷 삭제 요청은 보내지 않았다. 임시 프로젝트·역할·객체 버전은 정리했다. 이는 시험 역할에 대한 결과이며, 수동으로 마련할 운영 CodeBuild 역할의 실제 정책과 접근 검증은 남아 있다. IAM 시뮬레이션은 실제 요청 및 모든 정책 조합 검증을 대체하지 않는다. [IAM 시뮬레이션 제한](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
 
-후속 #48에서 수동 생성한 초기 plan 역할은 state 객체·그 버전·버킷 삭제를 명시적으로 거부하며 IAM 시뮬레이션으로 각 거부를 확인했다. 해당 CodeBuild 역할로 격리된 key에서 Terraform 1.17.2 원격 초기화와 plan을 실행한 뒤 시험 객체 버전을 정리했다. 이 역할은 인프라 적용 권한이 없는 초기 plan 기반이다. 별도 apply 역할의 유효 권한과 미승인 접근을 검증한 것은 아니므로 #46은 열린 상태다. [실행 기반 기록](../operations/codebuild/terraform-runner/README.md)
+후속 #48에서 수동 생성한 초기 plan 역할은 state 객체·그 버전·버킷 삭제를 명시적으로 거부하며 IAM 시뮬레이션으로 각 거부를 확인했다. 해당 CodeBuild 역할로 격리된 key에서 Terraform 1.17.2 원격 초기화와 plan을 실행한 뒤 시험 객체 버전을 정리했다. 이 역할은 인프라 적용 권한이 없는 초기 plan 기반이다. [실행 기반 기록](../operations/codebuild/terraform-runner/README.md)
+
+같은 날 별도의 초기 apply 역할과 CodeBuild 프로젝트를 수동 생성했다. 역할은 Terraform state 및 잠금에 필요한 범위만 허용하며 인프라 리소스 적용 권한은 아직 없다. 이 역할로 격리된 Terraform 초기화·plan이 성공했고, 버킷·state 삭제 명시적 거부를 IAM 시뮬레이션으로 확인했다.
+
+사용자 승인에 따라 루트 계정과 두 CodeBuild 역할을 제외한 모든 주체의 버킷 접근을 명시적으로 거부하는 버킷 정책을 적용했다. 루트·두 CodeBuild 역할의 정상 접근과 IAM에 S3 읽기를 허용받은 미승인 임시 역할의 실제 foundation state key 접근 거부를 확인했다. 정책은 퍼블릭이 아니며 임시 역할과 객체는 정리했다. 추가 운영자·AWS 서비스가 state에 접근하려면 정책을 검토해야 한다. apply 역할의 권한을 확대하거나 정책을 변경할 때는 유효 권한을 다시 검증한다.

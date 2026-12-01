@@ -1,0 +1,9 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - test "${#APPROVED_COMMIT}" = 40 && [[ "$APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+      - git clone --quiet --depth 1 --single-branch --branch develop https://github.com/hwaryongsunjeong/PaperBird.git /tmp/paperbird-source
+      - test "$(git -C /tmp/paperbird-source rev-parse HEAD)" = "$APPROVED_COMMIT"
+      - bash /tmp/paperbird-source/infra/operations/codebuild/terraform-runner/run-reviewed-plan.sh
