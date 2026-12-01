@@ -7,26 +7,55 @@ import {
   Users,
   Settings,
   PanelLeftClose,
+  PanelLeftOpen,
   ChevronUp,
-  Bell,
-  CircleHelp,
-  Search,
-  ArrowUpToLine,
+  ChevronsUpDown,
+  Check,
   Menu as MenuIcon,
   Layers,
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import {
   Dialog,
   DialogTrigger,
   DialogContent,
   DialogTitle,
 } from '../ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from '../ui/dropdown-menu';
 import { Menu } from '../workspace/Menu';
-import { Badge, Shell, Side, Main, Rail } from './styles';
+import { subscribe, useStored } from '../workspace/useStored';
+import {
+  colors,
+  readSpace,
+  type Color,
+  type Space,
+} from '../workspace/spacePreview';
+import { sampleIds, sampleSpaces } from './sample';
+import { ShellTools, ShellTooltip } from './ShellTools';
+import { Badge, Shell, Side, Main } from './styles';
+
+const compactQuery = '(max-width: 1440px)';
+function subscribeCompact(change: () => void) {
+  const query = window.matchMedia(compactQuery);
+  query.addEventListener('change', change);
+  return () => query.removeEventListener('change', change);
+}
 function Mark() {
   return <Image src="/images/bird-emblem.webp" width={32} height={24} alt="" />;
 }
@@ -34,10 +63,12 @@ export function Initial({
   name,
   color,
   small = false,
+  abbreviation,
 }: {
   name: string;
   color: string;
   small?: boolean;
+  abbreviation?: string;
 }) {
   return (
     <Badge
@@ -49,10 +80,11 @@ export function Initial({
           : {}),
       }}
     >
-      {Array.from(name).slice(0, 2).join('')}
+      {abbreviation?.trim() || Array.from(name).slice(0, 2).join('')}
     </Badge>
   );
 }
+
 export function AppFrame({
   children,
   spaces,
@@ -67,9 +99,114 @@ export function AppFrame({
   home?: boolean;
 }) {
   const path = usePathname();
-  const [compact, setCompact] = useState(false);
+  const searchLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (path === '/search') return;
+    const openSearch = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        event.key !== '/' ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        document.querySelector('[role="dialog"][data-state="open"]') ||
+        (target instanceof HTMLElement &&
+          (target.isContentEditable ||
+            target.closest(
+              'input, textarea, select, [contenteditable="true"]',
+            )))
+      )
+        return;
+      event.preventDefault();
+      // Use the same link event as ordinary navigation so editor draft guards run.
+      searchLink.current?.click();
+    };
+    document.addEventListener('keydown', openSearch);
+    return () => document.removeEventListener('keydown', openSearch);
+  }, [path]);
+  const narrow = useSyncExternalStore(
+    subscribeCompact,
+    () => window.matchMedia(compactQuery).matches,
+    () => false,
+  );
+  const [preferredCompact, setPreferredCompact] = useStored<boolean | null>(
+    'sidebar-compact',
+    null,
+  );
+  const compact = preferredCompact ?? narrow;
+  const [opened, setOpened] = useState('');
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [groups, setGroups] = useStored<Record<string, boolean>>(
+    'sidebar-groups',
+    { 문서: true, 멤버: true },
+  );
+  const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
+  const [menuPath, setMenuPath] = useState(path);
+  if (menuPath !== path) {
+    setMenuPath(path);
+    setGroupToggles({});
+  }
   const main = useRef<HTMLElement>(null);
-
+  const homeUrl = sample ? '/preview/home' : '/';
+  const localSpaceRaw = useSyncExternalStore(
+    subscribe,
+    () => JSON.stringify(readSpace()),
+    () => 'null',
+  );
+  const localSpace = JSON.parse(localSpaceRaw) as Space | null;
+  const availableSpaces = sample
+    ? sampleSpaces
+    : spaces.length
+      ? spaces
+      : localSpace
+        ? [{ name: localSpace.name, color: colors[localSpace.color] }]
+        : [];
+  const selectedIndex = sample
+    ? Math.max(0, sampleIds.indexOf(base.split('/')[2]))
+    : 0;
+  const currentSpace = availableSpaces[selectedIndex];
+  const activeSpaceId = decodeURIComponent(base.split('/')[2] || 'demo');
+  const [savedAppearance] = useStored<{ color?: Color; abbreviation?: string }>(
+    activeSpaceId + '/settings',
+    {},
+  );
+  const [appearancePreview, setAppearancePreview] = useState<{
+    spaceId: string;
+    color: Color;
+    abbreviation: string;
+  } | null>(null);
+  useEffect(() => {
+    const preview = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail === null) setAppearancePreview(null);
+      else if (
+        detail &&
+        typeof detail.spaceId === 'string' &&
+        Object.hasOwn(colors, detail.color) &&
+        typeof detail.abbreviation === 'string'
+      )
+        setAppearancePreview(detail);
+    };
+    window.addEventListener('pb-space-appearance-preview', preview);
+    return () =>
+      window.removeEventListener('pb-space-appearance-preview', preview);
+  }, []);
+  const appearance =
+    appearancePreview?.spaceId === activeSpaceId
+      ? appearancePreview
+      : savedAppearance;
+  const shownSpace = currentSpace
+    ? {
+        ...currentSpace,
+        color:
+          appearance.color && Object.hasOwn(colors, appearance.color)
+            ? colors[appearance.color]
+            : currentSpace.color,
+        abbreviation: appearance.abbreviation,
+      }
+    : null;
   const sections: Record<string, string> = {
     템플릿: 'templates',
     블록: 'blocks',
@@ -78,142 +215,327 @@ export function AppFrame({
     관리: 'settings',
     초대: 'members?invite=1',
   };
+  function groupActive(label: string) {
+    return label === '문서'
+      ? ['templates', 'blocks', 'reports', 'docs'].some((part) =>
+          path.startsWith(base + '/' + part),
+        )
+      : path.startsWith(base + '/members');
+  }
   return (
-    <Shell data-compact={compact}>
-      {' '}
-      <Side aria-label="사이드바">
-        <header>
-          <Mark />
-          <strong className="wide">PaperBird</strong>
-          <button
-            type="button"
-            aria-label="사이드바 너비 전환"
-            aria-expanded={!compact}
-            onClick={() => setCompact((v) => !v)}
-          >
-            <PanelLeftClose size={18} />
-          </button>
-        </header>
-        <div className="workspace">
-          {spaces[0] ? (
-            <>
-              <Initial {...spaces[0]} />
-              <div className="wide">
-                <b>{spaces[0].name}</b>
-                <small>스페이스{sample ? ' · 라온게임즈' : ''}</small>
-              </div>
-            </>
-          ) : (
-            <>
-              <span aria-hidden>
-                <Layers size={18} />
-              </span>
-              <span className="wide">내 스페이스</span>
-            </>
-          )}
-        </div>
-        <nav aria-label="홈 메뉴">
-          <Link
-            href={sample ? '/preview/home' : '/'}
-            aria-label="홈"
-            className={home ? 'navitem active' : 'navitem'}
-            aria-current={home ? 'page' : undefined}
-          >
-            <House size={18} /> <span className="wide">홈</span>
-          </Link>
-          <Link
-            href={base + '/board'}
-            aria-current={path === base + '/board' ? 'page' : undefined}
-            className="navitem"
-            title="보드"
-          >
-            <Columns3 size={18} /> <span className="wide">보드</span>
-          </Link>
-          {[
-            ['문서', '템플릿', '블록', '전달받은 보고서'],
-            ['멤버', '구성원 보기', '관리', '초대'],
-          ].map(([label, ...items]) => (
-            <details open key={label}>
-              <summary aria-label={label}>
-                {label === '문서' ? <File size={18} /> : <Users size={18} />}
-                <span className="wide">{label}</span>
-                <ChevronUp className="disclosure wide" size={14} />
-              </summary>
-              <div className="wide">
-                {items.map((i) => (
-                  <p key={i}>
-                    <Link
-                      aria-current={
-                        path === base + '/' + sections[i] ? 'page' : undefined
-                      }
-                      href={base + '/' + sections[i]}
-                    >
-                      {i}
-                      {(i === '관리' || i === '초대') && (
-                        <small className="adminTag">관리자</small>
-                      )}
-                    </Link>
-                  </p>
-                ))}
-              </div>
-            </details>
-          ))}
-          <Link
-            href={base + '/settings'}
-            aria-current={path === base + '/settings' ? 'page' : undefined}
-            className="navitem"
-            title="설정"
-          >
-            <Settings size={18} /> <span className="wide">설정</span>
-          </Link>
-        </nav>
-        <Link className="profile" href="/me">
-          <UserAvatar name="이승열" size="profile" online />
-          <div className="wide">
-            <b>{sample ? '이승열' : '내 정보'}</b>
-            {sample && <small>seungyeol@raongames.io</small>}
-          </div>
-          {sample && <small className="roleTag wide">임원</small>}
-        </Link>
-      </Side>
-      <Main ref={main} data-workspace={!home}>
-        <Dialog>
-          <DialogTrigger asChild>
-            <button className="menuToggle">
-              <MenuIcon size={17} /> 메뉴
+    <>
+      <Link
+        ref={searchLink}
+        href="/search"
+        className="hidden"
+        tabIndex={-1}
+        aria-hidden
+      >
+        통합 검색
+      </Link>
+      <Shell data-compact={compact}>
+        <Side aria-label="사이드바">
+          <header>
+            <Link
+              className="shellLogo"
+              href={homeUrl}
+              aria-label="PaperBird 홈"
+            >
+              <Mark />
+              <strong className="wide">PaperBird</strong>
+            </Link>
+            <button
+              type="button"
+              className="collapseButton"
+              aria-label={compact ? '사이드바 펼치기' : '사이드바 접기'}
+              aria-expanded={!compact}
+              onClick={() => {
+                setOpened('');
+                setPreferredCompact(!compact);
+              }}
+            >
+              {compact ? (
+                <PanelLeftOpen size={18} />
+              ) : (
+                <PanelLeftClose size={18} />
+              )}
             </button>
-          </DialogTrigger>
-          <DialogContent
-            aria-describedby={undefined}
-            className="max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2"
+          </header>
+          <DropdownMenu
+            open={opened === 'space'}
+            onOpenChange={(open) => setOpened(open ? 'space' : '')}
           >
-            <DialogTitle>전체 메뉴</DialogTitle>
-            <Menu space={base.split('/').pop()} />
-          </DialogContent>
-        </Dialog>
-        {children}
-      </Main>
-      <Rail aria-label="도구">
-        <Link className="tool" href="/notifications" aria-label="알림">
-          <Bell size={19} />
-        </Link>
-        <Link className="tool brand" href={base + '/omok'} aria-label="오목이">
-          <span className="mascot" aria-hidden />
-        </Link>
-        <Link className="tool" href="/contact" aria-label="문의하기">
-          <CircleHelp size={18} />
-        </Link>
-        <Link className="tool" href="/search" aria-label="통합 검색">
-          <Search size={18} />
-        </Link>
-        <button
-          type="button"
-          aria-label="맨 위로"
-          onClick={() => main.current?.scrollTo({ top: 0 })}
-        >
-          <ArrowUpToLine size={18} />
-        </button>
-      </Rail>
-    </Shell>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="workspace"
+                type="button"
+                aria-label="스페이스 선택"
+              >
+                {shownSpace ? (
+                  <>
+                    <Initial {...shownSpace} />
+                    <span className="wide">
+                      <b>{shownSpace.name}</b>
+                      <small>스페이스{sample ? ' · 라온게임즈' : ''}</small>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Layers size={18} />
+                    <span className="wide">내 스페이스</span>
+                  </>
+                )}
+                <ChevronsUpDown className="wide workspaceChevron" size={14} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="pb-shell-menu spaceMenu"
+              side={compact ? 'right' : 'bottom'}
+              align="start"
+              sideOffset={8}
+            >
+              {sample && (
+                <>
+                  <DropdownMenuLabel>
+                    라온게임즈 <Check size={14} aria-label="현재 회사" />
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuLabel>내 스페이스</DropdownMenuLabel>
+              {availableSpaces.map((space, i) => (
+                <DropdownMenuItem key={space.name} asChild>
+                  <Link
+                    href={
+                      (sample ? '/spaces/' + sampleIds[i] : base) + '/board'
+                    }
+                    data-selected={selectedIndex === i}
+                  >
+                    <Initial
+                      {...(selectedIndex === i && shownSpace
+                        ? shownSpace
+                        : space)}
+                      small
+                    />
+                    <span>
+                      <b>{space.name}</b>
+                      <small>{sample ? sampleSpaces[i].role : '임원'}</small>
+                    </span>
+                    {selectedIndex === i && <Check size={16} />}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+              {!availableSpaces.length && (
+                <DropdownMenuItem asChild>
+                  <Link href="/onboarding/space">스페이스 만들기</Link>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <nav aria-label="홈 메뉴">
+            <ShellTooltip label="홈">
+              <Link
+                href={homeUrl}
+                aria-label="홈"
+                className={home ? 'navitem active' : 'navitem'}
+                aria-current={home ? 'page' : undefined}
+              >
+                <House size={18} />
+                <span className="wide">홈</span>
+              </Link>
+            </ShellTooltip>
+            <ShellTooltip label="보드">
+              <Link
+                href={base + '/board'}
+                aria-label="보드"
+                aria-current={path === base + '/board' ? 'page' : undefined}
+                className="navitem"
+              >
+                <Columns3 size={18} />
+                <span className="wide">보드</span>
+              </Link>
+            </ShellTooltip>
+            {[
+              ['문서', '템플릿', '블록', '전달받은 보고서'],
+              ['멤버', '구성원 보기', '관리', '초대'],
+            ].map(([label, ...items]) => {
+              const Icon = label === '문서' ? File : Users;
+              const active = groupActive(label);
+              const expanded = groupToggles[label] ?? (active || groups[label]);
+              const links = items.map((item) => (
+                <Link
+                  key={item}
+                  aria-current={
+                    path === base + '/' + sections[item] ||
+                    (item === '전달받은 보고서' &&
+                      path.startsWith(base + '/reports/'))
+                      ? 'page'
+                      : undefined
+                  }
+                  href={base + '/' + sections[item]}
+                >
+                  {item}
+                  {(item === '관리' || item === '초대') && (
+                    <span className="adminTag">관리자</span>
+                  )}
+                </Link>
+              ));
+              return compact ? (
+                <DropdownMenu
+                  key={label}
+                  open={opened === label}
+                  onOpenChange={(open) => setOpened(open ? label : '')}
+                >
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className={'navitem' + (active ? ' active' : '')}
+                      aria-label={label}
+                    >
+                      <Icon size={18} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    side="right"
+                    align="start"
+                    sideOffset={12}
+                    className="pb-shell-menu"
+                  >
+                    <DropdownMenuLabel>{label}</DropdownMenuLabel>
+                    {links.map((link) => (
+                      <DropdownMenuItem key={link.key} asChild>
+                        {link}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <div className="sidebarGroup" key={label}>
+                  <button
+                    type="button"
+                    className="navitem"
+                    aria-expanded={!!expanded}
+                    aria-controls={'sidebar-' + label}
+                    onClick={() => {
+                      setGroupToggles((current) => ({
+                        ...current,
+                        [label]: !expanded,
+                      }));
+                      setGroups((current) => ({
+                        ...current,
+                        [label]: !expanded,
+                      }));
+                    }}
+                  >
+                    <Icon size={18} />
+                    <span>{label}</span>
+                    <ChevronUp
+                      className="disclosure"
+                      size={14}
+                      data-open={expanded}
+                    />
+                  </button>
+                  <div
+                    id={'sidebar-' + label}
+                    className="sidebarSubmenu"
+                    hidden={!expanded}
+                  >
+                    {links}
+                  </div>
+                </div>
+              );
+            })}
+            <ShellTooltip label="설정">
+              <Link
+                href={base + '/settings'}
+                aria-label="설정"
+                aria-current={path === base + '/settings' ? 'page' : undefined}
+                className="navitem"
+              >
+                <Settings size={18} />
+                <span className="wide">설정</span>
+              </Link>
+            </ShellTooltip>
+          </nav>
+          <DropdownMenu
+            open={opened === 'profile'}
+            onOpenChange={(open) => setOpened(open ? 'profile' : '')}
+          >
+            <DropdownMenuTrigger asChild>
+              <button
+                className="profile"
+                type="button"
+                aria-label="내 계정 메뉴"
+              >
+                <UserAvatar name="이승열" size="profile" online />
+                <span className="wide">
+                  <b>{sample ? '이승열' : '내 정보'}</b>
+                  {sample && <small>seungyeol@raongames.io</small>}
+                </span>
+                {sample && <span className="roleTag wide">임원</span>}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="pb-shell-menu profileMenu"
+              side={compact ? 'right' : 'top'}
+              align="start"
+              sideOffset={8}
+            >
+              {[
+                ['프로필', '/me'],
+                ['계정 설정', '/me'],
+                ['계정 전환', '/login'],
+              ].map(([label, href]) => (
+                <DropdownMenuItem key={label} asChild>
+                  <Link href={href}>{label}</Link>
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" asChild>
+                <Link href="/login">로그아웃</Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </Side>
+        <Main ref={main} data-workspace={!home}>
+          <Dialog open={mobileMenu} onOpenChange={setMobileMenu}>
+            <DialogTrigger asChild>
+              <button className="menuToggle">
+                <MenuIcon size={17} /> 메뉴
+              </button>
+            </DialogTrigger>
+            <DialogContent
+              aria-describedby={undefined}
+              onPointerDownOutside={(event) => event.preventDefault()}
+              className="max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2"
+            >
+              <DialogTitle>전체 메뉴</DialogTitle>
+              <div
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest('a'))
+                    setMobileMenu(false);
+                }}
+              >
+                <Menu space={base.split('/').pop()} />
+              </div>
+            </DialogContent>
+          </Dialog>
+          {children}
+        </Main>
+        <ShellTools
+          base={base}
+          sample={sample}
+          scrollToTop={() =>
+            main.current?.scrollTo({
+              top: 0,
+              behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+                .matches
+                ? 'auto'
+                : 'smooth',
+            })
+          }
+        />
+      </Shell>
+    </>
   );
 }

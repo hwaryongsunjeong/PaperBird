@@ -1,6 +1,6 @@
 'use client';
 import { UserAvatar } from '../UserAvatar';
-import { ChevronRight, ArrowRight } from 'lucide-react';
+import { ChevronRight, ChevronDown, ArrowRight, Check } from 'lucide-react';
 import { AppFrame, Initial } from './AppFrame';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -14,6 +14,13 @@ import {
   reports,
 } from './sample';
 import { Spaces, Card, Columns, Box } from './styles';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '../ui/dropdown-menu';
+import { useStored } from '../workspace/useStored';
 const subscribe = () => () => {};
 export function Dashboard({ sample = false }: { sample?: boolean }) {
   const ready = useSyncExternalStore(
@@ -40,6 +47,42 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
   const spaceBase = (index: number) =>
     sample ? '/spaces/' + sampleIds[index] : base;
   const reaction = sample ? reactions[selected] : undefined;
+  const [demoRead, markDemoRead] = useStored<string[]>('demo/read-reports', []);
+  const [puzzleRead, markPuzzleRead] = useStored<string[]>(
+    'block-puzzle/read-reports',
+    [],
+  );
+  const [documentRead, markDocumentRead] = useStored<string[]>(
+    'home-read-documents',
+    [],
+  );
+  const documentUrl = (
+    title: string,
+    space: number,
+    tag: string,
+    state: string,
+  ) =>
+    spaceBase(space) +
+    (tag === 'reaction'
+      ? '/reports/week4'
+      : '/docs/' +
+        encodeURIComponent(title) +
+        (state === 'draft' ? '/edit' : ''));
+  function openReport(title: string, index: number) {
+    if (index < 2)
+      (index === 0 ? markDemoRead : markPuzzleRead)((current) =>
+        current.includes('week4') ? current : [...current, 'week4'],
+      );
+    else
+      markDocumentRead((current) =>
+        current.includes(title) ? current : [...current, title],
+      );
+    router.push(
+      index < 2
+        ? spaceBase(index) + '/reports/week4'
+        : base + '/docs/' + encodeURIComponent(title),
+    );
+  }
   return (
     <AppFrame spaces={spaces} base={base} sample={sample} home>
       <header>
@@ -92,7 +135,12 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
       <Columns>
         <Box>
           <h2>최근 문서</h2>
-          <div className="documents-table-scroll">
+          <div
+            className="documents-table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="최근 문서 표"
+          >
             <table>
               <thead>
                 <tr>
@@ -116,17 +164,21 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                       state,
                       author,
                     ]) => (
-                      <tr key={title}>
+                      <tr
+                        key={title}
+                        data-clickable="true"
+                        onClick={(event) => {
+                          if (
+                            !(event.target as HTMLElement).closest('button, a')
+                          )
+                            router.push(documentUrl(title, space, tag, state));
+                        }}
+                      >
                         <td>
                           <button
                             className="textButton"
                             onClick={() =>
-                              router.push(
-                                spaceBase(space) +
-                                  '/docs/' +
-                                  encodeURIComponent(title) +
-                                  (state === 'draft' ? '/edit' : ''),
-                              )
+                              router.push(documentUrl(title, space, tag, state))
                             }
                           >
                             {title}
@@ -179,17 +231,33 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             <div className="heading">
               <h2>이번 주 유저 반응</h2>
               {spaces.length > 0 && (
-                <select
-                  aria-label="유저 반응 스페이스"
-                  value={selected}
-                  onChange={(e) => setSelected(Number(e.target.value))}
-                >
-                  {spaces.map((s, i) => (
-                    <option key={s.name} value={i}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="reactionSelect"
+                      aria-label={
+                        '유저 반응 스페이스: ' + spaces[selected].name
+                      }
+                    >
+                      <Initial {...spaces[selected]} small />
+                      {spaces[selected].name}
+                      <ChevronDown size={13} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="pb-shell-menu">
+                    {spaces.map((space, i) => (
+                      <DropdownMenuItem
+                        key={space.name}
+                        onSelect={() => setSelected(i)}
+                      >
+                        <Initial {...space} small />
+                        {space.name}
+                        {selected === i && <Check size={14} />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
             {reaction ? (
@@ -201,7 +269,10 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                       11월 4주 · Steam 추천 비율 · 리뷰 {reaction.reviews}건
                     </small>
                     <br />
-                    <span className="delta">
+                    <span
+                      className="delta"
+                      data-direction={reaction.change < 0 ? 'down' : 'up'}
+                    >
                       지난주 대비 {reaction.change < 0 ? '▼' : '▲'}{' '}
                       {Math.abs(reaction.change)}%p
                     </span>
@@ -235,7 +306,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                 </button>
               </>
             ) : (
-              <p className="empty">아직 유저 반응 보고서가 없어요.</p>
+              <p className="empty">아직 받은 보고서가 없어요</p>
             )}
           </Box>
           <Box style={{ background: 'var(--pb-surface-muted)', flex: 1 }}>
@@ -250,16 +321,23 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             {sample ? (
               <ul className="reports">
                 {reports.map((r, i) => (
-                  <li key={r}>
+                  <li
+                    key={r}
+                    onClick={(event) => {
+                      if (!(event.target as HTMLElement).closest('button'))
+                        openReport(r, i);
+                    }}
+                    data-unread={
+                      i === 0
+                        ? !demoRead.includes('week4')
+                        : i === 1
+                          ? !puzzleRead.includes('week4')
+                          : !documentRead.includes(r)
+                    }
+                  >
                     <button
                       className="textButton"
-                      onClick={() =>
-                        router.push(
-                          i < 2
-                            ? spaceBase(i) + '/reports/week4'
-                            : base + '/docs/' + encodeURIComponent(r),
-                        )
-                      }
+                      onClick={() => openReport(r, i)}
                     >
                       <b>{r}</b>
                       <small>
