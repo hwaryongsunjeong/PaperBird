@@ -5,8 +5,23 @@ import { downloadReport } from './reportPdf';
 import { sampleName, sampleIds, reactions } from '../home/sample';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Workspace, Field } from './UI';
+import { deliveredDocs } from './fixtures';
+import { Workspace, Field, Tabs } from './UI';
 const weeks = [4, 3, 2, 1];
+const aspects = [
+  '최적화',
+  '버그 · 안정성',
+  '결제 · BM',
+  '밸런스',
+  '조작감',
+  '그래픽 · 연출',
+];
+const negativeShares = [
+  [44, 42, 35, 22, 13, 7],
+  [36, 38, 30, 24, 13, 8],
+  [30, 33, 24, 21, 15, 10],
+  [28, 31, 26, 23, 16, 9],
+];
 
 import { WeeklyTrend, SentimentBars } from './ReportCharts';
 export function Reports({
@@ -25,15 +40,15 @@ export function Reports({
   const scores = [
     current,
     current - (reaction?.change ?? -4),
-    current - 3,
-    current - 8,
+    current + 5,
+    current + 2,
   ];
   const counts = [
     space === 'demo'
       ? 312
       : Number((reaction?.reviews ?? '312').replaceAll(',', '')),
     284,
-    267,
+    301,
     240,
   ];
   const [exportState, setExportState] = useState<'idle' | 'busy' | 'error'>(
@@ -43,6 +58,28 @@ export function Reports({
     compare = id === 'compare',
     week = Math.max(1, Math.min(4, Number(id?.replace('week', '')) || 4)),
     pos = 4 - week;
+  const recommendations = counts.map((count, i) =>
+    Math.round((count * scores[i]) / 100),
+  );
+  const negatives = counts.map((count, i) => count - recommendations[i]);
+  const negativeChange = negatives[pos] - (negatives[pos + 1] ?? 67);
+  const metrics = [
+    [
+      '추천 비율',
+      scores[pos] + '%',
+      '지난주 ' + (scores[pos + 1] ?? 72) + '% → 이번 주 ' + scores[pos] + '%',
+    ],
+    [
+      '리뷰 수',
+      counts[pos] + '건',
+      '추천 ' + recommendations[pos] + ' · 비추천 ' + negatives[pos],
+    ],
+    [
+      '지난주 대비 비추천',
+      (negativeChange >= 0 ? '+' : '') + negativeChange + '건',
+      '최적화 · 결제 언급이 대부분',
+    ],
+  ];
   const [picked, setPicked] = useState<number[]>([]),
     [a, A] = useState(weeks.includes(Number(params.a)) ? Number(params.a) : 4),
     [b, B] = useState(weeks.includes(Number(params.b)) ? Number(params.b) : 3),
@@ -53,6 +90,34 @@ export function Reports({
       '대표 리뷰',
     ]),
     [orientation, setOrientation] = useState('세로');
+  const [filter, setFilter] = useState('전체'),
+    [query, setQuery] = useState('');
+  const rows = weeks
+    .flatMap((w, i) => [
+      {
+        title: '11월 ' + w + '주 유저 반응 보고서',
+        type: '유저 반응',
+        date: '11/' + (w * 7 - 1) + ' 18:00',
+        author: '자동 생성',
+        url: list + '/week' + w,
+        week: w,
+        unread: i < 2,
+      },
+      {
+        ...deliveredDocs[i],
+        type: '확정 문서',
+        url: base + '/docs/' + encodeURIComponent(deliveredDocs[i].title),
+        week: 0,
+        unread: i === 0,
+      },
+    ])
+    .filter(
+      (row) =>
+        (filter === '전체' ||
+          filter === row.type ||
+          (filter === '안 읽음' && row.unread)) &&
+        row.title.includes(query),
+    );
   const [dialogOpen, setDialogOpen] = useState(params.export === '1');
   const weekSelect = (value: number, change: (n: number) => void) => (
     <select value={value} onChange={(e) => change(Number(e.target.value))}>
@@ -76,7 +141,24 @@ export function Reports({
     >
       {!id ? (
         <>
-          <div className="actions">
+          <p className="viewSubtitle">
+            새로 전달된 보고서 3건 · 유저 반응 보고서는 매주 금요일 18:00에
+            도착해요
+          </p>
+          <div className="reportFilters">
+            <Tabs
+              items={['전체', '안 읽음', '유저 반응', '확정 문서']}
+              value={filter}
+              onChange={setFilter}
+            />
+            <input
+              type="search"
+              aria-label="제목 검색"
+              placeholder="제목 검색"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+
             <Link
               aria-disabled={picked.length !== 2}
               className="button"
@@ -96,42 +178,59 @@ export function Reports({
             <table>
               <thead>
                 <tr>
-                  {['선택', '보고서', '스페이스', '생성일', '상태'].map((x) => (
+                  {[
+                    '선택',
+                    '제목',
+                    '유형',
+                    '스페이스',
+                    '전달',
+                    '전달 시각',
+                    '핵심 지표',
+                  ].map((x) => (
                     <th key={x}>{x}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {weeks.map((w) => (
-                  <tr key={w}>
+                {rows.map(({ title, type, date, author, url, week: w }) => (
+                  <tr key={url}>
                     <td>
-                      <input
-                        type="checkbox"
-                        aria-label={w + '주 선택'}
-                        checked={picked.includes(w)}
-                        disabled={picked.length === 2 && !picked.includes(w)}
-                        onChange={(e) =>
-                          setPicked(
-                            e.target.checked
-                              ? [...picked, w]
-                              : picked.filter((n) => n !== w),
-                          )
-                        }
-                      />
+                      {w > 0 && (
+                        <input
+                          type="checkbox"
+                          aria-label={w + '주 선택'}
+                          checked={picked.includes(w)}
+                          disabled={picked.length === 2 && !picked.includes(w)}
+                          onChange={(e) =>
+                            setPicked(
+                              e.target.checked
+                                ? [...picked, w]
+                                : picked.filter((n) => n !== w),
+                            )
+                          }
+                        />
+                      )}
                     </td>
                     <td>
-                      <Link href={list + '/week' + w}>
-                        {sampleName(space)} 유저 반응 · 11월 {w}주
-                      </Link>
+                      <Link href={url}>{title}</Link>
+                    </td>
+                    <td>
+                      <span className="chip">{type}</span>
                     </td>
                     <td>{sampleName(space)}</td>
-                    <td>11/{w * 7 - 1}</td>
-                    <td>{w === 4 ? '새 보고서' : '전달 완료'}</td>
+                    <td>{author}</td>
+                    <td>{date}</td>
+                    <td>{w ? '추천 ' + scores[4 - w] + '%' : '–'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="reportFoot">
+            {rows.length
+              ? '나중에 합류한 구성원도 지난 유저 반응 보고서를 볼 수 있어요.'
+              : '검색 결과가 없어요.'}
+          </p>
         </>
       ) : compare ? (
         <>
@@ -158,6 +257,22 @@ export function Reports({
                     {[
                       ['추천 비율', scores[4 - a], scores[4 - b], '%'],
                       ['리뷰 수', counts[4 - a], counts[4 - b], '건'],
+                      [
+                        '추천',
+                        recommendations[4 - a],
+                        recommendations[4 - b],
+                        '건',
+                      ],
+                      [
+                        '비추천',
+                        Math.round(
+                          (counts[4 - a] * (100 - scores[4 - a])) / 100,
+                        ),
+                        Math.round(
+                          (counts[4 - b] * (100 - scores[4 - b])) / 100,
+                        ),
+                        '건',
+                      ],
                     ].map(([n, x, y, u]) => (
                       <tr key={n}>
                         <th>{n}</th>
@@ -181,15 +296,12 @@ export function Reports({
             )}
             {a !== b && (
               <section className="panel">
-                <h2>속성별 반응 비교</h2>
-                {['콘텐츠', '그래픽', '최적화', '버그'].map((label, i) => (
+                <h2>속성별 부정 비율</h2>
+                {aspects.map((label, i) => (
                   <div key={label} style={{ margin: '16px 0' }}>
                     <b>{label}</b>
                     {[a, b].map((w, j) => {
-                      const amount = Math.min(
-                        100,
-                        (reaction?.values[i] ?? 50) + (4 - w) * 2,
-                      );
+                      const amount = negativeShares[4 - w][i];
                       return (
                         <div
                           key={w}
@@ -203,8 +315,8 @@ export function Reports({
                           <span
                             style={{
                               height: 6,
-                              background: j ? '#da9276' : '#94bfb5',
-                              width: amount * 0.78 + '%',
+                              background: j ? '#d4d4d8' : '#da9276',
+                              width: amount * 1.8 + '%',
                             }}
                           />
                           <small>{amount}%</small>
@@ -216,11 +328,27 @@ export function Reports({
               </section>
             )}
           </div>
-          <Link href={list}>보고서 목록</Link>
+          <div className="comparisonSummary">
+            <p>
+              가장 늘어난 불만
+              <br />
+              <b>최적화</b>
+            </p>
+            <p>
+              언급이 많은 항목
+              <br />
+              <b>로딩 시간</b>
+            </p>
+            <Link href={list}>보고서 목록</Link>
+          </div>
         </>
       ) : (
         <>
-          <div className="actions">
+          <p className="viewSubtitle">
+            {sampleName(space)} · 11월 {week}주 수집 · 금요일 18:00 생성 ·
+            스페이스 전원에게 전달
+          </p>
+          <div className="actions reportActions">
             <Link
               className="button"
               href={list + '/compare?a=' + week + '&b=' + (week === 4 ? 3 : 4)}
@@ -232,14 +360,11 @@ export function Reports({
             </Button>
           </div>
           <div className="report-grid" data-print="주요 지표">
-            {[
-              ['추천 비율', scores[pos] + '%'],
-              ['리뷰 수', counts[pos] + '건'],
-              ['지난주 대비', scores[pos] - (scores[pos + 1] ?? 72) + '%p'],
-            ].map(([n, v]) => (
-              <article className="panel" key={n}>
-                <small>{n}</small>
-                <h2>{v}</h2>
+            {metrics.map(([label, value, note]) => (
+              <article className="panel" key={label}>
+                <small>{label}</small>
+                <h2>{value}</h2>
+                <small>{note}</small>
               </article>
             ))}
           </div>
@@ -254,11 +379,18 @@ export function Reports({
           <div className="report-grid" data-print="대표 리뷰">
             <section className="panel">
               <h2>대표 긍정 리뷰</h2>
-              <p>“업데이트 이후 콘텐츠가 풍부해졌어요.”</p>
+              <p>
+                “퍼즐 맞추는 손맛이 확실히 좋아졌어요. 겨울 이벤트 연출이 예뻐서
+                계속 하게 돼요.”
+              </p>
             </section>
             <section className="panel">
               <h2>대표 부정 리뷰</h2>
-              <p>“업데이트 뒤로 로딩이 너무 길어졌고 끊김이 아직 있어요.”</p>
+              <p>
+                “업데이트 뒤로 로딩이 너무 길어졌고 결제한 아이템도 늦게
+                들어와요.”
+              </p>
+              <small>플레이 18시간 · 도움이 돼요 96</small>
             </section>
             <section className="panel">
               <h2>급상승 부정 속성</h2>
@@ -338,6 +470,16 @@ export function Reports({
                   }}
                 >
                   <b>유저 반응 보고서</b>
+                  {include.includes('주간 추이') && (
+                    <div className="miniChart" aria-hidden>
+                      {scores
+                        .slice()
+                        .reverse()
+                        .map((score, i) => (
+                          <i key={i} style={{ height: score + '%' }} />
+                        ))}
+                    </div>
+                  )}
                   {include.map((section) => (
                     <p key={section}>{section}</p>
                   ))}

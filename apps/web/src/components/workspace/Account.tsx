@@ -26,6 +26,9 @@ export function Account({ space }: { space?: string }) {
   const [saved, persist] = useStored(key, {
     name: profile ? '이승열' : localName || sampleName(space || ''),
     game: localName || sampleName(space || 'demo'),
+    photo: '',
+    job: '대표 · PD',
+    description: '라이브 운영 팀의 보고서 공간이에요.',
     color: '차콜' as Color,
     notices: [true, true, true],
   });
@@ -38,6 +41,9 @@ export function Account({ space }: { space?: string }) {
     color = editedColor ?? localColor ?? saved.color ?? '차콜';
   const [tab, T] = useState(tabs[0]),
     [editedName, N] = useState<string | null>(null),
+    [photo, setPhoto] = useState<string | null>(null),
+    [job, setJob] = useState<string | null>(null),
+    [description, setDescription] = useState<string | null>(null),
     [editedGame, G] = useState<string | null>(null),
     [editedNotices, S] = useState<boolean[] | null>(null),
     [confirm, C] = useState(''),
@@ -49,17 +55,32 @@ export function Account({ space }: { space?: string }) {
     router = useRouter();
   return (
     <Workspace space={space} title={profile ? '마이페이지' : '스페이스 설정'}>
+      <p className="viewSubtitle">
+        {profile
+          ? '내 계정과 알림을 관리해요'
+          : name + ' 스페이스의 이름과 보고서 자동화를 관리해요'}
+      </p>
       <div className={profile ? 'profileLayout' : ''}>
         {profile && (
           <aside className="profileCard">
-            <UserAvatar name={name} size="profile" />
+            <UserAvatar
+              name={name}
+              size="portrait"
+              photo={photo ?? saved.photo}
+            />
             <h2>{name}</h2>
-            <small>라온게임즈</small>
+            <small>seungyeol@raongames.io</small>
+            <p className="chip">임원</p>
             <hr />
-            <b>내 스페이스</b>
+            <b>회사</b>
+            <p>라온게임즈</p>
+            <hr />
+            <b>소속 스페이스</b>
             {['테트리스RPG', '블록퍼즐 모바일', '신규 IP 프로토타입'].map(
               (n) => (
-                <p key={n}>{n}</p>
+                <p className="profileSpace" key={n}>
+                  {n}
+                </p>
               ),
             )}
           </aside>
@@ -73,7 +94,10 @@ export function Account({ space }: { space?: string }) {
               M('');
             }}
           />
-          <section className="panel" style={{ maxWidth: 820 }}>
+          <section
+            className="panel"
+            style={{ maxWidth: profile ? undefined : 880 }}
+          >
             <h2>{tab}</h2>
             {tab === '위험 구역' ? (
               <>
@@ -100,7 +124,18 @@ export function Account({ space }: { space?: string }) {
                   try {
                     const local = space === 'local' && readSpace();
                     if (local) saveSpace({ ...local, name, color });
-                    if (!persist({ name, game, notices, color })) return;
+                    if (
+                      !persist({
+                        name,
+                        game,
+                        notices,
+                        color,
+                        photo: photo ?? saved.photo,
+                        job: job ?? saved.job,
+                        description: description ?? saved.description,
+                      })
+                    )
+                      return;
                   } catch {
                     M('저장하지 못했어요. 다시 시도해 주세요.');
                     return;
@@ -118,7 +153,59 @@ export function Account({ space }: { space?: string }) {
                 {tab === '프로필' && (
                   <section>
                     <h3>프로필 사진</h3>
-                    <UserAvatar name={name} size="profile" />
+                    <div className="photoActions">
+                      <UserAvatar
+                        name={name}
+                        size="editor"
+                        photo={photo ?? saved.photo}
+                      />
+                      <label className="button">
+                        사진 변경
+                        <input
+                          className="sr-only"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              const bitmap = await createImageBitmap(file);
+                              const canvas = document.createElement('canvas');
+                              canvas.width = canvas.height = 128;
+                              const edge = Math.min(
+                                bitmap.width,
+                                bitmap.height,
+                              );
+                              canvas
+                                .getContext('2d')
+                                ?.drawImage(
+                                  bitmap,
+                                  (bitmap.width - edge) / 2,
+                                  (bitmap.height - edge) / 2,
+                                  edge,
+                                  edge,
+                                  0,
+                                  0,
+                                  128,
+                                  128,
+                                );
+                              bitmap.close();
+                              setPhoto(canvas.toDataURL('image/png'));
+                              M('');
+                            } catch {
+                              M('이미지를 열지 못했어요.');
+                            }
+                          }}
+                        />
+                      </label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setPhoto('')}
+                      >
+                        삭제
+                      </Button>
+                    </div>
                   </section>
                 )}
                 {tab === '프로필' || tab === '일반' ? (
@@ -131,14 +218,36 @@ export function Account({ space }: { space?: string }) {
                       />
                     </Field>
                     {profile ? (
-                      <p>소속 · 라온게임즈</p>
+                      <>
+                        <Field name="직함 · 직무">
+                          <input
+                            value={job ?? saved.job ?? ''}
+                            onChange={(e) => setJob(e.target.value)}
+                          />
+                        </Field>
+                        <Field name="이메일">
+                          <input readOnly value="seungyeol@raongames.io" />
+                        </Field>
+                        <small>이메일은 가입 계정이라 바꿀 수 없어요.</small>
+                      </>
                     ) : (
-                      <Field name="게임">
-                        <input
-                          value={game}
-                          onChange={(e) => G(e.target.value)}
-                        />
-                      </Field>
+                      <>
+                        <Field name="게임">
+                          <input
+                            value={game}
+                            onChange={(e) => G(e.target.value)}
+                          />
+                        </Field>
+                        <Field name="설명">
+                          <textarea
+                            value={description ?? saved.description ?? ''}
+                            onChange={(e) => setDescription(e.target.value)}
+                          />
+                        </Field>
+                        <Field name="소속 회사">
+                          <input readOnly value="라온게임즈" />
+                        </Field>
+                      </>
                     )}
                   </>
                 ) : tab === '보안' ? (
@@ -184,7 +293,25 @@ export function Account({ space }: { space?: string }) {
                     ))}
                   </>
                 )}
-                <Button type="submit">저장</Button>
+                <div className="actions">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      N(null);
+                      G(null);
+                      setJob(null);
+                      setPhoto(null);
+                      setDescription(null);
+                      setColor(null);
+                      S(null);
+                      M('');
+                    }}
+                  >
+                    취소
+                  </Button>
+                  <Button type="submit">저장</Button>
+                </div>
               </form>
             )}
             <p role="status">{msg}</p>

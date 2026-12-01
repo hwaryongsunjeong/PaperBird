@@ -7,7 +7,7 @@ import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Tabs, Workspace } from './UI';
-import { blocks, templates } from './fixtures';
+import { blockGroups, blocks, templates } from './fixtures';
 export function Library({
   base,
   space,
@@ -38,23 +38,21 @@ export function Library({
         ? stars.includes(n) || (template && custom.includes(n))
         : tab === 'Popular'
           ? 44 - i * 7 >= 20 && !custom.includes(n)
-          : template ||
-            tab === '전체' ||
-            ['텍스트', '데이터', '구성'][i % 3] === tab),
+          : template || tab === '전체' || blockGroups[i] === tab),
   );
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
       <div className="libraryHead">
         <p>
           {template
-            ? '양식을 고르면 오목이에서 미리 볼 수 있어요'
-            : '문서에 필요한 블록을 선택해 보세요'}
+            ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
+            : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
         </p>
         <div>
           {' '}
           <input
             aria-label="검색"
-            placeholder="이름으로 검색"
+            placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -109,10 +107,10 @@ export function Library({
       </WorkspaceDialog>
       {template && (
         <section
-          className="panel"
+          className="panel templateBanner"
           style={{
             background:
-              "linear-gradient(90deg,#fff8ee 5%,transparent 85%),url('/images/templates-banner.webp') center/cover",
+              "linear-gradient(90deg,#fff8ee 5%,transparent 85%),url('/images/templates-banner.webp') center 57%/cover",
             padding: 'clamp(20px,3vw,48px)',
           }}
         >
@@ -127,7 +125,7 @@ export function Library({
           items={
             template
               ? ['All', 'My Templates', 'Popular']
-              : ['전체', '텍스트', '데이터', '구성', '별표']
+              : ['전체', '패널', '작업·상태', '표·레이아웃', '텍스트', '별표']
           }
           value={tab}
           onChange={setTab}

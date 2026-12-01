@@ -1,9 +1,19 @@
 'use client';
 import { Button } from '../ui/button';
-import { Bell, FileText } from 'lucide-react';
+import {
+  Bell,
+  FileText,
+  MessageCircle,
+  Users,
+  CheckCheck,
+  Undo2,
+  Search as SearchIcon,
+} from 'lucide-react';
 import { useStored } from './useStored';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import Link from 'next/link';
+import { sampleName, sampleIds } from '../home/sample';
+import { useBoardDocuments } from './documentCatalog';
 import { Tabs, Workspace } from './UI';
 import { blocks, people, templates } from './fixtures';
 const entries = [
@@ -16,6 +26,11 @@ const entries = [
     '문서',
     '로딩 시간 최적화 개선 보고',
     '/spaces/demo/docs/' + encodeURIComponent('로딩 시간 최적화 개선 보고'),
+  ],
+  [
+    '문서',
+    '서버 점검 결과 보고',
+    '/spaces/block-puzzle/docs/' + encodeURIComponent('서버 점검 결과 보고'),
   ],
   ['보고서', '11월 4주 유저 반응 보고서', '/spaces/demo/reports/week4'],
   ...blocks.map((t) => [
@@ -30,16 +45,77 @@ const entries = [
     '/spaces/demo/templates?q=' + encodeURIComponent(t),
   ]),
 ];
+const snippets: Record<string, string> = {
+  '로딩 시간 최적화 개선 보고':
+    '첫 화면 진입 기준 평균 로딩 시간이 4.1초에서 2.6초로 줄었다. 저사양 기기는 추가 측정이 필요하다.',
+  '11월 4주차 주간 보고':
+    '이번 주 이슈 · 로딩 시간 관련 부정 리뷰가 늘었고, 개선안은 검토 중이다.',
+  '서버 점검 결과 보고':
+    '점검 이후 로딩 시간이 일시적으로 길어졌다는 문의가 접수되었다.',
+  '11월 4주 유저 반응 보고서':
+    '급상승 부정 속성 1위 · 로딩 시간 (지난주 14건 → 이번 주 33건)',
+  '개선 보고':
+    '문제 상황, 원인 분석, 개선안 순서로 정리해요. 로딩 시간 같은 성능 이슈에 쓰기 좋아요.',
+};
+const searchDates: Record<string, number> = {
+  '로딩 시간 최적화 개선 보고': 1201,
+  '11월 4주차 주간 보고': 1130,
+  '11월 4주 유저 반응 보고서': 1127,
+  '서버 점검 결과 보고': 1119,
+};
+
+function highlight(text: string, query: string) {
+  if (!query) return text;
+  return text.split(query).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <mark>{query}</mark>}
+      {part}
+    </Fragment>
+  ));
+}
+
 export function Search({ initial }: { initial: string }) {
-  const [q, Q] = useState(initial),
-    [tab, T] = useState('전체');
-  const found = entries.filter(
-    ([kind, title]) =>
-      (tab === '전체' || tab === kind) && title.includes(q.trim()),
-  );
+  const [q, Q] = useState(initial);
+  const [tab, T] = useState('전체');
+  const [space, setSpace] = useState('');
+  const [status, setStatus] = useState('');
+  const [sort, setSort] = useState('최근 수정순');
+  const demo = useBoardDocuments('demo');
+  const puzzle = useBoardDocuments('block-puzzle');
+  const query = q.trim();
+  const matches = entries
+    .map(([kind, title, url]) => {
+      const spaceId = url.split('/')[2];
+      const docs = spaceId === 'demo' ? demo : puzzle;
+      const doc =
+        kind === '문서' ? docs.find((d) => d.id === title) : undefined;
+      return {
+        kind,
+        title: doc?.title ?? title,
+        url,
+        snippet: snippets[title] ?? '',
+        status: doc?.status ?? (title === '서버 점검 결과 보고' ? '확정' : ''),
+        spaceId,
+        date: searchDates[title] ?? 0,
+      };
+    })
+    .filter(
+      (row) =>
+        (row.title + ' ' + row.snippet).includes(query) &&
+        (!space || row.spaceId === space) &&
+        (!status || status === row.status),
+    );
+  const found = matches
+    .filter((row) => tab === '전체' || row.kind === tab)
+    .sort((a, b) =>
+      sort === '이름순'
+        ? a.title.localeCompare(b.title, 'ko')
+        : b.date - a.date,
+    );
   return (
     <Workspace title="통합 검색">
-      <form className="toolbar" action="/search">
+      <form className="toolbar searchForm" action="/search">
+        <SearchIcon size={18} />
         <input
           aria-label="검색어"
           name="q"
@@ -50,28 +126,74 @@ export function Search({ initial }: { initial: string }) {
         />
         <Button variant="outline">검색</Button>
       </form>
-      <Tabs
-        items={['전체', '문서', '보고서', '템플릿', '블록', '구성원']}
-        value={tab}
-        onChange={T}
-      />
+      <div className="searchControls">
+        <Tabs
+          items={['전체', '문서', '보고서', '템플릿', '블록', '구성원']}
+          value={tab}
+          onChange={T}
+          label={(kind) =>
+            kind +
+            ' ' +
+            matches.filter((row) => kind === '전체' || row.kind === kind).length
+          }
+        />
+        <div className="searchFilters">
+          <select
+            aria-label="스페이스 필터"
+            value={space}
+            onChange={(e) => setSpace(e.target.value)}
+          >
+            <option value="">모든 스페이스</option>
+            {sampleIds.map((id) => (
+              <option key={id} value={id}>
+                {sampleName(id)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="상태 필터"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="">상태</option>
+            {['작성한 문서', '검토대기', '확정', '반려'].map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+          <select
+            aria-label="검색 결과 정렬"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option>최근 수정순</option>
+            <option>이름순</option>
+          </select>
+        </div>
+      </div>
       <section className="panel">
-        <h2>검색 결과 {found.length}개</h2>
+        <h2 className="sr-only">검색 결과 {found.length}개</h2>
         <ul className="list">
-          {found.map(([kind, title, url]) => (
+          {found.map(({ kind, title, url, spaceId, status, snippet }) => (
             <li className="discoveryRow" key={title}>
               <FileText size={18} />
               <div>
-                <small>{kind} · 테트리스RPG</small>
                 <h3>
-                  <Link href={url}>{title}</Link>
+                  <Link href={url}>
+                    {highlight(title, query)}
+                    {kind === '템플릿' && ' 템플릿'}
+                  </Link>
                 </h3>
+                {snippet && <p>{highlight(snippet, query)}</p>}
+                <small>
+                  {sampleName(spaceId)}　·　{status || kind}
+                </small>
               </div>
             </li>
           ))}
         </ul>
         {!found.length && <p>검색 결과가 없어요.</p>}
       </section>
+      <p className="searchNote">내가 볼 수 있는 스페이스와 문서만 검색돼요.</p>
     </Workspace>
   );
 }
@@ -130,22 +252,65 @@ export function Notifications() {
             (tab === '전체' ||
               tab === kind ||
               (tab === '읽지 않음' && !read.includes(i))) && (
-              <li className="discoveryRow" key={title}>
-                <Bell size={18} />
-                <div>
-                  <small>
-                    {kind} · {read.includes(i) ? '읽음' : '읽지 않음'}
-                  </small>
-                  <h3>
-                    <Link
-                      href={url}
-                      onClick={() => mark([...new Set([...read, i])])}
-                    >
-                      {title}
-                    </Link>
-                  </h3>
-                </div>
-              </li>
+              <Fragment key={title}>
+                {(i === 0 || i === 4) && (
+                  <li className="dayGroup">{i === 0 ? '오늘' : '지난 알림'}</li>
+                )}
+                <li className="discoveryRow" data-read={read.includes(i)}>
+                  {(() => {
+                    const Icon = [
+                      FileText,
+                      Bell,
+                      MessageCircle,
+                      Undo2,
+                      Users,
+                      CheckCheck,
+                    ][i];
+                    return <Icon size={18} />;
+                  })()}
+                  <div>
+                    <small>
+                      {kind} · {read.includes(i) ? '읽음' : '읽지 않음'}
+                    </small>
+                    <h3>
+                      <Link
+                        href={url}
+                        onClick={() => mark([...new Set([...read, i])])}
+                      >
+                        {title}
+                      </Link>
+                    </h3>
+                    <p>
+                      {
+                        [
+                          '검토를 요청했어요. 문서를 확인해 주세요.',
+                          '추천 비율 82%, 지난주보다 4%p 낮아졌어요.',
+                          '댓글에서 자세한 내용을 확인해 주세요.',
+                          '반려 사유를 확인하고 다시 검토를 요청해 주세요.',
+                          '직원 · 클라이언트 개발',
+                          '팀장이 문서를 확정했어요.',
+                        ][i]
+                      }
+                    </p>
+                  </div>
+                  <Link
+                    className="notificationAction"
+                    href={url}
+                    onClick={() => mark([...new Set([...read, i])])}
+                  >
+                    {
+                      [
+                        '검토하기',
+                        '보고서 보기',
+                        '보기',
+                        '사유 보기',
+                        '보기',
+                        '보기',
+                      ][i]
+                    }
+                  </Link>
+                </li>
+              </Fragment>
             ),
         )}
       </ul>

@@ -4,3 +4,4 @@
 - [공유 패키지(dist)를 먼저 빌드하지 않으면 앱이 새 clone에서 실패한다](2026-11-27-shared-package-prebuild.md) — L2 (재발 1회, L3 제안)
 - [로그인 폼의 기본 제출 방식 검사](2026-12-01-login-native-submit.md) — L3
 - [핸드오프의 참고용 화면을 작업 목록에서 제외한다](2026-12-01-reference-only-pages.md) — L3
+- [문서 상태 전이는 보드와 편집기에서 공유한다](2026-12-01-document-review-transition.md) — L3

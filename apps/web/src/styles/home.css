@@ -508,3 +508,24 @@
     }
   }
 }
+
+@layer components {
+  .pb-home-styles-side details p {
+    margin: 0;
+    padding-left: 32px;
+  }
+  .pb-home-styles-side details p a {
+    padding: 10px 12px;
+    min-height: 44px;
+  }
+  .pb-home-styles-box .bar {
+    margin-block: 6px;
+  }
+  .pb-home-styles-box .bar b {
+    text-align: right;
+    color: var(--pb-positive);
+  }
+  .pb-home-styles-box .bar:has(.fill[style*='improvement']) b {
+    color: var(--pb-improvement-fg);
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
+import { Initial } from '../home/AppFrame';
 import { UserAvatar } from '../UserAvatar';
 import { useState } from 'react';
 import { Workspace, Tabs, Field } from './UI';
@@ -158,11 +159,13 @@ export function Members({
       </div>
       <p role="status">{msg}</p>
       <WorkspaceDialog
+        className="sm:max-w-[560px]"
         title="구성원 초대"
         open={dialogOpen}
         onOpenChange={setDialogOpen}
       >
         <form
+          className="inviteForm"
           onSubmit={(e) => {
             e.preventDefault();
             const d = new FormData(e.currentTarget);
@@ -179,19 +182,42 @@ export function Members({
             setDialogOpen(false);
           }}
         >
+          <p className="muted">
+            이메일을 입력하고 함께할 역할과 스페이스를 선택해 주세요.
+          </p>
           <Field name="이메일">
-            <input type="email" multiple required name="emails" />
+            <input
+              type="email"
+              multiple
+              required
+              name="emails"
+              placeholder="이메일을 입력하세요"
+            />
           </Field>
-          <Field name="역할">
-            <select name="role">
-              <option>직원</option>
-              <option>팀장</option>
-            </select>
-          </Field>
-          <fieldset>
+          <fieldset className="roleChoices">
+            <legend>역할</legend>
+            {['직원', '팀장'].map((role, i) => (
+              <label key={role}>
+                <input
+                  type="radio"
+                  name="role"
+                  value={role}
+                  defaultChecked={i === 0}
+                />
+                {role}
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="spaceChoices">
             <legend>스페이스</legend>
             {(sampleIds.includes(space) ? sampleIds : [space]).map((id) => (
-              <label key={id} style={{ display: 'block', padding: 8 }}>
+              <label key={id}>
+                <Initial
+                  name={sampleName(id)}
+                  color="var(--pb-avatar-jeong)"
+                  small
+                />
+                {sampleName(id)}
                 <input
                   type="checkbox"
                   checked={inviteSpaces.includes(id)}
@@ -202,13 +228,15 @@ export function Members({
                         : inviteSpaces.filter((v) => v !== id),
                     )
                   }
-                />{' '}
-                {sampleName(id)}
+                />
               </label>
             ))}
           </fieldset>
           <Field name="메시지">
-            <textarea name="message" />
+            <textarea
+              name="message"
+              placeholder="초대받을 팀원에게 전할 메시지를 남겨 주세요."
+            />
           </Field>
           <p>초대 링크는 7일간 유효해요.</p>
           <div className="actions">

@@ -74,7 +74,14 @@ export function SentimentBars({ values }: { values: number[] }) {
     <>
       <h2>속성별 감성 분포</h2>
       <small>긍정　·　중립　·　부정</small>
-      {['콘텐츠', '그래픽', '최적화', '버그'].map((name, i) => (
+      {[
+        '최적화',
+        '버그 · 안정성',
+        '결제 · BM',
+        '밸런스',
+        '조작감',
+        '그래픽 · 연출',
+      ].map((name, i) => (
         <div
           key={name}
           style={{
@@ -95,10 +102,17 @@ export function SentimentBars({ values }: { values: number[] }) {
               overflow: 'hidden',
             }}
           >
-            <span style={{ width: values[i] + '%', background: '#438c79' }} />
+            <span
+              style={{
+                width:
+                  ([values[2], values[3], 37, 56, 64, values[1]][i] ?? 50) +
+                  '%',
+                background: '#438c79',
+              }}
+            />
             <span style={{ width: '12%', background: '#d4d4d8' }} />
           </div>
-          <small>{values[i]}%</small>
+          <small>{['+14', '+9', '+11', '+1', '−2', '−3'][i]}%p</small>
         </div>
       ))}
     </>

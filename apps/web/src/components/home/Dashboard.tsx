@@ -96,13 +96,11 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
             <table>
               <thead>
                 <tr>
-                  {['제목', '스페이스', '유형', '상태', '작성', '날짜'].map(
-                    (col) => (
-                      <th key={col} scope="col">
-                        {col}
-                      </th>
-                    ),
-                  )}
+                  {['제목', '스페이스', '유형', '상태', '작성'].map((col) => (
+                    <th key={col} scope="col">
+                      {col}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -164,13 +162,12 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                         <td>
                           <UserAvatar name={author} />
                         </td>
-                        <td>11/27</td>
                       </tr>
                     ),
                   )
                 ) : (
                   <tr>
-                    <td colSpan={6}>아직 최근 문서가 없어요.</td>
+                    <td colSpan={5}>아직 최근 문서가 없어요.</td>
                   </tr>
                 )}
               </tbody>

@@ -6,12 +6,14 @@ export function WorkspaceDialog({
   onOpenChange,
   title,
   wide = false,
+  className,
   children,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   wide?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -19,9 +21,8 @@ export function WorkspaceDialog({
       <DialogContent
         aria-describedby={undefined}
         className={
-          wide
-            ? 'max-h-[90dvh] overflow-auto sm:max-w-[850px]'
-            : 'max-h-[90dvh] overflow-auto sm:max-w-[480px]'
+          'max-h-[90dvh] overflow-auto rounded-[18px] p-7 ' +
+          (className ?? (wide ? 'sm:max-w-[850px]' : 'sm:max-w-[480px]'))
         }
       >
         <DialogTitle>{title}</DialogTitle>

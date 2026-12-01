@@ -1,3 +1,19 @@
+import { Fragment } from 'react';
+
+function bodyText(text: string) {
+  return text
+    .split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') ? (
+        <strong key={i}>{part.slice(2, -2)}</strong>
+      ) : part.startsWith('*') && part.endsWith('*') ? (
+        <em key={i}>{part.slice(1, -1)}</em>
+      ) : (
+        <Fragment key={i}>{part}</Fragment>
+      ),
+    );
+}
+
 export function DocumentBody({ body }: { body: string }) {
   return (
     <div className="prose">
@@ -36,10 +52,12 @@ export function DocumentBody({ body }: { body: string }) {
         return /^\d+\./.test(heading) ? (
           <section key={index}>
             <h3>{heading}</h3>
-            <p>{lines.join('\n')}</p>
+            <p>{bodyText(lines.join('\n'))}</p>
           </section>
         ) : (
-          <p key={index}>{block}</p>
+          <p key={index}>
+            {bodyText(block.replace(/^[-] /gm, '• ').replace(/^> /gm, '❝ '))}
+          </p>
         );
       })}
     </div>

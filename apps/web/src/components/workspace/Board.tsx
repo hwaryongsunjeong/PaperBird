@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Workspace } from './UI';
 import { useBoardDocuments } from './documentCatalog';
-import { useDocument } from './useDocument';
+import { useDocument, transition, destinations } from './useDocument';
 import { documents } from '../home/sample';
 import { UserAvatar } from '../UserAvatar';
 import { Badge } from '../ui/badge';
@@ -46,11 +46,6 @@ const lanes = [
   { status: '확정', icon: CheckCheck, tone: 'text-[var(--pb-approved-fg)]' },
   { status: '반려', icon: Undo2, tone: 'text-[var(--pb-rejected-fg)]' },
 ] as const;
-function destinations(status: string) {
-  if (status === '검토대기') return ['확정', '반려'];
-  if (status === '작성한 문서' || status === '반려') return ['검토대기'];
-  return [];
-}
 type Move = { id: string; target: string };
 function MoveDialog({
   space,
@@ -74,25 +69,31 @@ function MoveDialog({
         if (!open) close();
       }}
     >
-      <DialogContent>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const card = document.querySelector(
+            '[data-doc-id="' + CSS.escape(move.id) + '"]',
+          );
+          (
+            card?.querySelector<HTMLElement>('button') ??
+            card?.querySelector<HTMLElement>('a')
+          )?.focus();
+        }}
+      >
         <DialogTitle>{review ? '검토 요청' : move.target}</DialogTitle>
         <DialogDescription>{doc.title}</DialogDescription>
         <form
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!destinations(doc.status).includes(move.target)) {
-              setError('문서 상태가 바뀌었어요. 보드에서 다시 확인해 주세요.');
+            const next = transition(doc, move.target, reviewer, reason);
+            if (!next) {
+              setError('문서 상태와 입력값을 다시 확인해 주세요.');
               return;
             }
-            if (
-              !save({
-                ...doc,
-                status: move.target,
-                reviewer: review ? reviewer : doc.reviewer,
-                reason: reject ? reason.trim() : '',
-              })
-            ) {
+            if (!save(next)) {
               setError('저장 공간을 확인한 뒤 다시 시도해 주세요.');
               return;
             }

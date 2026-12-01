@@ -419,3 +419,42 @@
     }
   }
 }
+
+@layer components {
+  .pb-components-account-flow-content .expired-icon {
+    margin-top: 24px;
+    color: var(--pb-warning);
+    background: var(--pb-rejected-bg);
+    border-radius: 50%;
+    box-sizing: content-box;
+    padding: 12px;
+  }
+  .passwordRules {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--pb-text-muted);
+  }
+  .passwordRules li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+  }
+  .passwordRules li[data-met='true'] {
+    color: var(--pb-success);
+  }
+  .pb-verify-email-page-content .notice {
+    padding: 16px;
+    background: var(--pb-surface-muted);
+    border-radius: 12px;
+    color: var(--pb-text-secondary);
+  }
+  .pb-verify-email-page-content > a {
+    text-align: center;
+  }
+  .pb-components-auth-layout-right [data-slot='button'][type='submit'] {
+    min-height: 48px;
+  }
+}

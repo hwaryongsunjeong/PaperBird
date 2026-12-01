@@ -1,9 +1,14 @@
 'use client';
-import { Tabs as TabRoot, TabsList, TabsTrigger } from '../ui/tabs';
+import {
+  Tabs as TabRoot,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '../ui/tabs';
 import { Surface } from './styles';
 import Link from 'next/link';
 import { AppFrame } from '../home/AppFrame';
-import { sampleIds, sampleSpaces } from '../home/sample';
+import { reactions, sampleIds, sampleSpaces } from '../home/sample';
 
 import { useState, useEffect, type ReactNode } from 'react';
 
@@ -36,6 +41,7 @@ export function Workspace({
   space?: string;
 }) {
   const selected = sampleSpaces[sampleIds.indexOf(space)];
+  const reaction = reactions[sampleIds.indexOf(space)];
   return (
     <AppFrame
       spaces={selected ? [selected] : []}
@@ -43,16 +49,23 @@ export function Workspace({
       sample={!!selected}
     >
       <Surface data-view={title}>
-        {['블록', '템플릿', '구성원', '스페이스 설정'].includes(title) && (
-          <Link
-            className="bulletin"
-            href={'/spaces/' + space + '/reports/week4'}
-          >
-            <strong>NEW</strong>
-            {selected?.name} 유저 반응 보고서가 도착했어요{' '}
-            <small>11월 4주　›</small>
-          </Link>
-        )}
+        {reaction &&
+          ['블록', '템플릿', '구성원', '스페이스 설정'].includes(title) && (
+            <Link
+              className="bulletin"
+              href={'/spaces/' + space + '/reports/week4'}
+            >
+              <strong>NEW</strong>
+              {selected?.name} 유저 반응 보고서가 도착했어요{' '}
+              <span>11월 4주</span>
+              {selected && (
+                <small>
+                  추천　━　{reaction.score}%　　 지난주 대비　{reaction.change}
+                  %p　　 주목할 속성　최적화 · 버그　›
+                </small>
+              )}
+            </Link>
+          )}
         <h1>{title}</h1>
         <StorageNotice />
         {children}
@@ -64,24 +77,38 @@ export function Tabs({
   items,
   value,
   onChange,
+  label,
+  children,
 }: {
   items: readonly string[];
   value: string;
   onChange: (v: string) => void;
+  label?: (value: string) => string;
+  children?: ReactNode;
 }) {
   return (
     <TabRoot value={value} onValueChange={onChange}>
       <TabsList className="tabs h-auto flex-wrap justify-start">
         {items.map((t) => (
           <TabsTrigger
+            {...(!children ? { 'aria-controls': undefined } : {})}
             key={t}
             value={t}
             className="rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold"
           >
-            {t}
+            {label?.(t) ?? t}
           </TabsTrigger>
         ))}
       </TabsList>
+      {children && (
+        <>
+          {items.map((t) => (
+            <TabsContent key={t} value={t} forceMount hidden={t !== value}>
+              {t === value ? children : null}
+            </TabsContent>
+          ))}
+        </>
+      )}
     </TabRoot>
   );
 }

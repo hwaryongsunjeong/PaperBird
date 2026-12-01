@@ -335,3 +335,93 @@
     }
   }
 }
+
+@layer components {
+  .pb-public-public-layout-site:has(.columns) .wrap {
+    min-height: calc(100dvh - 90px);
+  }
+  .contactKinds {
+    padding: 0;
+    border: 0;
+    margin: 0 0 20px;
+  }
+  .contactKinds legend {
+    margin-bottom: 8px;
+  }
+  .contactKinds button {
+    margin: 0 6px 4px 0;
+    border-radius: 999px;
+  }
+  .contactKinds button[aria-pressed='true'] {
+    background: var(--pb-text-primary);
+    color: white;
+  }
+  .attachment {
+    padding: 14px;
+    border: 1px dashed var(--pb-border);
+    border-radius: 12px;
+    color: var(--pb-text-muted);
+  }
+  .pb-components-policy-page-header nav {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .pb-components-policy-page-article section {
+    padding: 22px 0;
+  }
+  .missingPage section h1 {
+    font-size: clamp(26px, 2.4vw, 44px);
+  }
+  .missingPage section p {
+    line-height: 1.8;
+    color: var(--pb-text-muted);
+    margin: 20px 0 40px;
+  }
+  .pb-public-pricing-page .hero {
+    padding: 60px max(calc((100vw - 1280px) / 2), 24px);
+    margin: 0;
+    border-radius: 0;
+    grid-template-columns: 0.84fr 1fr;
+  }
+  @media (max-width: 760px) {
+    .pb-public-pricing-page .hero {
+      grid-template-columns: 1fr;
+      padding: 32px 20px;
+    }
+  }
+}
+
+@layer components {
+  .contactKinds,
+  .columns .card,
+  .columns .attachment input {
+    min-width: 0;
+  }
+  .pb-public-public-layout-site .columns .card {
+    max-width: 100%;
+  }
+  .pb-public-public-layout-site:has(.columns) .wrap {
+    min-height: 0;
+  }
+  .pb-public-public-layout-site:has(.columns) {
+    display: flex;
+    flex-direction: column;
+  }
+  .pb-public-public-layout-site:has(.columns) > footer {
+    margin-top: auto;
+  }
+  .pb-components-policy-page-article .policyDate {
+    color: var(--pb-text-muted);
+    font-size: 13px;
+  }
+  .pb-components-policy-page-article h1 {
+    margin-bottom: 8px;
+  }
+  .pb-components-policy-page-article section {
+    padding: 19px 0;
+  }
+  .pb-components-policy-page-article[data-policy='개인정보 처리방침'] section {
+    padding-block: 15px;
+  }
+}

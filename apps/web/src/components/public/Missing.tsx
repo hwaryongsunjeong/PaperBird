@@ -1,18 +1,20 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Brand } from '../AuthLayout';
 import { Site } from './PublicLayout';
 export function Missing() {
+  const router = useRouter();
   return (
-    <Site>
+    <Site className="missingPage">
       <header>
         <Brand />
         <Link href="/login">로그인</Link>
       </header>
       <section
         style={{
-          maxWidth: 630,
+          maxWidth: 780,
           margin: 'clamp(32px,8vh,100px) auto',
           padding: 16,
           textAlign: 'center',
@@ -25,11 +27,11 @@ export function Missing() {
           height={320}
           style={{ width: '100%', height: 'auto' }}
         />
-        <h2>찾으시는 페이지가 접혀서 사라졌어요</h2>
-        <p>페이지 주소를 확인하거나 홈으로 돌아가 주세요.</p>
+        <h1>찾으시는 페이지가 접혀서 사라졌어요</h1>
+        <p>주소가 바뀌었거나 삭제된 페이지일 수 있어요.<br />오목이가 지도를 들고 같이 찾아볼게요.</p>
         <Link className="btn primary" href="/">
-          홈으로
-        </Link>
+          홈으로 가기
+        </Link> <button onClick={()=>{if(history.length>1) history.back();else router.push('/');}}>이전 페이지</button>
       </section>
     </Site>
   );
