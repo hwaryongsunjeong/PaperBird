@@ -49,7 +49,7 @@ GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이
 
 사용자는 현재 AWS 계정이 비어 있고 GPU 쿼터가 없어 증설을 신청할 예정이라고 확인했다. 계정별 쿼터 수치와 신청 상태는 아직 직접 조회하지 못했다. 적용 쿼터는 AWS 기본값과 다를 수 있으므로 Service Quotas에서 계정·리전별 적용값과 사용량을 확인하고, 조회되지 않는 값은 미확인으로 남긴다. [AWS Service Quotas](https://docs.aws.amazon.com/servicequotas/latest/userguide/gs-request-quota.html)
 
-아키텍처의 GPU Spot 경로는 GPU 개수가 아니라 인스턴스 계열별 vCPU 쿼터를 사용한다. `g6.xlarge`와 `g4dn.xlarge`는 각각 4 vCPU이며 같은 G/VT Spot 쿼터에 속한다. 한 리전에서 동시에 한 대면 4 vCPU, 두 대면 8 vCPU, 세 워크로드를 각 한 대로 동시에 실행하면 12 vCPU가 필요하다. 이는 추가 여유를 포함하지 않은 계산이다. 실제 동시 실행 대수와 요청값은 미정이다. 리전별 쿼터를 따로 확인하고, 쿼터 승인과 실제 Spot 공급 가능성도 각각 확인한다. [EC2 사양](https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html), [EC2 Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
+아키텍처의 GPU Spot 경로는 GPU 개수가 아니라 인스턴스 계열별 vCPU 쿼터를 사용한다. 후속 작업은 선택 리전에 G/VT Spot 쿼터 8 vCPU가 확보된 것으로 가정한다. `g6.xlarge`와 `g4dn.xlarge`는 각각 4 vCPU이며 같은 G/VT Spot 쿼터에 속하므로 두 대까지 동시 실행할 수 있다. 세 워크로드를 각 한 대로 동시에 실행하면 12 vCPU가 필요하다. 이 계산에는 추가 여유가 없다. 실제 동시 실행 대수와 요청값은 미정이며 실제 승인과 공급은 확인되지 않았다. 리전별 쿼터를 따로 확인한다. [EC2 사양](https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html), [EC2 Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
 
 ## 초과 시 대응
 

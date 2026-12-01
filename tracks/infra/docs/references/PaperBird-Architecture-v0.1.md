@@ -10,7 +10,7 @@
 
 확정 범위는 AWS, EKS, Terraform, Karpenter, Istio Ambient, KServe Standard, vLLM, 독립형 Kubeflow Pipelines(KFP), GitHub Actions·ECR·Argo CD, SNS+SQS+Outbox, RDS MySQL·Qdrant·S3, OTEL·Prometheus·Grafana·Alloy·Loki·Tempo다. Kafka와 SAGA는 초기 도입하지 않는다. Kafka로 전환할 수 있도록 이벤트 계약과 전송 구현을 분리한다.
 
-현재 미확정은 리전, GPU 기종·수량·쿼터, LLM·ABSA 모델, ABSA 서빙 런타임, 임베딩 모델·차원, 각 도구 버전, 원본 문서 형식·저장 위치, 정규화 출력 형식, 외부 TLS·ACM, 서비스별 L7 기능·AuthorizationPolicy, SQL 실행 방식, 성능 수치 목표다. 이 항목들은 확정된 것처럼 구현하지 않는다.
+기존 환경의 우선 리전은 도쿄(`ap-northeast-1`)다. GPU Spot은 도쿄 또는 서울(`ap-northeast-2`)에서 공급과 AZ별 가격을 보고 선택한다. GPU 인스턴스·모델은 §10의 후보를 사용하며 실제 공급·적합성과 쿼터는 미검증이다. ABSA 서빙 런타임, 임베딩 모델·차원, 각 도구 버전, 원본 문서 형식·저장 위치, 정규화 출력 형식, 외부 TLS·ACM, 서비스별 L7 기능·AuthorizationPolicy, SQL 실행 방식, 성능 수치 목표는 미확정이다.
 
 ## 2. 팀과 구현 책임
 
@@ -205,7 +205,7 @@ summary·keywords·key_facts도 본문과 같은 기밀성으로 보호한다. �
 
 검색 ACL 갱신이 늦어도 회수된 사용자에게 내용이 나가지 않도록 재검증한다. 권한 부여가 projection에 늦게 반영되면 검색 누락이 생길 수 있으므로 갱신 지연을 관측한다. ACL 변경만으로는 embedding을 다시 만들지 않고 payload 갱신을 기본으로 한다.
 
-GPU 비가동·학습 중에도 CPU Qdrant와 외부 embedding API로 검색을 제공한다. 생성은 SERVING_READY에서만 제공하고 SEARCH_ONLY·STARTING·TRAINING 등의 상태를 반환하는 안이다. 상태명·UI 문구는 계약으로 합의한다. 장시간 채팅 대기 queue나 요청으로 GPU를 자동 기동하는 기능은 초기 필수에 추가하지 않는다.
+GPU 비가동·학습 중에도 CPU Qdrant와 외부 embedding API로 검색을 제공한다. 생성은 모델 서버가 준비된 경우에 제공하며 학습과 동시 실행 여부는 GPU 쿼터·배치·비용에 따른다. SEARCH_ONLY·STARTING·TRAINING 등의 상태명과 UI 문구는 계약으로 합의한다. 장시간 채팅 대기 queue나 요청으로 GPU를 자동 기동하는 기능은 초기 필수에 추가하지 않는다.
 
 Qdrant는 외부에 공개하지 않고 RAG API를 거친다. S3 URL을 직접 반환해 문서 권한을 우회하지 않는다. 출처를 열 때도 Document에서 인가한다. 캐시·대화 이력의 본문 재표시에도 현행 권한을 적용할 방법을 보안 담당과 확인한다.
 
@@ -217,9 +217,17 @@ ABSA 흐름은 raw S3 → 정규화 리뷰 MySQL → 추론 → 집계 MySQL →
 
 KServe는 Standard로 운영하고 Knative를 추가하지 않는다. HTTP 요청으로 0에서 자동 복귀하는 기능을 전제하지 않는다. LLM은 vLLM, ABSA는 HF Runtime·Triton 등에서 모델과 맞춰 선택한다. CPU 토큰화·전후처리는 ABSA 서비스에서 처리하는 방향을 입력 계약으로 재확인한다. [S9]
 
+| 워크로드 | 모델·인스턴스 후보 | 실행 요구 |
+| --- | --- | --- |
+| ABSA 학습 | `mDeBERTa-v3`, `g6.xlarge` Spot | 독립형 KFP에서 새벽 학습 파이프라인을 실행한다. 실제 검증 때 사용자가 원하는 시점에 수동 트리거할 수 있어야 한다. |
+| ABSA 추론 API | 학습된 ABSA 모델, `g4dn.xlarge` Spot | KServe를 통한 서빙을 기준으로 런타임과 KFP 연동을 확인한다. |
+| RAG LLM 서빙 | `Qwen/Qwen3.5-9B-FP8`, `g6.xlarge` Spot | KServe/vLLM으로 서빙한다. 모델 저장소 식별자, vLLM 호환성·메모리·성능은 실측한다. |
+
+GPU Spot은 공급과 가격을 보고 도쿄 또는 서울의 가장 저렴한 AZ를 선택하는 방향이다. 기존 환경이 도쿄일 때 서울을 사용하려면 별도 리전의 실행 환경, 연결·데이터 이동 및 비용을 설계한다. 후속 작업은 선택 리전의 G/VT Spot 쿼터가 **8 vCPU 확보된 것으로 가정**해 설계한다. 두 후보 인스턴스는 각각 4 vCPU이므로 두 대까지 동시 실행할 수 있다. 세 워크로드가 각각 한 대씩 필요하면 12 vCPU이므로 일정·배치를 조정하거나 추가 쿼터를 검토한다. 이는 계획 가정이며 실제 신청·승인과 Spot 공급은 확인되지 않았다. [EC2 인스턴스 사양](https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html) · [Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
+
 GPU 인스턴스 1대의 평일 8시간×20일=160시간을 견적 입력으로 삼는다. 여러 인스턴스는 기종별 시간과 단가를 각각 더한다. 학습·ABSA·LLM 서빙의 합계를 계산하고, LLM과 ABSA가 같은 GPU에서 항상 동시에 동작한다고 가정하지 않는다. 모델 동거·분리는 메모리와 측정 후 결정한다.
 
-학습 전에 신규 생성 요청을 중단하고 진행 요청을 완료시켜 서빙 GPU 요구를 해제한다. KFP 학습 Job을 실행하고 체크포인트·모델·평가 결과를 S3에 저장한다. 학습 성공·실패와 별개로 이전에 승인된 서빙 모델로 복귀를 시도하고 실패 상태를 관측한다. 새 모델 배포는 별도 사람의 승인 후 수행한다.
+8 vCPU 범위에서 학습과 필요한 서빙의 동시 배치를 계획한다. 용량이나 비용이 부족해 서빙을 중지해야 하면 신규 요청을 중단하고 진행 요청을 완료시킨 뒤 GPU 요구를 해제한다. KFP 학습 Job의 체크포인트·모델·평가 결과를 S3에 저장한다. 중지한 서빙은 학습 성공·실패와 별개로 이전에 승인된 모델로 복귀를 시도하고 실패 상태를 관측한다. 새 모델 배포는 별도 사람의 승인 후 수행한다.
 
 독립형 KFP만 도입하고 전체 Kubeflow·Notebook을 설치하지 않는다. 학습 코드 변경 CI는 image를 ECR에 올리고 digest를 참조하는 pipeline 정의를 생성·등록하는 안이다. 학습 성공 → 평가 기준 통과 → ML 리뷰·승인 → 인프라·ML 공동 GitOps 반영(모델 URI/digest) → KServe load·smoke test를 기록한다. 학습 성공만으로 서빙 모델을 바꾸지 않는다.
 
@@ -336,7 +344,7 @@ SQS는 EKS 밖에 남지만 queue를 영구 작업 원장으로 간주하지 않
 
 4주 AWS 기본 예산은 $500이고 추가 $50+α는 협의 가능하다. OpenAI embedding 약 $30은 별도다. 자동 작성이나 RAG 대체 LLM API 비용이 이 embedding 예산에 포함됐다고 가정하지 않는다. 세금·크레딧·환율의 적용도 추가 확인한다.
 
-확정 견적 입력은 28일=672시간, 기본 CPU On-Demand 노드 1대와 필요 시 추가 CPU 노드의 시간별 비용, GPU 인스턴스 1대 160시간, GPU Spot, 관측 세 신호 28일 보관이다. CPU 기종과 필요한 크기는 미정이다. 리전·기종 미정으로 총비용은 아직 검증하지 않았다. 표준 지원 EKS 관리비 $0.10/h를 적용하면 672시간에 $67.20이다. 확장 지원은 단가가 다르므로 선택 버전의 지원 기간을 확인한다. [S15]
+견적의 초기 비교 입력은 28일=672시간, 기본 CPU On-Demand 노드 1대와 필요 시 추가 CPU 노드, GPU 인스턴스 1대 160시간, GPU Spot, 관측 세 신호 28일 보관이다. GPU 워크로드별 실제 가동시간과 동시성은 따로 산정한다. CPU 기종과 필요한 크기, GPU Spot 리전·가격은 미정이므로 총비용은 검증하지 않았다. 표준 지원 EKS 관리비 $0.10/h를 적용하면 672시간에 $67.20이다. 확장 지원은 단가가 다르므로 선택 버전의 지원 기간을 확인한다. [S15]
 
 총비용 C는 EKS 관리비 + CPU 기종별 시간×On-Demand 단가 + GPU 기종별 시간×Spot 단가 + RDS + NAT 시간/처리량 + NLB 시간/용량 + EBS + S3/Backup + CloudFront/전송/공인 IPv4 + ECR + 메시징 + CodeBuild/Step Functions + KMS/기타를 합산한다.
 
@@ -422,10 +430,10 @@ ID는 대화의 설계 질문 번호다. 세부 이름·버전·수량까지 모
 | 09 | CloudFront→NLB→Istio | 외부 TLS·ACM 보류 |
 | 10 | private 노드, NAT Gateway | 외부 API·image 접근 |
 | 11 | CPU On-Demand 노드 1대 시작, 필요 시 Karpenter CPU 확장, GPU Spot | 기본 노드와 추가 용량의 비용 관리 |
-| 12 | 리전 보류 | GPU 할당량 확보 후 결정 |
+| 12 | 기존 환경 우선 도쿄, GPU Spot은 도쿄·서울 후보 | GPU 공급·가격 및 리전 간 실행 경로 확인 |
 | 13 | 독립 KFP | 일반 작업 10일과 분리 |
 | 14 | KServe Standard | Knative 미도입·HTTP zero-wake 미가정 |
-| 15 | GPU 학습·서빙 시간 분리 | 학습 후 승인된 기존 모델 복귀 |
+| 15 | GPU 학습·서빙 배치는 8 vCPU 계획 가정과 비용에 맞춰 조정 | 서빙을 중지한 경우 학습 후 승인된 기존 모델 복귀 |
 | 16 | ML 리뷰·승인 후 배포 | 학습 성공과 승격 분리 |
 | 17 | 배포 단위별 Actions CI·ECR·Argo CD | 서비스별 CI와 GitOps 배포를 연결하고 commit·digest·배포 상태 추적 |
 | 18 | Prometheus EBS, Loki·Tempo S3 | flush·백업 검증 |
