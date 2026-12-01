@@ -9,3 +9,5 @@
 - [편집기 확장은 실제 DOM 배치와 저장 왕복을 함께 확인한다](2026-12-01-layout-block-roundtrip.md) — L3
 - [편집기 메뉴와 입력 모달의 Escape 처리를 분리한다](2026-12-01-nested-editor-escape.md) — L0
 - [편집기의 내부 폼은 바깥 저장 폼과 분리한다](2026-12-01-editor-form-boundaries.md) — L3 (파일 패널 Escape 재발 포함)
+- [기존 본문 표의 첫 행을 제목과 구분한다](2026-12-01-legacy-table-header.md) — L3
+- [저장된 리뷰어 이름과 현재 검토 요청 자격을 구분한다](2026-12-01-reviewer-membership.md) — L1

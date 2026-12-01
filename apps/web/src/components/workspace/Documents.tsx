@@ -1,4 +1,5 @@
 'use client';
+import { DocumentView } from './DocumentView';
 import { UserAvatar } from '../UserAvatar';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
@@ -20,6 +21,7 @@ import { Workspace, Field } from './UI';
 import { useReadReports } from './useReadReports';
 import { useStored } from './useStored';
 import { improvementComments } from './fixtures';
+import { initialReviewMembers, type ReviewMember } from './reviewMembers';
 function DocumentContent({
   base,
   space,
@@ -34,6 +36,11 @@ function DocumentContent({
   params: Record<string, string>;
 }) {
   const [profile] = useStored('profile', { name: '이승열' });
+  const [members] = useStored<ReviewMember[]>(
+    base + '/members',
+    initialReviewMembers,
+  );
+  const [requestError, setRequestError] = useState('');
   const [custom] = useCustomTemplates(space);
   const id = decodeDocumentId(routeId);
   useReadReports(space, edit ? undefined : 'docs/' + id);
@@ -43,6 +50,9 @@ function DocumentContent({
   const [leaveTo, setLeaveTo] = useState('');
   const draft = useEditorDraft(savedDoc, setDoc, !!leaveTo);
   const doc = edit ? draft.doc : savedDoc;
+  const validReviewer = members.some(
+    (member) => member.name === doc.reviewer && member.role === '팀장',
+  );
   const [tab, setTab] = useState(
       params.tab || (params.block ? '블록' : '문서 정보'),
     ),
@@ -73,6 +83,10 @@ function DocumentContent({
     return edit ? draft.update(change) : setDoc(next);
   }
   function move(target: string, reason = '') {
+    if (target === '검토대기' && !validReviewer) {
+      setRequestError('현재 팀장 중에서 리뷰어를 다시 선택해 주세요.');
+      return false;
+    }
     const next = transition(doc, target, doc.reviewer, reason);
     return next ? (edit ? draft.save(next) : setDoc(next)) : false;
   }
@@ -180,11 +194,18 @@ function DocumentContent({
               저장
             </Button>
             <Button
-              title={!doc.reviewer ? '리뷰어를 지정해 주세요' : undefined}
-              disabled={
-                !doc.reviewer || ['확정', '검토대기'].includes(doc.status)
+              title={
+                !validReviewer
+                  ? '현재 팀장 중에서 리뷰어를 지정해 주세요'
+                  : undefined
               }
-              onClick={() => setDialog('request')}
+              disabled={
+                !validReviewer || ['확정', '검토대기'].includes(doc.status)
+              }
+              onClick={() => {
+                setRequestError('');
+                setDialog('request');
+              }}
             >
               검토 요청
               <ArrowRight size={15} />
@@ -517,6 +538,7 @@ function DocumentContent({
         onOpenChange={() => setDialog('closed')}
       >
         <p>{doc.reviewer} 님에게 검토를 요청해요.</p>
+        {requestError && <p role="alert">{requestError}</p>}
         <div className="actions">
           <Button variant="outline" onClick={() => setDialog('closed')}>
             취소
@@ -569,6 +591,13 @@ function DocumentContent({
 }
 
 export function Documents(props: Parameters<typeof DocumentContent>[0]) {
+  if (!props.edit)
+    return (
+      <DocumentView
+        key={props.space + '/' + props.id + '/' + (props.params.preview || '')}
+        {...props}
+      />
+    );
   return (
     <DocumentContent
       key={props.space + '/' + props.id + '/' + props.edit}

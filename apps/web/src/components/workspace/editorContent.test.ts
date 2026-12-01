@@ -8,6 +8,27 @@ import {
 } from './editorContent';
 import { createDocument } from './useDocument';
 
+it('설명 다음에 독립된 표의 첫 줄을 제목으로 분리하지 않고 헤더 행으로 보존한다', () => {
+  const body =
+    '2. 개선 결과\n측정 결과를 정리했어요.\n\n측정 항목 | 개선 전 | 개선 후\n첫 화면 진입 | 4.1초 | 2.6초\n스테이지 로딩 | 3.2초 | 2.4초';
+  const blocks = legacyBlocks(body);
+  expect(blocks.map((block) => block.type)).toEqual([
+    'heading',
+    'paragraph',
+    'table',
+  ]);
+  const table = blocks.at(-1)!;
+  if (table.type !== 'table' || !table.content)
+    throw new Error('표가 필요해요');
+  expect(table.content.rows).toHaveLength(3);
+  expect(table.content.rows[0].cells.map(contentText)).toEqual([
+    '측정 항목',
+    '개선 전',
+    '개선 후',
+  ]);
+  expect(blocksToBody(blocks)).toContain('측정 항목 | 개선 전 | 개선 후');
+});
+
 it('기존 본문의 태그 모양 문자열과 주석을 텍스트 노드로 보존한다', () => {
   const body =
     '1. 배포 기록\n<build-id> v1 <draft>\n<!-- 검토 중 -->\n\n일반 & 문자와 **강조**';

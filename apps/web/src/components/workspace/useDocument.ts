@@ -134,9 +134,9 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. ‘최적화’�
               body: delivered?.body || documentBodies[id] || defaultBody,
             }),
     status: seed?.status || (delivered ? '확정' : '작성한 문서'),
-    reviewer: space === 'demo' && id === 'demo' ? '김도윤' : '',
+    reviewer: writeExample || improvement ? '김도윤' : '',
     priority: '높음',
-    cc: space === 'demo' && id === 'demo' ? ['정하린', '정유나'] : [],
+    cc: writeExample ? ['정하린', '정유나'] : improvement ? ['정하린'] : [],
     templateId: params.template
       ? (customTemplate(custom, params.template)?.id ??
         findTemplate(params.template)?.id ??

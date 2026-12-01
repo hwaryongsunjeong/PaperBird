@@ -17,6 +17,8 @@ import { useBoardDocuments } from './documentCatalog';
 import { useDocument, transition, destinations } from './useDocument';
 import { documents } from '../home/sample';
 import { UserAvatar } from '../UserAvatar';
+import { useStored } from './useStored';
+import { initialReviewMembers, type ReviewMember } from './reviewMembers';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
@@ -57,11 +59,17 @@ function MoveDialog({
   close: () => void;
 }) {
   const [doc, save] = useDocument(space, move.id);
+  const [members] = useStored<ReviewMember[]>(
+    `/spaces/${encodeURIComponent(space)}/members`,
+    initialReviewMembers,
+  );
+  const reviewers = members.filter((member) => member.role === '팀장');
   const [reason, setReason] = useState(''),
     [reviewer, setReviewer] = useState(doc.reviewer),
     [error, setError] = useState('');
   const review = move.target === '검토대기',
     reject = move.target === '반려';
+  const validReviewer = reviewers.some((member) => member.name === reviewer);
   return (
     <Dialog
       open
@@ -89,6 +97,10 @@ function MoveDialog({
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (review && !validReviewer) {
+              setError('현재 팀장 중에서 리뷰어를 다시 선택해 주세요.');
+              return;
+            }
             const next = transition(doc, move.target, reviewer, reason);
             if (!next) {
               setError('문서 상태와 입력값을 다시 확인해 주세요.');
@@ -111,7 +123,17 @@ function MoveDialog({
                 className="h-11 rounded-xl border border-solid border-border px-3"
               >
                 <option value="">팀장을 선택해 주세요</option>
-                <option>정하린</option>
+                {reviewer &&
+                  !reviewers.some((member) => member.name === reviewer) && (
+                    <option value={reviewer} disabled>
+                      {reviewer} (현재 선택 불가)
+                    </option>
+                  )}
+                {reviewers.map((member) => (
+                  <option key={member.name} value={member.name}>
+                    {member.name}
+                  </option>
+                ))}
               </select>
             </label>
           )}
@@ -133,7 +155,9 @@ function MoveDialog({
             </Button>
             <Button
               type="submit"
-              disabled={(review && !reviewer) || (reject && !reason.trim())}
+              disabled={
+                (review && !validReviewer) || (reject && !reason.trim())
+              }
             >
               {review ? '검토 요청' : move.target}
             </Button>

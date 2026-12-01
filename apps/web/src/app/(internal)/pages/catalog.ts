@@ -56,7 +56,7 @@ export const pages = [
   [
     '협업',
     '반려 완료',
-    '/spaces/demo/docs/서버%20점검%20공지%20개선%20보고?done=1',
+    '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected',
   ],
 ] as const;
 const verifiedPages = [
@@ -98,7 +98,7 @@ const verifiedPages = [
   '/spaces/demo/members?invite=1',
   '/spaces/demo/omok?state=loading',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1',
-  '/spaces/demo/docs/서버%20점검%20공지%20개선%20보고?done=1',
+  '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected',
 ] as const;
 export const implemented = new Set<string>(verifiedPages);
 export const responsive = new Set<string>(verifiedPages);
@@ -141,6 +141,6 @@ export const references: Record<string, string> = {
   '/spaces/demo/omok?state=loading': '06-omok-loading',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1':
     '20-doc-reject',
-  '/spaces/demo/docs/서버%20점검%20공지%20개선%20보고?done=1':
+  '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected':
     '20-doc-reject-done',
 };

@@ -348,7 +348,12 @@ export function AppFrame({
               <Link
                 href={base + '/board'}
                 aria-label="보드"
-                aria-current={path === base + '/board' ? 'page' : undefined}
+                aria-current={
+                  path === base + '/board' ||
+                  (path.startsWith(base + '/docs/') && !path.endsWith('/edit'))
+                    ? 'page'
+                    : undefined
+                }
                 className="navitem"
               >
                 <Columns3 size={18} />

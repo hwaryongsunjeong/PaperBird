@@ -147,17 +147,23 @@ export function legacyBlocks(body: string): PartialBlock[] {
   return body.split(/\n\s*\n/).flatMap((part): PartialBlock[] => {
     const [heading, ...lines] = part.split('\n');
     const isHeading = /^(\d+\.|#{1,6} )/.test(heading);
-    if (lines.length && lines.every((line) => line.includes('|'))) {
-      const cells = lines.map((line) =>
+    const startsWithTableRow = heading.includes('|');
+    const tableLines = startsWithTableRow ? [heading, ...lines] : lines;
+    if (lines.length && tableLines.every((line) => line.includes('|'))) {
+      const cells = tableLines.map((line) =>
         line.split('|').map((cell) => inlineContent(cell.trim())),
       );
       const width = Math.max(...cells.map((row) => row.length));
       return [
-        {
-          type: 'heading',
-          props: { level: 2 },
-          content: inlineContent(heading.replace(/^#+ /, '')),
-        },
+        ...(!startsWithTableRow
+          ? [
+              {
+                type: 'heading' as const,
+                props: { level: 2 as const },
+                content: inlineContent(heading.replace(/^#+ /, '')),
+              },
+            ]
+          : []),
         {
           type: 'table',
           content: {
