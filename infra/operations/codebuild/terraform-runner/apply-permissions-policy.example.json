@@ -70,6 +70,12 @@
         "logs:PutLogEvents"
       ],
       "Resource": "arn:aws:logs:ap-northeast-1:<ACCOUNT_ID>:log-group:/paperbird/codebuild/terraform-apply:*"
+    },
+    {
+      "Sid": "WriteApplyDiagnostics",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::<STATE_BUCKET>/plan-diagnostics/*"
     }
   ]
 }
