@@ -7,6 +7,7 @@
 - [AWS·EKS, Terraform, GitOps, CI/CD 작업 계획](./platform-plan.md)을 정리했다. Terraform 실행은 CodeBuild, 이미지 빌드·게시는 배포 단위별 GitHub Actions, EKS 배포는 Argo CD를 기준으로 계획한다.
 - [AWS 환경과 담당 범위](./aws-environment.md)에 #38의 수용 기준에 따른 환경·담당·작업 범위와 후속 확인 조건을 정리했다. 현재 존재하는 환경은 `prod` 하나이며 기존 VPC·외부망 연동은 후속 확인 사항이다. 문서는 PR 리뷰 중이다.
 - [인프라 변경 경로와 리뷰](./change-review.md)에 #39의 `develop` 보호 설정과 Code Owner 적용 범위, 후속 검증 지점을 기록했다. 문서는 PR 리뷰 중이다.
+- [서비스별 CI 입력과 권한](../../../infra/docs/service-ci.md)에 #40의 배포 단위와 미준비 입력을 조사했다. 실제 서비스 빌드 입력과 ECR·러너 권한 확정은 남아 있다.
 - 저장소의 AWS 환경 구성, Terraform 코드, Argo CD 설정, 서비스별 CI 워크플로우는 구현 전이다. 이번 작업에서 AWS 조회·실측·변경은 하지 않았다.
 
 ## 다음 작업
