@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Workspace, Tabs, Field } from './UI';
 import { useStored } from './useStored';
-import { sampleName } from '../home/sample';
+import { sampleName, sampleIds } from '../home/sample';
 import { save } from './fixtures';
 export function Members({
   base,
@@ -55,6 +55,7 @@ export function Members({
     [roleFilter, setRoleFilter] = useState('전체'),
     [q, Q] = useState(''),
     [msg, M] = useState('');
+  const [inviteSpaces, setInviteSpaces] = useState([space]);
   const modal = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (invite && !modal.current?.open) modal.current?.showModal();
@@ -166,6 +167,7 @@ export function Members({
             const d = new FormData(e.currentTarget);
             if (
               !save(base + '/invite', {
+                spaceIds: inviteSpaces,
                 email: d.get('emails'),
                 role: d.get('role'),
                 message: d.get('message'),
@@ -187,9 +189,22 @@ export function Members({
           </Field>
           <fieldset>
             <legend>스페이스</legend>
-            <label>
-              <input type="checkbox" checked disabled /> {sampleName(space)}
-            </label>
+            {(sampleIds.includes(space) ? sampleIds : [space]).map((id) => (
+              <label key={id} style={{ display: 'block', padding: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={inviteSpaces.includes(id)}
+                  onChange={(e) =>
+                    setInviteSpaces(
+                      e.target.checked
+                        ? [...inviteSpaces, id]
+                        : inviteSpaces.filter((v) => v !== id),
+                    )
+                  }
+                />{' '}
+                {sampleName(id)}
+              </label>
+            ))}
           </fieldset>
           <Field name="메시지">
             <textarea name="message" />
@@ -199,7 +214,9 @@ export function Members({
             <button type="button" onClick={() => modal.current?.close()}>
               취소
             </button>
-            <button className="primary">초대하기</button>
+            <button className="primary" disabled={!inviteSpaces.length}>
+              초대하기
+            </button>
           </div>
         </form>
       </dialog>

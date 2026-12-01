@@ -1,7 +1,7 @@
 'use client';
 import { DocumentBody } from './DocumentBody';
 import { PencilLine } from 'lucide-react';
-import { seedDocuments } from './documentCatalog';
+import { seedDocuments, decodeDocumentId } from './documentCatalog';
 import { useStored } from './useStored';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
@@ -20,7 +20,7 @@ type Doc = {
 export function Documents({
   base,
   space,
-  id,
+  id: routeId,
   edit,
   params,
 }: {
@@ -30,6 +30,7 @@ export function Documents({
   edit: boolean;
   params: Record<string, string>;
 }) {
+  const id = decodeDocumentId(routeId);
   const key = space + '/docs/' + id,
     href = base + '/docs/' + encodeURIComponent(id);
   const seed = seedDocuments(space).find((doc) => doc.id === id);
@@ -46,12 +47,18 @@ export function Documents({
     reason: '',
     comments: [],
   };
-  const [doc, setDoc] = useStored(key, initial),
+  const [doc, setDoc] = useStored(
+      key,
+      initial,
+      space + '/docs/' + encodeURIComponent(id),
+    ),
     [tab, setTab] = useState(params.tab || '문서 정보'),
     [writing, setWriting] = useState(false),
     [candidate, setCandidate] = useState(params.confirm || ''),
     [reason, setReason] = useState(''),
     [comment, setComment] = useState(''),
+    [filter, setFilter] = useState('전체'),
+    [preview, setPreview] = useState(''),
     [q, search] = useState(''),
     [message, setMessage] = useState('');
   const modal = useRef<HTMLDialogElement>(null),
@@ -227,12 +234,42 @@ export function Documents({
                     value={q}
                     onChange={(e) => search(e.target.value)}
                   />
-                  <div className="stack">
+                  {tab === '템플릿' && (
+                    <Tabs
+                      items={['전체', '보고서', '회의·회고']}
+                      value={filter}
+                      onChange={setFilter}
+                    />
+                  )}
+                  <div
+                    className="stack templateChoices"
+                    onMouseLeave={() => setPreview('')}
+                    onBlur={(e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget))
+                        setPreview('');
+                    }}
+                  >
+                    {tab === '템플릿' && preview && (
+                      <aside className="choicePreview">
+                        <small>템플릿 미리보기</small>
+                        <h3>{preview}</h3>
+                        <DocumentBody body={defaultBody} />
+                      </aside>
+                    )}
                     {(tab === '템플릿' ? templates : blocks)
-                      .filter((x) => x.includes(q))
+                      .filter(
+                        (x) =>
+                          x.includes(q) &&
+                          (tab !== '템플릿' ||
+                            filter === '전체' ||
+                            (filter === '회의·회고') ===
+                              ['회의록', '회고'].includes(x)),
+                      )
                       .map((x) => (
                         <button
                           key={x}
+                          onMouseEnter={() => setPreview(x)}
+                          onFocus={() => setPreview(x)}
                           onClick={() => {
                             if (tab === '템플릿') {
                               setCandidate(x);

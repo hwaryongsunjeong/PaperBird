@@ -38,5 +38,13 @@ export function steamId(link: string) {
 }
 
 export function deleteSpace() {
+  for (const entry of Object.keys(sessionStorage)) {
+    if (
+      entry.startsWith('pb-ui-local/') ||
+      entry.startsWith('pb-ui-/spaces/local/') ||
+      ['pb-ui-localtemplates', 'pb-ui-localblocks'].includes(entry)
+    )
+      sessionStorage.removeItem(entry);
+  }
   sessionStorage.removeItem(key);
 }

@@ -288,6 +288,31 @@ export const Surface = styled.div`
   .tabs button {
     border-radius: 999px;
   }
+  .templateChoices {
+    position: relative;
+  }
+  .choicePreview {
+    position: absolute;
+    right: 100%;
+    top: 0;
+    width: min(320px, 35vw);
+    background: white;
+    border: 1px solid var(--pb-border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 8px 28px #18181b24;
+    z-index: 1;
+    pointer-events: none;
+    max-height: 360px;
+    overflow: hidden;
+  }
+  @media (max-width: 800px) {
+    .choicePreview {
+      position: static;
+      width: auto;
+      max-height: 140px;
+    }
+  }
   .editorToolbar {
     border: 1px solid var(--pb-border-subtle);
     border-radius: 12px;

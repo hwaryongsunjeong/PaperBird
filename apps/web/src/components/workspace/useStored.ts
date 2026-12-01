@@ -11,12 +11,18 @@ export function subscribe(listener: () => void) {
 export function useStored<T>(
   key: string,
   fallback: T,
+  legacyKey?: string,
 ): [T, (next: T) => boolean] {
   const raw = useSyncExternalStore(
     subscribe,
     () => {
       try {
-        return sessionStorage.getItem('pb-ui-' + key);
+        return (
+          sessionStorage.getItem('pb-ui-' + key) ??
+          (legacyKey && legacyKey !== key
+            ? sessionStorage.getItem('pb-ui-' + legacyKey)
+            : null)
+        );
       } catch {
         return null;
       }

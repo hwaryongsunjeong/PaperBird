@@ -163,6 +163,31 @@ export const Site = styled.main`
     background: var(--pb-bg-app);
     color: white;
   }
+  footer.landingFooter {
+    display: block;
+    background: #130b0e;
+    padding: 64px 6vw 28px;
+  }
+  .footerLinks {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(24px, 6vw, 112px);
+    flex-wrap: wrap;
+    margin: 0 0 48px;
+  }
+  .footerLinks > div:first-child {
+    margin-right: auto;
+  }
+  .footerLinks nav {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .landingFooter > nav {
+    padding-top: 20px;
+    border-top: 1px solid #ffffff22;
+    font-size: 13px;
+  }
   section {
     margin: 28px 0;
   }
@@ -215,8 +240,28 @@ export function Public({
         </nav>
       </header>
       <div className={wide ? undefined : 'wrap'}>{children}</div>
-      <footer>
-        PaperBird
+      <footer className={dark ? 'landingFooter' : undefined}>
+        {dark && (
+          <div className="footerLinks">
+            <div>
+              <Brand />
+              <p>게임사의 보고서 작성과 검토를 한 공간에서.</p>
+            </div>
+            <nav aria-label="서비스">
+              <b>서비스</b>
+              <Link href="/about">소개</Link>
+              <Link href="/guide">사용 가이드</Link>
+              <Link href="/spaces/demo/reports">유저 반응 보고서</Link>
+            </nav>
+            <nav aria-label="시작하기">
+              <b>시작하기</b>
+              <Link href="/login">로그인</Link>
+              <Link href="/signup">회원가입</Link>
+              <Link href="/contact">도움이 필요해요</Link>
+            </nav>
+          </div>
+        )}
+        © 2026 PaperBird
         <nav>
           <Link href="/terms">이용약관</Link>
           <Link href="/privacy">개인정보 처리방침</Link>

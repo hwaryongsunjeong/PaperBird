@@ -2,6 +2,13 @@ import { documents, sampleIds } from '../home/sample';
 import { useSyncExternalStore } from 'react';
 import { subscribe } from './useStored';
 
+export function decodeDocumentId(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 export function seedDocuments(space: string) {
   return documents
     .filter((row) => sampleIds[row[2]] === space)
@@ -17,6 +24,11 @@ function storedDocuments(space: string) {
     return JSON.stringify(
       Object.keys(sessionStorage)
         .filter((key) => key.startsWith(prefix))
+        .sort(
+          (a, b) =>
+            Number(a === decodeDocumentId(a)) -
+            Number(b === decodeDocumentId(b)),
+        )
         .flatMap((key) => {
           try {
             const item = JSON.parse(sessionStorage.getItem(key) || 'null');
@@ -24,7 +36,7 @@ function storedDocuments(space: string) {
               typeof item?.status === 'string'
               ? [
                   {
-                    id: key.slice(prefix.length),
+                    id: decodeDocumentId(key.slice(prefix.length)),
                     title: item.title,
                     status: item.status,
                   },

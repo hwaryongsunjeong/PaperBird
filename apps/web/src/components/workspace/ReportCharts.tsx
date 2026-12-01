@@ -1,101 +1,71 @@
-import styled from '@emotion/styled';
-const Chart = styled.div`
-  position: relative;
-  height: 220px;
-  margin: 24px 0 32px;
-  display: flex;
-  justify-content: space-around;
-  align-items: end;
-  background: repeating-linear-gradient(
-    to top,
-    #e4e4e7 0 1px,
-    transparent 1px 25%
-  );
-  .barGroup {
-    width: 7%;
-    background: #eac4b1;
-    position: relative;
-    border-radius: 5px 5px 0 0;
-  }
-  .positive {
-    position: absolute;
-    bottom: 0;
-    width: 100%;
-    background: #94bfb5;
-  }
-  .barGroup:last-of-type .positive {
-    background: #408e7b;
-  }
-  .barGroup small {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    transform: translateX(-50%);
-    padding-top: 8px;
-  }
-  svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    overflow: visible;
-  }
-`;
 export function WeeklyTrend({ scores }: { scores: number[] }) {
-  const history = [78, 80, 82, 84, ...scores.slice().reverse()],
-    dates = [
-      '10/9',
-      '10/16',
-      '10/23',
-      '10/30',
-      '11/6',
-      '11/13',
-      '11/20',
-      '11/27',
-    ];
-  const points = history.map((v, i) => [((i + 0.5) * 100) / 8, 100 - v + 15]);
+  const history = [78, 80, 82, 84, ...scores.slice().reverse()];
+  const dates = [
+    '10/9',
+    '10/16',
+    '10/23',
+    '10/30',
+    '11/6',
+    '11/13',
+    '11/20',
+    '11/27',
+  ];
+  const totals = [132, 151, 148, 166, 156, 170, 162, 178];
+  const x = (i: number) => 40 + i * 80,
+    y = (v: number) => 190 - v * 1.7;
   return (
     <>
       <h2>추천 · 비추천 추이 (주간)</h2>
       <small>추천　·　비추천　·　추천 비율</small>
-      <Chart
-        aria-label={history
-          .map((v, i) => dates[i] + ' 추천 ' + v + '%')
+      <svg
+        data-export-chart=""
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 640 220"
+        width="100%"
+        role="img"
+        aria-label={dates
+          .map((date, i) => date + ' 추천 ' + history[i] + '%')
           .join(', ')}
       >
-        {history.map((v, i) => (
-          <div
-            className="barGroup"
-            key={dates[i]}
-            style={{ height: 66 + [0, 8, 6, 15, 11, 18, 14, 22][i] + '%' }}
-          >
-            <div className="positive" style={{ height: v + '%' }} />
-            <small>{dates[i]}</small>
-          </div>
+        {[40, 90, 140, 190].map((line) => (
+          <path key={line} d={'M0 ' + line + ' H640'} stroke="#eee" />
         ))}
-        <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none">
-          <polyline
-            fill="none"
-            stroke="#52525b"
-            vectorEffect="non-scaling-stroke"
-            strokeWidth="2"
-            points={points.map((p) => p.join(',')).join(' ')}
-          />
-          {points.map(([x, y]) => (
-            <ellipse
-              key={x}
-              cx={x}
-              cy={y}
-              rx=".6"
-              ry="1.4"
-              fill="white"
-              stroke="#52525b"
-              vectorEffect="non-scaling-stroke"
+        {history.map((v, i) => (
+          <g key={dates[i]}>
+            <rect
+              x={x(i) - 20}
+              y={190 - totals[i]}
+              width="40"
+              height={totals[i]}
+              fill="#eac4b1"
             />
-          ))}
-        </svg>
-      </Chart>
+            <rect
+              x={x(i) - 20}
+              y={190 - (totals[i] * v) / 100}
+              width="40"
+              height={(totals[i] * v) / 100}
+              fill={i === 7 ? '#408e7b' : '#94bfb5'}
+            />
+            <text x={x(i)} y="211" textAnchor="middle" fontSize="13">
+              {dates[i]}
+            </text>
+          </g>
+        ))}
+        <polyline
+          fill="none"
+          stroke="#444"
+          strokeWidth="2"
+          points={history.map((v, i) => x(i) + ',' + y(v)).join(' ')}
+        />
+        {history.map((v, i) => (
+          <g key={i}>
+            <circle cx={x(i)} cy={y(v)} r="3" fill="white" stroke="#444" />
+            <text x={x(i)} y={y(v) - 8} textAnchor="middle" fontSize="12">
+              {v}%
+            </text>
+          </g>
+        ))}
+      </svg>
     </>
   );
 }

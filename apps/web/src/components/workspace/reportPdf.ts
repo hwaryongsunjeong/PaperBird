@@ -24,6 +24,28 @@ export async function downloadReport(
     ctx.fillText(section.dataset.print || '', 32, y);
     y += 20;
     ctx.font = '12px sans-serif';
+    const chart = section.querySelector('svg[data-export-chart]');
+    if (chart) {
+      const copy = chart.cloneNode(true) as SVGElement;
+      copy.setAttribute('width', '640');
+      copy.setAttribute('height', '220');
+      const url = URL.createObjectURL(
+        new Blob([new XMLSerializer().serializeToString(copy)], {
+          type: 'image/svg+xml',
+        }),
+      );
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const chartHeight = landscape ? 115 : 160;
+        ctx.drawImage(img, 32, y, (chartHeight * 640) / 220, chartHeight);
+        y += chartHeight + 18;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      continue;
+    }
     const words = section.innerText.trim().split(/\s+/);
     let line = '';
     for (const word of words) {

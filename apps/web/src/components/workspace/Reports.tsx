@@ -27,7 +27,9 @@ export function Reports({
     current - 8,
   ];
   const counts = [
-    Number((reaction?.reviews ?? '312').replaceAll(',', '')),
+    space === 'demo'
+      ? 312
+      : Number((reaction?.reviews ?? '312').replaceAll(',', '')),
     284,
     267,
     240,
@@ -253,12 +255,38 @@ export function Reports({
           </div>
           <div className="grid" data-print="대표 리뷰">
             <section className="panel">
-              <h2>대표 리뷰</h2>
+              <h2>대표 긍정 리뷰</h2>
               <p>“업데이트 이후 콘텐츠가 풍부해졌어요.”</p>
             </section>
             <section className="panel">
+              <h2>대표 부정 리뷰</h2>
+              <p>“업데이트 뒤로 로딩이 너무 길어졌고 끊김이 아직 있어요.”</p>
+            </section>
+            <section className="panel">
               <h2>급상승 부정 속성</h2>
-              <p>최적화 · 로딩 시간 관련 언급 증가</p>
+              {[
+                ['로딩 시간', 14, 33],
+                ['결제 오류', 9, 22],
+                ['접속 끊김', 11, 19],
+              ].map(([label, previous, next]) => (
+                <div key={label} style={{ margin: '12px 0' }}>
+                  <small>
+                    {label}　{previous} → {next}건
+                  </small>
+                  {[previous, next].map((v, i) => (
+                    <span
+                      key={i}
+                      style={{
+                        display: 'block',
+                        height: 5,
+                        margin: '3px 0',
+                        width: Number(v) * 2.6 + '%',
+                        background: i ? '#df9674' : '#d4d4d8',
+                      }}
+                    />
+                  ))}
+                </div>
+              ))}
             </section>
           </div>
           <dialog className="exportDialog" ref={dialog}>
