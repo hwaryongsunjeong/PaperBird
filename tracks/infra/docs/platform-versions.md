@@ -1,6 +1,6 @@
 # 플랫폼 버전과 용량 검토
 
-[이슈 #42](https://github.com/hwaryongsunjeong/PaperBird/issues/42)의 조사 초안이다. 2026-12-01에 공식 문서를 확인했다. 실제 계정의 리전별 애드온 버전과 실행 환경은 확인하지 못했고, 아래 후보는 배포할 버전 조합으로 확정하지 않았다.
+[이슈 #42](https://github.com/hwaryongsunjeong/PaperBird/issues/42)의 조사 초안이다. 2026-12-01에 공식 문서와 도쿄 리전 EKS 애드온 API를 확인했다. 실행 환경은 검증하지 않았고, 아래 후보는 배포할 버전 조합으로 확정하지 않았다.
 
 ## EKS 버전 후보
 
@@ -12,6 +12,20 @@
 | 1.37 | 2027-12-01 | 2028-12-01 | 다른 구성요소의 지원과 안정성을 검토할 후보다. |
 
 종료일은 AWS가 표시한 UTC 기준이며 변경 여부를 적용 전에 다시 확인한다. [EKS 버전 수명](https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html)
+
+사용자가 선호한 1.35·1.36 가운데 1.36을 우선 검토한다. EKS 표준 지원 기간이 1.35보다 길며, 조회 시점에 Istio 1.32와 Karpenter의 호환성 표가 1.36을 포함한다. Karpenter는 1.36에 1.13 이상을 명시한다. Argo CD·KFP·KServe 및 각 정확한 릴리스의 호환성과 실행 검증은 남아 있으므로 최종 확정 전 1.35와 함께 대조한다. [Istio 지원](https://istio.io/latest/docs/releases/supported-releases/), [Karpenter 호환성](https://github.com/aws/karpenter-provider-aws/blob/main/website/content/en/v1.15/upgrading/compatibility.md)
+
+### 도쿄 리전 기본 EKS 애드온 조회
+
+2026-12-01 `describe-addon-versions`에서 Kubernetes 버전별 `defaultVersion`을 조회했다. 값은 변경될 수 있고 고정하거나 설치한 상태가 아니다.
+
+| 애드온 | Kubernetes 1.35 | Kubernetes 1.36 |
+| --- | --- | --- |
+| VPC CNI | `v1.22.4-eksbuild.14` | `v1.22.4-eksbuild.14` |
+| CoreDNS | `v1.13.2-eksbuild.75` | `v1.14.7-eksbuild.35` |
+| kube-proxy | `v1.35.3-eksbuild.69` | `v1.36.0-eksbuild.65` |
+| Pod Identity Agent | `v1.4.1-eksbuild.3` | `v1.4.1-eksbuild.3` |
+| EBS CSI | `v1.68.1-eksbuild.1` | `v1.68.1-eksbuild.1` |
 
 ## 구성요소별 미결 검증
 
@@ -33,4 +47,4 @@ CPU 인스턴스 유형, 각 구성요소의 requests·Pod 수, subnet 크기가
 
 ## 남은 작업
 
-AWS 세션을 복구한 뒤 대상 계정·리전의 `describe-addon-versions` 결과와 AMI를 확인한다. 각 컨트롤러 릴리스와 Kubernetes의 호환 범위·지원 종료일을 근거와 함께 고정하고, 실제 requests와 인스턴스별 CPU·메모리·Pod/IP 수치를 채운다. 이슈 #42는 미완료 상태다.
+도쿄 이외의 GPU 실행 리전을 선택하면 해당 리전의 애드온·AMI 가용성도 확인한다. 각 컨트롤러 릴리스와 Kubernetes의 호환 범위·지원 종료일을 근거와 함께 고정하고, 실제 requests와 인스턴스별 CPU·메모리·Pod/IP 수치를 채운다. 이슈 #42는 미완료 상태다.
