@@ -15,6 +15,18 @@
 
 현재 `packages/schemas/`에는 `format`, `lint`, `typecheck`, `test`, `build` 스크립트가 있다. 루트 `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`은 웹 검사의 공통 입력이다. 현재 웹 package에는 `@paperbird/schemas` workspace 의존성이 선언돼 있지 않으며, 향후 추가되면 영향 경로를 다시 확인한다. 공유 패키지는 컨테이너 배포 단위로 간주하지 않는다. 웹 package에는 `pnpm --filter @paperbird/web`의 각 스크립트가 정의돼 있지만, 이 환경에 pnpm이 없어 명령 성공 여부는 이번 조사에서 실행하지 못했다.
 
+### 웹 PR 검사의 확인된 입력
+
+| 단계 | `apps/web/package.json`에 정의된 실행 명령 |
+| --- | --- |
+| 포맷 | `pnpm --filter @paperbird/web run format` |
+| 린트 | `pnpm --filter @paperbird/web run lint` |
+| 타입 | `pnpm --filter @paperbird/web run typecheck` |
+| 테스트 | `pnpm --filter @paperbird/web run test` |
+| 빌드 | `pnpm --filter @paperbird/web run build` |
+
+루트 `package.json`은 `pnpm@10.33.2`를 지정한다. 후보 변경 경로는 `apps/web/**`, 루트 `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`과 해당 검사 workflow다. Node 버전, 의존성 설치·캐시 및 필수 환경 변수는 풀스택 담당과 확인하고 깨끗한 checkout에서 실행해 확정한다. 이 표는 스크립트의 존재를 확인한 것이며 CI 통과를 뜻하지 않는다.
+
 ## 이벤트와 권한 설계
 
 | 단계 | 입력과 실행 | 권한 경계 |
