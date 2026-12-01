@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '../ui/button';
 import { Bell, FileText } from 'lucide-react';
 import { useStored } from './useStored';
 import { useState } from 'react';
@@ -47,7 +48,7 @@ export function Search({ initial }: { initial: string }) {
           placeholder="문서, 템플릿, 보고서 검색"
           onChange={(e) => Q(e.target.value)}
         />
-        <button>검색</button>
+        <Button variant="outline">검색</Button>
       </form>
       <Tabs
         items={['전체', '문서', '보고서', '템플릿', '블록', '구성원']}
@@ -119,7 +120,9 @@ export function Notifications() {
           value={tab}
           onChange={T}
         />
-        <button onClick={() => mark(alerts.map((_, i) => i))}>모두 읽음</button>
+        <Button variant="outline" onClick={() => mark(alerts.map((_, i) => i))}>
+          모두 읽음
+        </Button>
       </div>
       <ul className="list">
         {alerts.map(

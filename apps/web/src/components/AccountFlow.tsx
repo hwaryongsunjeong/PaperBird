@@ -1,5 +1,5 @@
 'use client';
-import styled from '@emotion/styled';
+
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Brand, Layout, Right, Panel } from './AuthLayout';
@@ -7,34 +7,7 @@ import { TextLink } from './TextLink';
 import { Button } from './Button';
 import { Input } from './Input';
 import { FormField } from './FormField';
-const Content = styled.div`
-  max-width: var(--pb-size-420);
-  strong {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 24px;
-  }
-  h1 {
-    font-size: 32px;
-    line-height: 1.3;
-    margin: 32px 0 8px;
-  }
-  form {
-    display: grid;
-    gap: 18px;
-    margin: 24px 0;
-  }
-  footer {
-    text-align: center;
-    margin-top: 20px;
-  }
-  .notice {
-    background: var(--pb-surface-muted);
-    padding: 16px;
-    border-radius: 12px;
-  }
-`;
+
 const subscribe = () => () => {};
 export function AccountFlow({
   kind,
@@ -84,7 +57,7 @@ export function AccountFlow({
         </p>
       </Panel>
       <Right>
-        <Content>
+        <div className="pb-components-account-flow-content">
           <Brand />
           <h1>{title}</h1>
           {invite && (
@@ -206,7 +179,7 @@ export function AccountFlow({
               {expired && reset ? '재설정 링크 요청' : '로그인으로'}
             </TextLink>
           </footer>
-        </Content>
+        </div>
       </Right>
     </Layout>
   );

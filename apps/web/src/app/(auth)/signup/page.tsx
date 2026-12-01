@@ -1,6 +1,6 @@
 'use client';
 import { AccountSteps } from '@/components/AccountSteps';
-import styled from '@emotion/styled';
+
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Layout, Panel, Right, Brand } from '@/components/AuthLayout';
@@ -9,67 +9,6 @@ import { FormField } from '@/components/FormField';
 import { TextLink } from '@/components/TextLink';
 import { Button } from '@/components/Button';
 
-const Art = styled(Panel)`
-  --illustration: url('/images/signup.webp');
-`;
-const Form = styled.form`
-  width: 100%;
-  max-width: var(--pb-size-420);
-  display: grid;
-  gap: var(--pb-size-16);
-  header strong {
-    display: flex;
-    align-items: center;
-    gap: var(--pb-size-12);
-    font-size: var(--pb-size-24);
-  }
-  h1 {
-    font-size: var(--pb-size-32);
-    line-height: 1.3;
-    margin: 0;
-    letter-spacing: -0.02em;
-  }
-  header p {
-    margin: var(--pb-size-4) 0;
-    color: var(--pb-text-muted);
-  }
-  footer,
-  nav {
-    text-align: center;
-    font-size: var(--pb-size-13);
-    color: var(--pb-text-muted);
-  }
-  nav {
-    margin: var(--pb-size-12) 0 var(--pb-size-8);
-  }
-  nav a {
-    color: var(--pb-text-secondary);
-    text-decoration: underline;
-  }
-  footer {
-    margin-top: var(--pb-size-8);
-  }
-`;
-const Agreements = styled.fieldset`
-  margin: var(--pb-size-8) 0;
-  padding: var(--pb-size-16) 0 0;
-  border: 0;
-  border-top: 1px solid var(--pb-border);
-  display: grid;
-  gap: var(--pb-size-20);
-  label {
-    display: flex;
-    align-items: center;
-    gap: var(--pb-size-8);
-    font-size: var(--pb-size-13);
-  }
-  input {
-    width: var(--pb-size-20);
-    height: var(--pb-size-20);
-    margin: 0;
-    accent-color: var(--pb-brand);
-  }
-`;
 const fields = [
   ['name', '이름', '이름을 입력하세요', 'text', 'name'],
   ['email', '이메일', 'name@company.com', 'email', 'email'],
@@ -128,7 +67,7 @@ export default function Signup() {
     agreements[1];
   return (
     <Layout>
-      <Art>
+      <Panel className="pb-signup-page-art">
         <h2>
           플랫폼 가입 한 번이면
           <br />
@@ -138,9 +77,10 @@ export default function Signup() {
           가입한 뒤 회사를 만들면 임원 권한이 주어지고, 관리자 계정을 하나
           지정해 팀을 초대해요.
         </p>
-      </Art>
+      </Panel>
       <Right>
-        <Form
+        <form
+          className="pb-signup-page-form"
           method="post"
           onSubmit={(e) => {
             e.preventDefault();
@@ -188,7 +128,10 @@ export default function Signup() {
               </FormField>
             );
           })}
-          <Agreements aria-label="약관 동의">
+          <fieldset
+            className="pb-signup-page-agreements"
+            aria-label="약관 동의"
+          >
             <label>
               <input
                 type="checkbox"
@@ -215,7 +158,7 @@ export default function Signup() {
                 {term}
               </label>
             ))}
-          </Agreements>
+          </fieldset>
           <nav aria-label="약관 전문">
             약관 전문 보기 · <TextLink href="/terms">이용약관</TextLink> ·{' '}
             <TextLink href="/privacy">개인정보 처리방침</TextLink>
@@ -226,7 +169,7 @@ export default function Signup() {
           <footer>
             이미 계정이 있나요? <TextLink href="/login">로그인</TextLink>
           </footer>
-        </Form>
+        </form>
       </Right>
     </Layout>
   );

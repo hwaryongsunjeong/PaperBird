@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import styled from '@emotion/styled';
+
 import { Onboarding } from '../Onboarding';
 import { FormField } from '@/components/FormField';
 import { Button } from '@/components/Button';
@@ -12,18 +12,7 @@ import {
   steamId,
   type Color,
 } from '@/components/workspace/spacePreview';
-const Skip = styled.button`
-  justify-self: center;
-  border: 0;
-  background: transparent;
-  color: var(--pb-text-tertiary);
-  cursor: pointer;
-  padding: var(--pb-size-4) var(--pb-size-12);
-  font-weight: 600;
-  &:hover {
-    text-decoration: underline;
-  }
-`;
+
 export default function Page() {
   const router = useRouter();
   const [name, setName] = useState('');
@@ -96,9 +85,13 @@ export default function Page() {
         </FormField>
         {saveError && <p role="alert">{saveError}</p>}
         <Button type="submit">스페이스 만들기</Button>
-        <Skip type="button" onClick={() => router.push('/')}>
+        <button
+          className="pb-space-page-skip"
+          type="button"
+          onClick={() => router.push('/')}
+        >
           건너뛰기
-        </Skip>
+        </button>
       </form>
     </Onboarding>
   );

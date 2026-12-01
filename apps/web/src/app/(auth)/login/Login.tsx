@@ -1,7 +1,6 @@
 'use client';
 import { Layout, Panel, Right, Brand } from '@/components/AuthLayout';
-import styled from '@emotion/styled';
-import { keyframes } from '@emotion/react';
+
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormField } from '@/components/FormField';
@@ -10,65 +9,6 @@ import { Input } from '@/components/Input';
 import { Checkbox } from '@/components/Checkbox';
 import { TextLink } from '@/components/TextLink';
 
-const Form = styled.form`
-  width: 100%;
-  max-width: var(--pb-size-420);
-  display: grid;
-  gap: var(--pb-size-20);
-  header strong {
-    display: flex;
-    align-items: center;
-    gap: var(--pb-size-12);
-    font-size: var(--pb-size-24);
-  }
-  h1 {
-    font-size: var(--pb-size-32);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.3;
-    margin: var(--pb-size-28) 0 var(--pb-size-4);
-  }
-  header p,
-  footer {
-    color: var(--pb-text-muted);
-    margin: 0;
-  }
-  header {
-    margin-bottom: var(--pb-size-8);
-  }
-  footer {
-    text-align: center;
-    font-size: var(--pb-size-13);
-    margin-top: var(--pb-size-8);
-  }
-`;
-const Options = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pb-size-8);
-  flex-wrap: wrap;
-  font-size: var(--pb-size-13);
-  padding: var(--pb-size-8) 0;
-`;
-const spin = keyframes`to{transform:rotate(360deg)}`;
-const Spinner = styled.span`
-  display: inline-block;
-  width: var(--pb-size-16);
-  height: var(--pb-size-16);
-  border: var(--pb-size-2) solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  vertical-align: middle;
-  animation: ${spin} 0.8s linear infinite;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`;
-const ErrorText = styled.p`
-  margin: 0;
-  color: var(--pb-warning);
-`;
 const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
@@ -128,7 +68,12 @@ export function Login({
         </p>
       </Panel>
       <Right>
-        <Form method="post" noValidate onSubmit={submit}>
+        <form
+          className="pb-login-login-form"
+          method="post"
+          noValidate
+          onSubmit={submit}
+        >
           <header>
             <Brand />
             <h1>다시 만나서 반가워요</h1>
@@ -160,19 +105,19 @@ export function Login({
               />
             </FormField>
           ))}
-          <Options>
+          <div className="pb-login-login-options">
             <Checkbox label="로그인 상태 유지" defaultChecked />
             <TextLink href="/forgot-password">비밀번호를 잊으셨나요?</TextLink>
-          </Options>
+          </div>
           {failed && (
-            <ErrorText role="alert">
+            <p className="pb-login-login-errortext" role="alert">
               이메일 또는 비밀번호가 맞지 않아요
-            </ErrorText>
+            </p>
           )}
           <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? (
               <>
-                <Spinner /> 로그인 중
+                <span className="pb-login-login-spinner" /> 로그인 중
               </>
             ) : (
               '로그인'
@@ -181,7 +126,7 @@ export function Login({
           <footer>
             아직 계정이 없나요? <TextLink href="/signup">회원가입</TextLink>
           </footer>
-        </Form>
+        </form>
       </Right>
     </Layout>
   );

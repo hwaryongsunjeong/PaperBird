@@ -1,4 +1,5 @@
 'use client';
+import { Tabs as TabRoot, TabsList, TabsTrigger } from '../ui/tabs';
 import { Surface } from './styles';
 import Link from 'next/link';
 import { AppFrame } from '../home/AppFrame';
@@ -69,13 +70,19 @@ export function Tabs({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="tabs">
-      {items.map((t) => (
-        <button key={t} aria-pressed={value === t} onClick={() => onChange(t)}>
-          {t}
-        </button>
-      ))}
-    </div>
+    <TabRoot value={value} onValueChange={onChange}>
+      <TabsList className="tabs h-auto flex-wrap justify-start">
+        {items.map((t) => (
+          <TabsTrigger
+            key={t}
+            value={t}
+            className="rounded-full px-4 text-sm data-[state=active]:bg-foreground data-[state=active]:text-background data-[state=active]:font-semibold"
+          >
+            {t}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </TabRoot>
   );
 }
 export function Field({

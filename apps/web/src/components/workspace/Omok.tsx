@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '../ui/button';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Workspace, Tabs, Field } from './UI';
@@ -91,16 +92,15 @@ export function Omok({
               />
             </Field>
             <div className="toolbar">
-              <button
+              <Button
+                variant="outline"
                 type="button"
                 disabled={busy}
                 onClick={() => send('주간 보고 쓰기')}
               >
                 주간 보고 쓰기
-              </button>
-              <button className="primary" disabled={busy || !text.trim()}>
-                전송
-              </button>
+              </Button>
+              <Button disabled={busy || !text.trim()}>전송</Button>
             </div>
           </form>
         </aside>

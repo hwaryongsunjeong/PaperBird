@@ -1,6 +1,40 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+@import './auth.css';
+@import './home.css';
+@import './workspace.css';
+@import './public.css';
+@import './directory.css';
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-popover: var(--pb-surface);
+  --color-popover-foreground: var(--pb-text-primary);
+  --font-sans: var(--pb-font);
+  --color-background: var(--pb-surface);
+  --color-foreground: var(--pb-text-primary);
+  --color-border: var(--pb-border);
+  --color-input: var(--pb-border);
+  --color-ring: var(--pb-brand);
+  --color-primary: var(--pb-brand);
+  --color-primary-foreground: white;
+  --color-muted: var(--pb-surface-muted);
+  --color-muted-foreground: var(--pb-text-muted);
+  --color-secondary: var(--pb-surface-muted);
+  --color-secondary-foreground: var(--pb-text-secondary);
+  --color-accent: var(--pb-brand-soft);
+  --color-accent-foreground: var(--pb-brand);
+  --color-destructive: var(--pb-rejected-fg);
+  --color-card: var(--pb-surface);
+  --color-card-foreground: var(--pb-text-primary);
+}
 :root {
+  --pb-shell-inset: var(--pb-size-20);
   --pb-onboarding-note: #f8f4ec;
   --pb-illustration-caption: rgb(251 243 232 / 93%);
   --pb-illustration-paper: #fff5eb;
@@ -88,21 +122,45 @@
   --pb-size-999: 999px;
   --pb-font: 'Plus Jakarta Sans', Pretendard, system-ui, sans-serif;
 }
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    font: var(--pb-size-14)/1.6 var(--pb-font);
+    color: var(--pb-text-primary);
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  :focus-visible {
+    outline: var(--pb-size-2) solid var(--pb-text-primary);
+    outline-offset: var(--pb-size-2);
+  }
+  [data-slot='button'],
+  [data-slot='checkbox'],
+  [data-slot='dialog-close'],
+  [data-slot='tabs-trigger'] {
+    appearance: none;
+    border: 0 solid transparent;
+    background-color: transparent;
+    padding: 0;
+    color: inherit;
+  }
+  [data-slot='dialog-title'],
+  [data-slot='dialog-description'] {
+    margin: 0;
+  }
 }
-body {
-  margin: 0;
-  font: var(--pb-size-14)/1.6 var(--pb-font);
-  color: var(--pb-text-primary);
-}
-input,
-button {
-  font: inherit;
-}
-:focus-visible {
-  outline: var(--pb-size-2) solid var(--pb-text-primary);
-  outline-offset: var(--pb-size-2);
+@media (prefers-reduced-motion: reduce) {
+  [data-slot] {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes pb-enter {
@@ -115,7 +173,18 @@ button {
       transform: none;
     }
   }
-  main,
+  .route-entry {
+    animation: pb-page-in 180ms ease-out;
+  }
+  @keyframes pb-page-in {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
   dialog[open],
   details[open] > :not(summary),
   [role='status'],
@@ -131,5 +200,22 @@ button {
       background-color 140ms ease,
       color 140ms ease,
       border-color 140ms ease;
+  }
+}
+
+.route-entry {
+  min-width: 0;
+}
+@media (forced-colors: none) {
+  :root,
+  main,
+  nav,
+  dialog,
+  .board-scroll,
+  .documents-table-scroll,
+  .scroll,
+  section {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pb-text-disabled) transparent;
   }
 }

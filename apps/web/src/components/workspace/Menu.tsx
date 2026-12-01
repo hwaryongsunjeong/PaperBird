@@ -4,7 +4,7 @@ export const menuItems = [
   ['보드', '/spaces/demo/board'],
   ['템플릿', '/spaces/demo/templates'],
   ['블록', '/spaces/demo/blocks'],
-  ['문서 작성', '/spaces/demo/docs/demo/edit'],
+  ['문서 작성', '/spaces/demo/docs/new/edit'],
   ['전달받은 보고서', '/spaces/demo/reports'],
   ['구성원 보기', '/spaces/demo/members'],
   ['스페이스 설정', '/spaces/demo/settings'],

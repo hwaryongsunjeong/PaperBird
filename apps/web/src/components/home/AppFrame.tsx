@@ -1,4 +1,5 @@
 'use client';
+import { UserAvatar } from '../UserAvatar';
 import {
   House,
   Columns3,
@@ -18,6 +19,12 @@ import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+} from '../ui/dialog';
 import { Menu } from '../workspace/Menu';
 import { Badge, Shell, Side, Main, Rail } from './styles';
 function Mark() {
@@ -62,7 +69,7 @@ export function AppFrame({
   const path = usePathname();
   const [compact, setCompact] = useState(false);
   const main = useRef<HTMLElement>(null);
-  const menuDialog = useRef<HTMLDialogElement>(null);
+
   const sections: Record<string, string> = {
     템플릿: 'templates',
     블록: 'blocks',
@@ -114,7 +121,12 @@ export function AppFrame({
           >
             <House size={18} /> <span className="wide">홈</span>
           </Link>
-          <Link href={base + '/board'} className="navitem" title="보드">
+          <Link
+            href={base + '/board'}
+            aria-current={path === base + '/board' ? 'page' : undefined}
+            className="navitem"
+            title="보드"
+          >
             <Columns3 size={18} /> <span className="wide">보드</span>
           </Link>
           {[
@@ -146,14 +158,17 @@ export function AppFrame({
               </div>
             </details>
           ))}
-          <Link href={base + '/settings'} className="navitem" title="설정">
+          <Link
+            href={base + '/settings'}
+            aria-current={path === base + '/settings' ? 'page' : undefined}
+            className="navitem"
+            title="설정"
+          >
             <Settings size={18} /> <span className="wide">설정</span>
           </Link>
         </nav>
         <Link className="profile" href="/me">
-          <span className="profileAvatar" aria-hidden>
-            이
-          </span>
+          <UserAvatar name="이승열" size="profile" online />
           <div className="wide">
             <b>{sample ? '이승열' : '내 정보'}</b>
             {sample && <small>seungyeol@raongames.io</small>}
@@ -162,19 +177,22 @@ export function AppFrame({
         </Link>
       </Side>
       <Main ref={main} data-workspace={!home}>
-        {' '}
-        <button
-          className="menuToggle"
-          onClick={() => menuDialog.current?.showModal()}
-        >
-          <MenuIcon size={17} /> 메뉴
-        </button>
-        <dialog ref={menuDialog} aria-label="전체 메뉴">
-          <Menu space={base.split('/').pop()} />
-          <button onClick={() => menuDialog.current?.close()}>닫기</button>
-        </dialog>
+        <Dialog>
+          <DialogTrigger asChild>
+            <button className="menuToggle">
+              <MenuIcon size={17} /> 메뉴
+            </button>
+          </DialogTrigger>
+          <DialogContent
+            aria-describedby={undefined}
+            className="max-h-[85dvh] overflow-y-auto rounded-2xl p-6 [&_nav]:grid [&_nav]:gap-2 [&_nav_a]:p-2"
+          >
+            <DialogTitle>전체 메뉴</DialogTitle>
+            <Menu space={base.split('/').pop()} />
+          </DialogContent>
+        </Dialog>
         {children}
-      </Main>{' '}
+      </Main>
       <Rail aria-label="도구">
         <Link className="tool" href="/notifications" aria-label="알림">
           <Bell size={19} />
@@ -182,7 +200,7 @@ export function AppFrame({
         <Link className="tool brand" href={base + '/omok'} aria-label="오목이">
           <span className="mascot" aria-hidden />
         </Link>
-        <Link className="tool" href="/guide" aria-label="사용 가이드">
+        <Link className="tool" href="/contact" aria-label="문의하기">
           <CircleHelp size={18} />
         </Link>
         <Link className="tool" href="/search" aria-label="통합 검색">

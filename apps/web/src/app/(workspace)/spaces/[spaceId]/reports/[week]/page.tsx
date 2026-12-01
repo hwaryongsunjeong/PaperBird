@@ -5,6 +5,12 @@ export default async function Page(props: SpacePageProps<{ week: string }>) {
   const { space, base, query, segments } = await spaceProps(props);
   if (!/^week[1-4]$/.test(segments.week)) notFound();
   return (
-    <Reports space={space} base={base} id={segments.week} params={query} />
+    <Reports
+      key={query.export || 'report'}
+      space={space}
+      base={base}
+      id={segments.week}
+      params={query}
+    />
   );
 }

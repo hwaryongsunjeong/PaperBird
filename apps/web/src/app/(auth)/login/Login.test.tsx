@@ -11,5 +11,7 @@ it('서버 HTML에서 자격 증명 입력과 제출을 비활성화하고 POST�
       ?.find((tag) => tag.includes('name="' + name + '"'));
     expect(input).toContain('disabled=""');
   }
-  expect(html.match(/<button\b[^>]*>/)?.[0]).toContain('disabled=""');
+  expect(html.match(/<button\b[^>]*type="submit"[^>]*>/)?.[0]).toContain(
+    'disabled=""',
+  );
 });

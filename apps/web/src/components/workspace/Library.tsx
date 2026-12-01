@@ -1,9 +1,11 @@
 'use client';
+import { WorkspaceDialog } from './WorkspaceDialog';
+import { Button } from '../ui/button';
 import { useStored } from './useStored';
 import { GalleryCard } from './GalleryCard';
 import { Star } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { Tabs, Workspace } from './UI';
 import { blocks, templates } from './fixtures';
 export function Library({
@@ -22,7 +24,7 @@ export function Library({
       [],
     ),
     [newName, setNewName] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
   const template = kind === 'templates',
     items = template ? [...templates, ...custom] : blocks;
   const [q, setQ] = useState(initialQuery),
@@ -57,13 +59,17 @@ export function Library({
             onChange={(e) => setQ(e.target.value)}
           />
           {template && (
-            <button onClick={() => dialog.current?.showModal()}>
+            <Button variant="outline" onClick={() => setDialogOpen(true)}>
               ＋ 새 템플릿
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      <dialog ref={dialog}>
+      <WorkspaceDialog
+        title="새 템플릿"
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -74,10 +80,9 @@ export function Library({
             setTab('All');
             setQ('');
             select(name);
-            dialog.current?.close();
+            setDialogOpen(false);
           }}
         >
-          <h2>새 템플릿</h2>
           <label className="field">
             템플릿 이름
             <input
@@ -87,18 +92,21 @@ export function Library({
             />
           </label>
           <div className="actions">
-            <button type="button" onClick={() => dialog.current?.close()}>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setDialogOpen(false)}
+            >
               취소
-            </button>
-            <button
-              className="primary"
+            </Button>
+            <Button
               disabled={!newName.trim() || items.includes(newName.trim())}
             >
               만들기
-            </button>
+            </Button>
           </div>
         </form>
-      </dialog>
+      </WorkspaceDialog>
       {template && (
         <section
           className="panel"
@@ -137,24 +145,28 @@ export function Library({
             />
           ))}
           {template && !q && tab === 'All' && (
-            <button
+            <Button
+              variant="outline"
               className="newTemplate"
-              onClick={() => dialog.current?.showModal()}
+              onClick={() => setDialogOpen(true)}
             >
               ＋<br />새 템플릿 만들기
-            </button>
+            </Button>
           )}
           {!filtered.length && <p>검색 결과가 없어요.</p>}
         </div>
         {chosen && (
           <aside className="panel">
             <div className="actions">
-              <button onClick={() => select('')}>닫기</button>
+              <Button variant="outline" onClick={() => select('')}>
+                닫기
+              </Button>
             </div>
             <h2>{chosen}</h2>
             <p>{chosen} 내용을 문서에 추가해요.</p>
             <div className="toolbar">
-              <button
+              <Button
+                variant="outline"
                 aria-pressed={stars.includes(chosen)}
                 onClick={() => {
                   const next = stars.includes(chosen)
@@ -168,7 +180,7 @@ export function Library({
                   fill={stars.includes(chosen) ? 'currentColor' : 'none'}
                 />{' '}
                 별표
-              </button>
+              </Button>
               <Link
                 className="button primary"
                 href={

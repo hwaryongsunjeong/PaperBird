@@ -1,5 +1,8 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { WorkspaceDialog } from './WorkspaceDialog';
+import { Button } from '../ui/button';
+import { UserAvatar } from '../UserAvatar';
+import { useState } from 'react';
 import { Workspace, Tabs, Field } from './UI';
 import { useStored } from './useStored';
 import { sampleName, sampleIds } from '../home/sample';
@@ -56,10 +59,7 @@ export function Members({
     [q, Q] = useState(''),
     [msg, M] = useState('');
   const [inviteSpaces, setInviteSpaces] = useState([space]);
-  const modal = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (invite && !modal.current?.open) modal.current?.showModal();
-  }, [invite]);
+  const [dialogOpen, setDialogOpen] = useState(Boolean(invite));
   return (
     <Workspace title="구성원" space={space}>
       <p className="muted">{sampleName(space)} 스페이스에 있는 사람들이에요</p>
@@ -70,9 +70,7 @@ export function Members({
           value={q}
           onChange={(e) => Q(e.target.value)}
         />
-        <button className="primary" onClick={() => modal.current?.showModal()}>
-          초대하기
-        </button>
+        <Button onClick={() => setDialogOpen(true)}>초대하기</Button>
       </div>
       <Tabs
         items={['전체', '임원', '관리자', '팀장', '직원']}
@@ -103,7 +101,7 @@ export function Members({
                 <tr key={m.email}>
                   <td>
                     <div className="person">
-                      <span className="initial">{m.name[0]}</span>
+                      <UserAvatar name={m.name} />
                       <span>
                         <b>{m.name}</b>
                         <small>{m.email}</small>
@@ -159,8 +157,11 @@ export function Members({
         </table>
       </div>
       <p role="status">{msg}</p>
-      <dialog ref={modal}>
-        <h2>구성원 초대</h2>
+      <WorkspaceDialog
+        title="구성원 초대"
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -175,7 +176,7 @@ export function Members({
             )
               return;
             M('초대 미리보기를 만들었어요.');
-            modal.current?.close();
+            setDialogOpen(false);
           }}
         >
           <Field name="이메일">
@@ -211,15 +212,17 @@ export function Members({
           </Field>
           <p>초대 링크는 7일간 유효해요.</p>
           <div className="actions">
-            <button type="button" onClick={() => modal.current?.close()}>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => setDialogOpen(false)}
+            >
               취소
-            </button>
-            <button className="primary" disabled={!inviteSpaces.length}>
-              초대하기
-            </button>
+            </Button>
+            <Button disabled={!inviteSpaces.length}>초대하기</Button>
           </div>
         </form>
-      </dialog>
+      </WorkspaceDialog>
     </Workspace>
   );
 }

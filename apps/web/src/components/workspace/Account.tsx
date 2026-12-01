@@ -1,9 +1,13 @@
 'use client';
+import { WorkspaceDialog } from './WorkspaceDialog';
+import { Button } from '../ui/button';
+import { Switch } from '../ui/switch';
+import { UserAvatar } from '../UserAvatar';
 import { useStored } from './useStored';
 import { readSpace, saveSpace, deleteSpace, type Color } from './spacePreview';
 import { SpaceColorPicker } from './SpaceColorPicker';
 import { sampleName } from '../home/sample';
-import { useState, useRef, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Workspace, Field, Tabs } from './UI';
 
@@ -41,14 +45,14 @@ export function Account({ space }: { space?: string }) {
   const name = editedName ?? localName ?? saved.name,
     game = editedGame ?? saved.game,
     notices = editedNotices ?? saved.notices;
-  const modal = useRef<HTMLDialogElement>(null),
+  const [dialogOpen, setDialogOpen] = useState(false),
     router = useRouter();
   return (
     <Workspace space={space} title={profile ? '마이페이지' : '스페이스 설정'}>
       <div className={profile ? 'profileLayout' : ''}>
         {profile && (
           <aside className="profileCard">
-            <span className="profilePicture">{name[0]}</span>
+            <UserAvatar name={name} size="profile" />
             <h2>{name}</h2>
             <small>라온게임즈</small>
             <hr />
@@ -74,7 +78,9 @@ export function Account({ space }: { space?: string }) {
             {tab === '위험 구역' ? (
               <>
                 <p>스페이스 삭제</p>
-                <button onClick={() => modal.current?.showModal()}>삭제</button>
+                <Button variant="outline" onClick={() => setDialogOpen(true)}>
+                  삭제
+                </Button>
               </>
             ) : (
               <form
@@ -112,7 +118,7 @@ export function Account({ space }: { space?: string }) {
                 {tab === '프로필' && (
                   <section>
                     <h3>프로필 사진</h3>
-                    <span className="profilePicture">{name[0]}</span>
+                    <UserAvatar name={name} size="profile" />
                   </section>
                 )}
                 {tab === '프로필' || tab === '일반' ? (
@@ -166,16 +172,10 @@ export function Account({ space }: { space?: string }) {
                     ).map((s, i) => (
                       <p key={s}>
                         <label>
-                          <input
-                            type="checkbox"
-                            role="switch"
+                          <Switch
                             checked={notices[i]}
-                            onChange={(e) =>
-                              S(
-                                notices.map((v, j) =>
-                                  j === i ? e.target.checked : v,
-                                ),
-                              )
+                            onCheckedChange={(checked) =>
+                              S(notices.map((v, j) => (j === i ? checked : v)))
                             }
                           />
                           {s}
@@ -184,23 +184,27 @@ export function Account({ space }: { space?: string }) {
                     ))}
                   </>
                 )}
-                <button className="primary" type="submit">
-                  저장
-                </button>
+                <Button type="submit">저장</Button>
               </form>
             )}
             <p role="status">{msg}</p>
           </section>
         </div>
       </div>
-      <dialog ref={modal}>
-        <h2>스페이스 삭제</h2>
+      <WorkspaceDialog
+        title="스페이스 삭제"
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+      >
         <Field name={'확인하려면 ' + name + ' 입력'}>
           <input value={confirm} onChange={(e) => C(e.target.value)} />
         </Field>
         <div className="actions">
-          <button onClick={() => modal.current?.close()}>취소</button>
-          <button
+          <Button variant="outline" onClick={() => setDialogOpen(false)}>
+            취소
+          </Button>
+          <Button
+            variant="outline"
             disabled={!name || confirm !== name}
             onClick={() => {
               try {
@@ -210,14 +214,14 @@ export function Account({ space }: { space?: string }) {
                 window.dispatchEvent(new Event('pb-save-error'));
                 return;
               }
-              modal.current?.close();
+              setDialogOpen(false);
               router.push('/');
             }}
           >
             삭제
-          </button>
+          </Button>
         </div>
-      </dialog>
+      </WorkspaceDialog>
     </Workspace>
   );
 }

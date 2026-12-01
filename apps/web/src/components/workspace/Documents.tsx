@@ -1,22 +1,14 @@
 'use client';
+import { WorkspaceDialog } from './WorkspaceDialog';
+import { Button } from '../ui/button';
 import { DocumentBody } from './DocumentBody';
 import { PencilLine } from 'lucide-react';
-import { seedDocuments, decodeDocumentId } from './documentCatalog';
-import { useStored } from './useStored';
-import { useState, useRef, useEffect } from 'react';
+import { decodeDocumentId } from './documentCatalog';
+import { useDocument, type Doc } from './useDocument';
+import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { Workspace, Field, Tabs } from './UI';
 import { templates, blocks, defaultBody, people } from './fixtures';
-type Doc = {
-  title: string;
-  body: string;
-  status: string;
-  reviewer: string;
-  priority: string;
-  cc: string[];
-  reason: string;
-  comments: string[];
-};
 export function Documents({
   base,
   space,
@@ -31,27 +23,8 @@ export function Documents({
   params: Record<string, string>;
 }) {
   const id = decodeDocumentId(routeId);
-  const key = space + '/docs/' + id,
-    href = base + '/docs/' + encodeURIComponent(id);
-  const seed = seedDocuments(space).find((doc) => doc.id === id);
-  const initial: Doc = {
-    title:
-      params.template ||
-      seed?.title ||
-      (id === 'demo' ? '11월 5주차 주간 보고' : '새 문서'),
-    body: params.block ? params.block + '\n' : defaultBody,
-    status: seed?.status || '작성한 문서',
-    reviewer: '',
-    priority: '보통',
-    cc: [],
-    reason: '',
-    comments: [],
-  };
-  const [doc, setDoc] = useStored(
-      key,
-      initial,
-      space + '/docs/' + encodeURIComponent(id),
-    ),
+  const href = base + '/docs/' + encodeURIComponent(id);
+  const [doc, setDoc] = useDocument(space, id, params),
     [tab, setTab] = useState(params.tab || '문서 정보'),
     [writing, setWriting] = useState(false),
     [candidate, setCandidate] = useState(params.confirm || ''),
@@ -61,18 +34,18 @@ export function Documents({
     [preview, setPreview] = useState(''),
     [q, search] = useState(''),
     [message, setMessage] = useState('');
-  const modal = useRef<HTMLDialogElement>(null),
-    area = useRef<HTMLTextAreaElement>(null);
-  const finished = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (
-      (edit && params.confirm) ||
-      (!edit && params.reject && doc.status === '검토대기')
-    )
-      modal.current?.showModal();
-    else if (!edit && params.done && doc.status === '반려')
-      finished.current?.showModal();
-  }, [edit, params.confirm, params.reject, params.done, doc.status]);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [chosenDialog, setDialog] = useState<
+    'action' | 'finished' | 'closed' | null
+  >(null);
+  const dialog =
+    chosenDialog ??
+    ((edit && params.confirm) ||
+    (!edit && params.reject && doc.status === '검토대기')
+      ? 'action'
+      : !edit && params.done && doc.status === '반려'
+        ? 'finished'
+        : 'closed');
   function update(change: Partial<Doc>) {
     const next = { ...doc, ...change };
     return setDoc(next);
@@ -85,8 +58,7 @@ export function Documents({
         </Link>
         <span className="chip">{doc.status}</span>
         {edit ? (
-          <button
-            className="primary"
+          <Button
             disabled={
               !doc.reviewer || ['확정', '검토대기'].includes(doc.status)
             }
@@ -96,24 +68,26 @@ export function Documents({
             }}
           >
             검토 요청
-          </button>
+          </Button>
         ) : (
           <>
             <Link className="button" href={href + '/edit'}>
               편집
             </Link>
-            <button
+            <Button
+              variant="outline"
               disabled={doc.status !== '검토대기'}
               onClick={() => update({ status: '확정' })}
             >
               확정
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
               disabled={doc.status !== '검토대기'}
-              onClick={() => modal.current?.showModal()}
+              onClick={() => setDialog('action')}
             >
               반려
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -129,14 +103,15 @@ export function Documents({
                   />
                 </Field>
                 <div className="editorToolbar">
-                  <button
+                  <Button
+                    variant="outline"
                     type="button"
                     aria-pressed={writing}
                     onClick={() => setWriting(!writing)}
                   >
                     <PencilLine size={16} />
                     {writing ? '미리보기' : '본문 편집'}
-                  </button>
+                  </Button>
                 </div>
                 {!writing && <DocumentBody body={doc.body} />}
                 <div hidden={!writing}>
@@ -202,9 +177,12 @@ export function Documents({
                     </select>
                   </Field>
                   <h3>참조자</h3>
-                  <button onClick={() => update({ cc: people })}>
+                  <Button
+                    variant="outline"
+                    onClick={() => update({ cc: people })}
+                  >
                     전체 추가
-                  </button>
+                  </Button>
                   <div className="referencePeople">
                     {people.map((n) => (
                       <p key={n}>
@@ -266,14 +244,15 @@ export function Documents({
                               ['회의록', '회고'].includes(x)),
                       )
                       .map((x) => (
-                        <button
+                        <Button
+                          variant="outline"
                           key={x}
                           onMouseEnter={() => setPreview(x)}
                           onFocus={() => setPreview(x)}
                           onClick={() => {
                             if (tab === '템플릿') {
                               setCandidate(x);
-                              modal.current?.showModal();
+                              setDialog('action');
                             } else {
                               const pos =
                                 area.current?.selectionStart ?? doc.body.length;
@@ -289,7 +268,7 @@ export function Documents({
                           }}
                         >
                           {x}
-                        </button>
+                        </Button>
                       ))}
                   </div>
                 </>
@@ -307,7 +286,8 @@ export function Documents({
                   onChange={(e) => setComment(e.target.value)}
                 />
               </Field>
-              <button
+              <Button
+                variant="outline"
                 disabled={!comment.trim()}
                 onClick={() => {
                   if (!update({ comments: [...doc.comments, comment.trim()] }))
@@ -316,20 +296,28 @@ export function Documents({
                 }}
               >
                 등록
-              </button>
+              </Button>
             </>
           )}
         </aside>
       </div>
       <p role="status">{message}</p>
-      <dialog ref={finished}>
-        <h2>반려했어요</h2>
+      <WorkspaceDialog
+        title="반려했어요"
+        open={dialog === 'finished'}
+        onOpenChange={() => setDialog('closed')}
+      >
         <p>작성자가 사유를 확인하고 문서를 수정할 수 있어요.</p>
         {doc.reason && <blockquote>{doc.reason}</blockquote>}
-        <button onClick={() => finished.current?.close()}>확인</button>
-      </dialog>
-      <dialog ref={modal}>
-        <h2>{edit ? '이 템플릿을 선택하시겠습니까?' : '문서를 반려할까요?'}</h2>
+        <Button variant="outline" onClick={() => setDialog('closed')}>
+          확인
+        </Button>
+      </WorkspaceDialog>
+      <WorkspaceDialog
+        title={edit ? '이 템플릿을 선택하시겠습니까?' : '문서를 반려할까요?'}
+        open={dialog === 'action'}
+        onOpenChange={() => setDialog('closed')}
+      >
         {edit ? (
           <p>기존 콘텐츠가 {candidate} 템플릿으로 교체돼요.</p>
         ) : (
@@ -341,24 +329,26 @@ export function Documents({
           </Field>
         )}
         <div className="actions">
-          <button onClick={() => modal.current?.close()}>취소</button>
-          <button
-            className="primary"
+          <Button variant="outline" onClick={() => setDialog('closed')}>
+            취소
+          </Button>
+          <Button
             disabled={!edit && !reason.trim()}
             onClick={() => {
-              if (edit) update({ title: candidate, body: defaultBody });
-              else {
+              if (edit) {
+                if (update({ title: candidate, body: defaultBody }))
+                  setDialog('closed');
+              } else {
                 if (!update({ status: '반려', reason })) return;
                 setMessage('반려했어요.');
-                finished.current?.showModal();
+                setDialog('finished');
               }
-              modal.current?.close();
             }}
           >
             {edit ? '확인' : '반려하기'}
-          </button>
+          </Button>
         </div>
-      </dialog>
+      </WorkspaceDialog>
     </Workspace>
   );
 }

@@ -1,126 +1,10 @@
 'use client';
-import styled from '@emotion/styled';
+
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
 import { Public } from './PublicLayout';
-const Page = styled.div`
-  .hero {
-    margin: 0;
-    padding: 64px max(calc((100vw - 1280px) / 2), 24px);
-    border-radius: 0;
-    background: #fbf4ec;
-    grid-template-columns: 0.84fr 1fr;
-    gap: 48px;
-  }
-  .hero h1 {
-    font-size: clamp(32px, 3vw, 52px);
-    margin: 16px 0;
-  }
-  .hero button[aria-pressed='true'] {
-    background: #18181b;
-    color: white;
-  }
-  .body {
-    max-width: 1240px;
-    margin: auto;
-    padding: 48px 20px 80px;
-  }
-  .body > h2 {
-    text-align: center;
-    margin: 100px 0 40px;
-    font-size: 32px;
-  }
-  .storageMap {
-    display: flex;
-    gap: 8px;
-    padding: 12px;
-    background: #f5f5f7;
-    border-radius: 10px;
-    flex-wrap: wrap;
-  }
-  .storageMap span {
-    background: #eae4f6;
-    padding: 4px 8px;
-    border-radius: 5px;
-  }
-  .storageMap span:nth-child(2) {
-    background: #dff3e9;
-  }
-  .storageMap span:nth-child(3) {
-    background: #e2effa;
-  }
-  .featured {
-    position: relative;
-  }
-  .featured::before {
-    content: '추천';
-    position: absolute;
-    top: -14px;
-    left: 26px;
-    background: #82233b;
-    color: white;
-    border-radius: 20px;
-    padding: 4px 12px;
-    font-size: 13px;
-  }
-  .cards .card {
-    padding: 36px 28px;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .cards h3 {
-    font-size: 38px;
-    margin: 30px 0 10px;
-  }
-  .cards ul {
-    list-style: none;
-    padding: 16px 0 0;
-    border-top: 1px solid #eee;
-  }
-  .cards li {
-    padding: 8px 0;
-  }
-  .cards li::before {
-    content: '✓';
-    color: #82233b;
-    margin-right: 10px;
-  }
-  .cards .btn {
-    text-align: center;
-  }
-  .planCompare td,
-  .planCompare th {
-    padding: 18px 24px;
-  }
-  .group th {
-    background: #f5f5f7;
-  }
-  details {
-    max-width: 800px;
-    margin: 0 auto;
-    border: 0;
-    border-top: 1px solid #eee;
-    border-radius: 0;
-    padding: 24px 8px;
-  }
-  .callout {
-    margin-top: 64px;
-    padding: 40px;
-    background: #fbf4ec;
-  }
-  @media (max-width: 760px) {
-    .hero {
-      grid-template-columns: 1fr;
-      padding: 32px 20px;
-      gap: 16px;
-    }
-    .body > h2 {
-      margin: 48px 0 24px;
-    }
-  }
-`;
+
 const features = [
   [
     '공유 서버 · 회사 ID로 데이터 분리',
@@ -205,7 +89,7 @@ export function Pricing() {
   const [annual, A] = useState(false);
   return (
     <Public wide lightFooter>
-      <Page>
+      <div className="pb-public-pricing-page">
         <section className="hero">
           <div>
             <small>요금제</small>
@@ -354,7 +238,7 @@ export function Pricing() {
             </div>
           </section>
         </div>
-      </Page>
+      </div>
     </Public>
   );
 }

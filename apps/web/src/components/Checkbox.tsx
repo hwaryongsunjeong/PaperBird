@@ -1,15 +1,4 @@
-import styled from '@emotion/styled';
-const Label = styled.label`
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pb-size-8);
-  input {
-    margin: 0;
-    width: var(--pb-size-20);
-    height: var(--pb-size-20);
-    accent-color: var(--pb-brand);
-  }
-`;
+import { Checkbox as Check } from './ui/checkbox';
 export function Checkbox({
   label,
   defaultChecked,
@@ -18,9 +7,9 @@ export function Checkbox({
   defaultChecked?: boolean;
 }) {
   return (
-    <Label>
-      <input type="checkbox" defaultChecked={defaultChecked} />
+    <label className="pb-components-checkbox-label">
+      <Check defaultChecked={defaultChecked} className="size-5 border-solid" />
       {label}
-    </Label>
+    </label>
   );
 }

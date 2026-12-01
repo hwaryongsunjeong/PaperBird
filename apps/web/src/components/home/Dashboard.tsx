@@ -1,4 +1,5 @@
 'use client';
+import { UserAvatar } from '../UserAvatar';
 import { ChevronRight, ArrowRight } from 'lucide-react';
 import { AppFrame, Initial } from './AppFrame';
 import { useRouter } from 'next/navigation';
@@ -91,7 +92,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
       <Columns>
         <Box>
           <h2>최근 문서</h2>
-          <div className="table">
+          <div className="documents-table-scroll">
             <table>
               <thead>
                 <tr>
@@ -161,19 +162,7 @@ export function Dashboard({ sample = false }: { sample?: boolean }) {
                           </span>
                         </td>
                         <td>
-                          <span
-                            className="avatar"
-                            style={{
-                              background:
-                                'var(--pb-avatar-' +
-                                ({ 정: 'jeong', 김: 'kim', 안: 'an' }[
-                                  author as string
-                                ] || 'lee') +
-                                ')',
-                            }}
-                          >
-                            {author}
-                          </span>
+                          <UserAvatar name={author} />
                         </td>
                         <td>11/27</td>
                       </tr>

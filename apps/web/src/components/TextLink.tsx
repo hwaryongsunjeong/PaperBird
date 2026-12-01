@@ -1,10 +1,12 @@
-import styled from '@emotion/styled';
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
+
 import Link from 'next/link';
-export const TextLink = styled(Link)`
-  color: var(--pb-brand);
-  font-weight: 600;
-  text-decoration: none;
-  &:hover {
-    text-decoration: underline;
-  }
-`;
+export function TextLink({ className, ...props }: ComponentProps<typeof Link>) {
+  return (
+    <Link
+      {...props}
+      className={cn('pb-components-text-link-textlink', className)}
+    />
+  );
+}

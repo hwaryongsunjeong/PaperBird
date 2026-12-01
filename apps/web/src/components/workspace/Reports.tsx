@@ -1,8 +1,10 @@
 'use client';
+import { WorkspaceDialog } from './WorkspaceDialog';
+import { Button } from '../ui/button';
 import { downloadReport } from './reportPdf';
 import { sampleName, sampleIds, reactions } from '../home/sample';
 import Link from 'next/link';
-import { useRef, useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Workspace, Field } from './UI';
 const weeks = [4, 3, 2, 1];
 
@@ -51,11 +53,7 @@ export function Reports({
       '대표 리뷰',
     ]),
     [orientation, setOrientation] = useState('세로');
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    if (params.export === '1' && !dialog.current?.open)
-      dialog.current?.showModal();
-  }, [params.export]);
+  const [dialogOpen, setDialogOpen] = useState(params.export === '1');
   const weekSelect = (value: number, change: (n: number) => void) => (
     <select value={value} onChange={(e) => change(Number(e.target.value))}>
       {weeks.map((w) => (
@@ -229,11 +227,11 @@ export function Reports({
             >
               주차 비교
             </Link>
-            <button onClick={() => dialog.current?.showModal()}>
+            <Button variant="outline" onClick={() => setDialogOpen(true)}>
               PDF 내보내기
-            </button>
+            </Button>
           </div>
-          <div className="grid" data-print="주요 지표">
+          <div className="report-grid" data-print="주요 지표">
             {[
               ['추천 비율', scores[pos] + '%'],
               ['리뷰 수', counts[pos] + '건'],
@@ -253,7 +251,7 @@ export function Reports({
               <SentimentBars values={reaction?.values ?? [78, 71, 38, 31]} />
             </section>
           </div>
-          <div className="grid" data-print="대표 리뷰">
+          <div className="report-grid" data-print="대표 리뷰">
             <section className="panel">
               <h2>대표 긍정 리뷰</h2>
               <p>“업데이트 이후 콘텐츠가 풍부해졌어요.”</p>
@@ -289,8 +287,12 @@ export function Reports({
               ))}
             </section>
           </div>
-          <dialog className="exportDialog" ref={dialog}>
-            <h2>PDF로 내보내기</h2>
+          <WorkspaceDialog
+            title="PDF로 내보내기"
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            wide
+          >
             <small>11월 {week}주 유저 반응 보고서</small>
             <div className="exportGrid">
               <div>
@@ -343,8 +345,11 @@ export function Reports({
               </aside>
             </div>
             <div className="actions">
-              <button onClick={() => dialog.current?.close()}>취소</button>
-              <button
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                취소
+              </Button>
+              <Button
+                variant="outline"
                 disabled={!include.length || exportState === 'busy'}
                 onClick={async () => {
                   setExportState('busy');
@@ -360,7 +365,7 @@ export function Reports({
                       sections,
                     );
                     setExportState('idle');
-                    dialog.current?.close();
+                    setDialogOpen(false);
                   } catch {
                     setExportState('error');
                   }
@@ -371,12 +376,12 @@ export function Reports({
                   : exportState === 'error'
                     ? '다시 시도'
                     : '내보내기'}
-              </button>
+              </Button>
             </div>
             {exportState === 'error' && (
               <p role="alert">PDF를 생성하지 못했어요. 다시 시도해 주세요.</p>
             )}
-          </dialog>
+          </WorkspaceDialog>
           <style>
             {'@media print{@page{size:A4 ' +
               (orientation === '가로' ? 'landscape' : 'portrait') +
