@@ -35,7 +35,9 @@
 | AZ | 선택 리전에서 계정에 제공되는 AZ와 CPU·GPU 기종별 가용성 | 미확인 |
 | 예산·계정 한도 | 인프라 담당이 확인한 지출 한도 및 알림·대응 기준 | 미확인 |
 
-적용 쿼터는 AWS 기본값과 다를 수 있다. Service Quotas에서 계정·리전별 적용값과 사용량을 확인하고, 조회되지 않는 값은 미확인으로 남긴다. [AWS Service Quotas](https://docs.aws.amazon.com/servicequotas/latest/userguide/gs-request-quota.html)
+사용자는 현재 AWS 계정이 비어 있고 GPU 쿼터가 없어 증설을 신청할 예정이라고 확인했다. 계정별 쿼터 수치와 신청 상태는 아직 직접 조회하지 못했다. 적용 쿼터는 AWS 기본값과 다를 수 있으므로 Service Quotas에서 계정·리전별 적용값과 사용량을 확인하고, 조회되지 않는 값은 미확인으로 남긴다. [AWS Service Quotas](https://docs.aws.amazon.com/servicequotas/latest/userguide/gs-request-quota.html)
+
+아키텍처의 GPU Spot 경로는 GPU 개수가 아니라 인스턴스 계열별 vCPU 쿼터를 사용한다. 선택할 GPU 기종의 vCPU 수와 동시 인스턴스 수를 곱해 `ap-northeast-1`의 해당 Spot 계열 쿼터 증설값을 정한다. 기종·수량이 미정이므로 요청값은 아직 확정하지 않았다. 쿼터 증설 승인과 실제 Spot 공급 가능성은 각각 확인한다. [EC2 Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
 
 ## 초과 시 대응
 
