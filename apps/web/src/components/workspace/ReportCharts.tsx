@@ -1,5 +1,28 @@
-export function WeeklyTrend({ scores }: { scores: number[] }) {
-  const history = [78, 80, 82, 84, ...scores.slice().reverse()];
+import type { ReactNode } from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+
+export function ReportTooltip({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+export function WeeklyTrend({
+  scores,
+  counts = [312, 284, 301, 240],
+}: {
+  scores: number[];
+  counts?: number[];
+}) {
+  const history = [78, 80, 83, 85, ...scores.slice(0, 4).reverse()];
   const dates = [
     '10/9',
     '10/16',
@@ -10,111 +33,182 @@ export function WeeklyTrend({ scores }: { scores: number[] }) {
     '11/20',
     '11/27',
   ];
-  const totals = [132, 151, 148, 166, 156, 170, 162, 178];
+  const totals = [238, 264, 256, 289, ...counts.slice(0, 4).reverse()];
   const x = (i: number) => 40 + i * 80,
-    y = (v: number) => 190 - v * 1.7;
+    y = (v: number) => 185 - (v - 63) * 6.35;
   return (
     <>
-      <h2>추천 · 비추천 추이 (주간)</h2>
-      <small>추천　·　비추천　·　추천 비율</small>
+      <div className="reportChartHeading">
+        <h2>추천 · 비추천 추이 (주간)</h2>
+        <span className="reportLegend">
+          <i className="positive" />
+          추천 <i className="negative" />
+          비추천 <i className="line" />
+          추천 비율
+        </span>
+      </div>
       <svg
         data-export-chart=""
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 640 220"
+        preserveAspectRatio="none"
         width="100%"
         role="img"
         aria-label={dates
           .map((date, i) => date + ' 추천 ' + history[i] + '%')
           .join(', ')}
       >
-        {[40, 90, 140, 190].map((line) => (
-          <path key={line} d={'M0 ' + line + ' H640'} stroke="#eee" />
+        {[15, 75, 135, 195].map((line) => (
+          <path key={line} d={'M0 ' + line + ' H640'} stroke="#f0f0f2" />
         ))}
-        {history.map((v, i) => (
-          <g key={dates[i]}>
-            <rect
-              x={x(i) - 20}
-              y={190 - totals[i]}
-              width="40"
-              height={totals[i]}
-              fill="#eac4b1"
-            />
-            <rect
-              x={x(i) - 20}
-              y={190 - (totals[i] * v) / 100}
-              width="40"
-              height={(totals[i] * v) / 100}
-              fill={i === 7 ? '#408e7b' : '#94bfb5'}
-            />
-            <text x={x(i)} y="211" textAnchor="middle" fontSize="13">
-              {dates[i]}
-            </text>
-          </g>
-        ))}
+        {history.map((ratio, i) => {
+          const positive = Math.round((totals[i] * ratio) / 100),
+            negative = totals[i] - positive,
+            barHeight = totals[i] / 1.85;
+          const label = `${dates[i]} · 긍정 ${positive}건 · 부정 ${negative}건 · 중립 0건 · 추천 비율 ${ratio}%`;
+          return (
+            <ReportTooltip key={dates[i]} label={label}>
+              <g
+                className="weeklyBar"
+                tabIndex={0}
+                role="img"
+                aria-label={label}
+              >
+                <rect
+                  className="barHitArea"
+                  x={x(i) - 34}
+                  y="12"
+                  width="68"
+                  height="177"
+                  fill="transparent"
+                />
+                <rect
+                  x={x(i) - 22}
+                  y={190 - barHeight}
+                  width="44"
+                  height={barHeight * (1 - ratio / 100)}
+                  rx="2"
+                  fill={i === 7 ? '#e59170' : '#efc3b0'}
+                />
+                <rect
+                  x={x(i) - 22}
+                  y={190 - (barHeight * ratio) / 100 + 1}
+                  width="44"
+                  height={(barHeight * ratio) / 100 - 1}
+                  rx="2"
+                  fill={i === 7 ? '#418f7b' : '#94bfb5'}
+                />
+                <text
+                  x={x(i)}
+                  y="204"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fill={i === 7 ? '#18181b' : '#9999a5'}
+                  fontWeight={i === 7 ? 600 : 400}
+                >
+                  {dates[i]}
+                </text>
+              </g>
+            </ReportTooltip>
+          );
+        })}
         <polyline
           fill="none"
-          stroke="#444"
-          strokeWidth="2"
+          stroke="#303034"
+          strokeWidth="1.8"
           points={history.map((v, i) => x(i) + ',' + y(v)).join(' ')}
+          pointerEvents="none"
         />
         {history.map((v, i) => (
-          <g key={i}>
-            <circle cx={x(i)} cy={y(v)} r="3" fill="white" stroke="#444" />
-            <text x={x(i)} y={y(v) - 8} textAnchor="middle" fontSize="12">
-              {v}%
-            </text>
+          <g key={i} pointerEvents="none">
+            <circle
+              cx={x(i)}
+              cy={y(v)}
+              r="3"
+              fill="white"
+              stroke="#303034"
+              strokeWidth="1.8"
+            />
+            {[0, 6, 7].includes(i) && (
+              <text
+                x={x(i)}
+                y={y(v) - 9}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="600"
+                fill="#303034"
+              >
+                {v}%
+              </text>
+            )}
           </g>
         ))}
       </svg>
+      <div className="reportMobileDates" aria-hidden>
+        {dates.map((date) => (
+          <span key={date}>{date}</span>
+        ))}
+      </div>
     </>
   );
 }
-export function SentimentBars({ values }: { values: number[] }) {
+export function SentimentBars({
+  negative = [44, 42, 35, 22, 13, 7],
+  previous = [30, 33, 24, 21, 15, 10],
+}: {
+  negative?: number[];
+  previous?: number[];
+}) {
+  const names = [
+    '최적화',
+    '버그 · 안정성',
+    '결제 · BM',
+    '밸런스',
+    '조작감',
+    '그래픽 · 연출',
+  ];
+  const neutral = [22, 20, 24, 26, 24, 15];
   return (
     <>
-      <h2>속성별 감성 분포</h2>
-      <small>긍정　·　중립　·　부정</small>
-      {[
-        '최적화',
-        '버그 · 안정성',
-        '결제 · BM',
-        '밸런스',
-        '조작감',
-        '그래픽 · 연출',
-      ].map((name, i) => (
-        <div
-          key={name}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '60px 1fr 40px',
-            alignItems: 'center',
-            gap: 10,
-            margin: '18px 0',
-          }}
-        >
-          <small>{name}</small>
-          <div
-            style={{
-              height: 10,
-              borderRadius: 5,
-              background: '#df9872',
-              display: 'flex',
-              overflow: 'hidden',
-            }}
-          >
-            <span
-              style={{
-                width:
-                  ([values[2], values[3], 37, 56, 64, values[1]][i] ?? 50) +
-                  '%',
-                background: '#438c79',
-              }}
-            />
-            <span style={{ width: '12%', background: '#d4d4d8' }} />
-          </div>
-          <small>{['+14', '+9', '+11', '+1', '−2', '−3'][i]}%p</small>
-        </div>
-      ))}
+      <div className="reportChartHeading">
+        <h2>속성별 감성 분포</h2>
+        <span className="reportLegend">
+          <i className="positive" />
+          긍정 <i className="neutral" />
+          중립 <i className="negative" />
+          부정
+        </span>
+      </div>
+      <div className="sentimentRows">
+        {names.map((name, i) => {
+          const positive = 100 - negative[i] - neutral[i],
+            delta = negative[i] - previous[i];
+          return (
+            <ReportTooltip
+              key={name}
+              label={`${name} · 긍정 ${positive}% · 중립 ${neutral[i]}% · 부정 ${negative[i]}%`}
+            >
+              <div className="sentimentRow" tabIndex={0}>
+                <span>{name}</span>
+                <div className="sentimentTrack">
+                  <i style={{ width: positive + '%', background: '#418f7b' }} />
+                  <i
+                    style={{ width: neutral[i] + '%', background: '#d4d4d8' }}
+                  />
+                  <i
+                    style={{ width: negative[i] + '%', background: '#e59170' }}
+                  />
+                </div>
+                <span className={delta > 2 ? 'negativeDelta' : ''}>
+                  {delta > 0 ? '+' : ''}
+                  {delta}%p
+                </span>
+              </div>
+            </ReportTooltip>
+          );
+        })}
+      </div>
+      <p className="chartNote">오른쪽 수치는 지난주 대비 부정 비율 변화</p>
     </>
   );
 }

@@ -1,30 +1,45 @@
-// Embed a browser-rendered page so Korean text uses the same fonts as the report.
+// Render the report with the browser's Korean fonts and preserve SVG charts.
 export async function downloadReport(
   title: string,
   landscape: boolean,
   sections: HTMLElement[],
+  filename = title + '.pdf',
+  signal?: AbortSignal,
 ) {
   await document.fonts.ready;
+  signal?.throwIfAborted();
   const width = landscape ? 842 : 595,
     height = landscape ? 595 : 842;
-  const canvas = document.createElement('canvas');
-  canvas.width = width * 2;
-  canvas.height = height * 2;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas');
-  ctx.scale(2, 2);
-  ctx.fillStyle = 'white';
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = '#18181b';
-  ctx.font = 'bold 21px sans-serif';
-  ctx.fillText(title, 32, 48);
+  const pages: HTMLCanvasElement[] = [];
+  let ctx: CanvasRenderingContext2D;
   let y = 80;
+  function newPage() {
+    const canvas = document.createElement('canvas');
+    canvas.width = width * 2;
+    canvas.height = height * 2;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('canvas');
+    ctx = context;
+    pages.push(canvas);
+    ctx.scale(2, 2);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#18181b';
+    ctx.font = 'bold 19px sans-serif';
+    ctx.fillText(title, 32, 48, width - 64);
+    y = 80;
+  }
+  function room(size: number) {
+    if (y + size > height - 32) newPage();
+  }
+  newPage();
   for (const section of sections) {
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText(section.dataset.print || '', 32, y);
-    y += 20;
-    ctx.font = '12px sans-serif';
     const chart = section.querySelector('svg[data-export-chart]');
+    const chartHeight = landscape ? 115 : 160;
+    room(chart ? chartHeight + 42 : 60);
+    ctx!.font = 'bold 14px sans-serif';
+    ctx!.fillText(section.dataset.print || '', 32, y);
+    y += 20;
     if (chart) {
       const copy = chart.cloneNode(true) as SVGElement;
       copy.setAttribute('width', '640');
@@ -38,34 +53,51 @@ export async function downloadReport(
         const img = new Image();
         img.src = url;
         await img.decode();
-        const chartHeight = landscape ? 115 : 160;
-        ctx.drawImage(img, 32, y, (chartHeight * 640) / 220, chartHeight);
+        signal?.throwIfAborted();
+        ctx!.drawImage(img, 32, y, (chartHeight * 640) / 220, chartHeight);
         y += chartHeight + 18;
       } finally {
         URL.revokeObjectURL(url);
       }
       continue;
     }
-    const words = section.innerText.trim().split(/\s+/);
-    let line = '';
-    for (const word of words) {
-      if (ctx.measureText(line + ' ' + word).width > width - 64) {
-        ctx.fillText(line, 32, y);
-        y += 17;
-        line = '';
+    ctx!.font = '12px sans-serif';
+    // Wrap by grapheme as well as whitespace so long Korean text cannot overflow.
+    const paragraphs = section.innerText.trim().split(/\n+/);
+    for (const paragraph of paragraphs) {
+      let line = '';
+      for (const character of Array.from(paragraph)) {
+        if (ctx!.measureText(line + character).width > width - 64) {
+          room(17);
+          ctx!.font = '12px sans-serif';
+          ctx!.fillText(line, 32, y);
+          y += 17;
+          line = '';
+        }
+        line += character;
       }
-      line += (line ? ' ' : '') + word;
+      if (line) {
+        room(17);
+        ctx!.font = '12px sans-serif';
+        ctx!.fillText(line, 32, y);
+        y += 17;
+      }
     }
-    ctx.fillText(line, 32, y);
-    y += 36;
+    y += 18;
   }
-  const jpeg = await new Promise<Blob>((ok, fail) =>
-    canvas.toBlob(
-      (b) => (b ? ok(b) : fail(new Error('encode'))),
-      'image/jpeg',
-      0.94,
+  const jpegs = await Promise.all(
+    pages.map(
+      (canvas) =>
+        new Promise<Blob>((resolve, reject) =>
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error('encode'))),
+            'image/jpeg',
+            0.94,
+          ),
+        ),
     ),
   );
+  signal?.throwIfAborted();
   const enc = new TextEncoder(),
     parts: BlobPart[] = [],
     offsets = [0];
@@ -81,47 +113,49 @@ export async function downloadReport(
   }
   append('%PDF-1.4\n');
   object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
   object(
-    3,
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
-      width +
-      ' ' +
-      height +
-      '] /Resources << /XObject << /PageImage 4 0 R >> >> /Contents 5 0 R >>',
+    2,
+    '<< /Type /Pages /Kids [' +
+      pages.map((_, i) => 3 + i * 3 + ' 0 R').join(' ') +
+      '] /Count ' +
+      pages.length +
+      ' >>',
   );
-  offsets[4] = bytes;
+  for (const [i, jpeg] of jpegs.entries()) {
+    const pageId = 3 + i * 3,
+      imageId = pageId + 1,
+      drawId = pageId + 2;
+    object(
+      pageId,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /PageImage ${imageId} 0 R >> >> /Contents ${drawId} 0 R >>`,
+    );
+    offsets[imageId] = bytes;
+    append(
+      `${imageId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width * 2} /Height ${height * 2} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.size} >>\nstream\n`,
+    );
+    append(jpeg);
+    append('\nendstream\nendobj\n');
+    const draw = `q ${width} 0 0 ${height} 0 0 cm /PageImage Do Q`;
+    object(drawId, `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`);
+  }
+  const xref = bytes,
+    size = 3 + pages.length * 3;
   append(
-    '4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' +
-      canvas.width +
-      ' /Height ' +
-      canvas.height +
-      ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
-      jpeg.size +
-      ' >>\nstream\n',
-  );
-  append(jpeg);
-  append('\nendstream\nendobj\n');
-  const draw = 'q ' + width + ' 0 0 ' + height + ' 0 0 cm /PageImage Do Q';
-  object(
-    5,
-    '<< /Length ' + draw.length + ' >>\nstream\n' + draw + '\nendstream',
-  );
-  const xref = bytes;
-  append(
-    'xref\n0 6\n0000000000 65535 f \n' +
+    `xref\n0 ${size}\n0000000000 65535 f \n` +
       offsets
         .slice(1)
         .map((n) => String(n).padStart(10, '0') + ' 00000 n \n')
         .join('') +
-      'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' +
-      xref +
-      '\n%%EOF',
+      `trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`,
   );
   const url = URL.createObjectURL(new Blob(parts, { type: 'application/pdf' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = title + '.pdf';
+  link.download =
+    filename
+      .trim()
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .replace(/\.pdf$/i, '') + '.pdf';
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
