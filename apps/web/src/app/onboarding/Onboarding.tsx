@@ -20,6 +20,9 @@ const Content = styled.div`
     letter-spacing: -0.02em;
     margin: 0;
   }
+  header strong + h1 {
+    margin-top: var(--pb-size-24);
+  }
   header p {
     margin: var(--pb-size-8) 0 var(--pb-size-24);
     color: var(--pb-text-muted);
