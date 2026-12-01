@@ -1,0 +1,1249 @@
+@layer utilities {
+  .pb-workspace-styles-surface:is(
+    [data-view='구성원'],
+    [data-view='마이페이지'],
+    [data-view='스페이스 설정']
+  ) {
+    position: relative;
+    padding: 32px 40px;
+  }
+  .pb-workspace-styles-surface:is(
+      [data-view='구성원'],
+      [data-view='마이페이지'],
+      [data-view='스페이스 설정']
+    )
+    > h1 {
+    font-size: 30px;
+    line-height: 40px;
+    font-weight: 750;
+    margin: 0;
+  }
+  .pb-workspace-styles-surface:is(
+      [data-view='구성원'],
+      [data-view='스페이스 설정']
+    )
+    > .bulletin {
+    margin: -32px -40px 28px;
+  }
+  .memberSubtitle {
+    color: var(--pb-text-muted);
+    margin: 3px 0 20px;
+    font-size: 13px;
+  }
+  .memberToolbar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin: -64px 0 30px;
+  }
+  .memberToolbar > button {
+    height: 44px;
+    border-radius: 12px;
+    gap: 6px;
+    padding: 0 16px;
+    box-shadow: none;
+  }
+  .memberSearch {
+    display: flex;
+    align-items: center;
+    width: 280px;
+    height: 44px;
+    border: 1px solid var(--pb-border);
+    border-radius: 12px;
+    gap: 10px;
+    padding: 0 14px;
+    color: var(--pb-text-muted);
+  }
+  .memberSearch:focus-within {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+  .pb-workspace-styles-surface .memberSearch input {
+    border: 0;
+    padding: 0;
+    height: 100%;
+    min-width: 0;
+    box-shadow: none;
+    outline: none;
+    font-size: 13px;
+  }
+  .memberRoleInfo {
+    position: absolute;
+    top: 72px;
+    left: 138px;
+    z-index: 4;
+  }
+  .memberRoleInfo > button {
+    display: grid;
+    place-items: center;
+    color: var(--pb-text-muted);
+    width: 30px;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    padding: 0;
+  }
+  .memberRoleHelp {
+    position: absolute;
+    top: 36px;
+    left: 0;
+    width: 300px;
+    max-width: calc(100vw - 64px);
+    padding: 16px;
+    border: 1px solid var(--pb-border);
+    box-shadow: 0 6px 24px #0002;
+    border-radius: 12px;
+    background: var(--pb-surface);
+    font-size: 13px;
+  }
+  .memberRoleHelp p {
+    margin: 10px 0 0;
+  }
+  .memberRoleHelp strong {
+    display: block;
+    margin-bottom: 3px;
+  }
+  .pb-workspace-styles-surface[data-view='구성원'] .tabs {
+    display: flex;
+    gap: 8px;
+    width: max-content;
+    max-width: 100%;
+    height: auto;
+    background: transparent;
+    padding: 0;
+    margin: 0 0 20px;
+  }
+  .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+    border: 1px solid var(--pb-border);
+    background: var(--pb-surface);
+    color: var(--pb-text-secondary);
+    border-radius: 999px;
+    min-height: 38px;
+    padding: 8px 16px;
+    box-shadow: none;
+    gap: 7px;
+  }
+  .pb-workspace-styles-surface[data-view='구성원']
+    .tabs
+    button[aria-selected='true'] {
+    background: var(--pb-text-primary);
+    color: var(--pb-surface);
+    border-color: var(--pb-text-primary);
+  }
+  .memberFilterCount {
+    font-size: 12px;
+    opacity: 0.65;
+  }
+  .pb-workspace-styles-surface .memberTable {
+    border-radius: 22px;
+    min-height: calc(100dvh - 284px);
+  }
+  .memberTable table {
+    width: 100%;
+    table-layout: fixed;
+    min-width: 1060px;
+  }
+  .pb-workspace-styles-surface .memberTable th {
+    height: 50px;
+    padding: 0 24px;
+    white-space: nowrap;
+    background: var(--pb-surface-muted);
+  }
+  .pb-workspace-styles-surface .memberTable td {
+    height: 69px;
+    padding: 0 24px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--pb-border);
+  }
+  .memberTable tr[data-self='true'] {
+    background: #fcfafb;
+  }
+  .memberTable tbody tr:hover {
+    background: var(--pb-surface-muted);
+  }
+  .memberAvatar {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 38px;
+  }
+  .memberAvatar [data-slot='avatar'] {
+    width: 38px;
+    height: 38px;
+  }
+  .presenceDot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid white;
+    border-radius: 50%;
+    background: #b4b4bc;
+  }
+  .presenceDot[data-presence='활동 중'],
+  .memberPresence[data-presence='활동 중'] i {
+    background: #24b966;
+  }
+  .presenceDot[data-presence='자리 비움'],
+  .memberPresence[data-presence='자리 비움'] i {
+    background: #e7a52a;
+  }
+  .memberPresence[data-presence='활동 중'] {
+    color: #21834a;
+  }
+  .memberPresence[data-presence='자리 비움'] {
+    color: #a8751c;
+  }
+  .memberTable .person {
+    gap: 12px;
+  }
+  .memberTable .person small {
+    display: block;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .memberSelf {
+    display: inline-flex;
+    background: var(--pb-surface-muted);
+    color: var(--pb-text-muted);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-left: 7px;
+  }
+  .memberRoleBadge {
+    display: inline-flex;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: var(--pb-text-muted);
+    background: var(--pb-surface-muted);
+    white-space: nowrap;
+  }
+  .memberRoleBadge[data-role='임원'] {
+    background: #ffe78a;
+    color: #665019;
+  }
+  .memberRoleBadge[data-role='관리자'] {
+    background: #3c3c45;
+    color: white;
+  }
+  .memberRoleBadge[data-role='팀장'] {
+    background: #e7edf3;
+    color: #566c82;
+  }
+  .memberPresence {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    white-space: nowrap;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+  }
+  .memberPresence i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #a3a3ac;
+  }
+  .memberActivity {
+    display: block;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .memberRowEnd {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .memberTable th:last-child {
+    text-align: right;
+  }
+  .memberRowEnd .memberMore {
+    width: 24px;
+    height: 24px;
+    border: 0;
+    position: absolute;
+    right: -22px;
+    top: -3px;
+    opacity: 0;
+    padding: 2px;
+    background: var(--pb-surface-muted);
+  }
+  .memberTable tr:hover .memberMore,
+  .memberMore:focus-visible,
+  .memberMore[data-state='open'] {
+    opacity: 1;
+  }
+  .memberEmpty {
+    text-align: center;
+    color: var(--pb-text-muted);
+  }
+  .managementToast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 12px 20px;
+    max-width: calc(100vw - 32px);
+    border-radius: 12px;
+    background: var(--pb-text-primary);
+    color: white;
+    box-shadow: 0 8px 24px #0002;
+    font-size: 14px;
+  }
+  .managementError {
+    color: var(--pb-brand);
+    font-size: 13px;
+  }
+  .memberInviteDialog {
+    padding: 28px;
+    border-radius: 24px;
+    gap: 0;
+  }
+  .memberInviteDialog [data-slot='dialog-title'] {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .memberInviteForm > .muted {
+    font-size: 13px;
+    margin: 8px 0 28px;
+  }
+  .memberInviteForm > label.field {
+    margin: 0 0 8px;
+    font-size: 13px;
+  }
+  .inviteEmailBox {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    border: 1px solid var(--pb-border);
+    border-radius: 12px;
+    padding: 10px;
+    min-height: 84px;
+  }
+  .inviteEmailBox:focus-within {
+    border-color: var(--pb-brand);
+    box-shadow: 0 0 0 2px var(--pb-brand-soft);
+  }
+  .inviteEmailChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    background: var(--pb-surface-muted);
+    border: 1px solid transparent;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .inviteEmailChip[data-invalid='true'] {
+    border-color: var(--pb-brand);
+    color: var(--pb-brand);
+  }
+  .inviteEmailChip button {
+    display: inline-flex;
+    flex: none;
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+  .pb-workspace-styles-surface .inviteEmailBox input {
+    flex: 1 1 200px;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    padding: 3px 2px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .memberInviteForm > small {
+    display: block;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+    margin-top: 7px;
+  }
+  .memberInviteForm .roleChoices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0;
+    margin: 22px 0 0;
+  }
+  .memberInviteForm fieldset legend {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .memberInviteForm .roleChoices label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: auto;
+    margin: 0;
+    height: 44px;
+    padding: 12px 14px;
+    border-radius: 12px;
+  }
+  .memberInviteForm .spaceChoices {
+    margin: 22px 0 0;
+    padding: 0;
+  }
+  .memberInviteForm .spaceChoices label {
+    height: 48px;
+    margin: 0 0 6px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  .memberInviteForm input:is([type='checkbox'], [type='radio']) {
+    accent-color: var(--pb-brand);
+    width: 16px;
+    height: 16px;
+  }
+  .memberInviteForm .field:has(textarea) {
+    margin-top: 22px;
+  }
+  .memberInviteForm textarea {
+    height: 94px;
+    min-height: 94px;
+    resize: vertical;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  .memberInviteForm .inviteExpiry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0;
+    min-height: 42px;
+    background: var(--pb-surface-muted);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--pb-text-muted);
+  }
+  .memberInviteForm .actions {
+    display: grid;
+    grid-template-columns: 1fr 1.9fr;
+    gap: 10px;
+    margin: 0;
+  }
+  .memberInviteForm .actions button {
+    height: 50px;
+    border-radius: 12px;
+  }
+  @media (max-width: 1199px) {
+    .memberTable table {
+      min-width: 1000px;
+    }
+    .memberRoleInfo {
+      top: 73px;
+    }
+    .memberToolbar {
+      margin: 12px 0 20px;
+      justify-content: flex-start;
+    }
+  }
+  @media (max-width: 680px) {
+    .pb-workspace-styles-surface:is(
+      [data-view='구성원'],
+      [data-view='마이페이지'],
+      [data-view='스페이스 설정']
+    ) {
+      padding: 24px 20px;
+    }
+    .pb-workspace-styles-surface:is(
+        [data-view='구성원'],
+        [data-view='스페이스 설정']
+      )
+      > .bulletin {
+      margin: -24px -20px 24px;
+    }
+    .pb-workspace-styles-surface:is(
+        [data-view='구성원'],
+        [data-view='마이페이지'],
+        [data-view='스페이스 설정']
+      )
+      > h1 {
+      font-size: 26px;
+      line-height: 36px;
+    }
+    .memberRoleInfo {
+      position: relative;
+      top: auto;
+      left: auto;
+      float: right;
+      margin-top: -36px;
+    }
+    .memberRoleHelp {
+      left: auto;
+      right: 0;
+    }
+    .memberToolbar {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .memberSearch {
+      width: 100%;
+    }
+    .memberToolbar > button {
+      margin-left: auto;
+    }
+    .pb-workspace-styles-surface[data-view='구성원'] .tabs {
+      gap: 6px;
+    }
+    .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+      padding: 7px 10px;
+      min-height: 36px;
+    }
+    .memberRowEnd .memberMore {
+      opacity: 1;
+    }
+    .memberInviteDialog {
+      padding: 24px 20px;
+      border-radius: 20px;
+    }
+    .memberInviteForm > .muted {
+      margin-bottom: 22px;
+    }
+  }
+}
+@layer utilities {
+  .pb-workspace-styles-surface:is(
+      [data-view='마이페이지'],
+      [data-view='스페이스 설정']
+    )
+    .viewSubtitle {
+    font-size: 13px;
+    line-height: 20px;
+    margin: 3px 0 24px;
+    color: var(--pb-text-muted);
+  }
+  .accountLayout {
+    min-width: 0;
+  }
+  .profileLayout.accountLayout {
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .accountContent {
+    min-width: 0;
+  }
+  .pb-workspace-styles-surface .accountProfileCard {
+    border-radius: 22px;
+    background: var(--pb-surface-muted);
+    padding: 28px;
+    align-self: start;
+    text-align: center;
+  }
+  .accountProfileCard > [data-slot='avatar'] {
+    width: 92px;
+    height: 92px;
+    display: flex;
+    margin: 0 auto 12px;
+  }
+  .pb-workspace-styles-surface .accountProfileCard h2 {
+    font-size: 20px;
+    line-height: 28px;
+    margin: 0 0 6px;
+  }
+  .accountProfileCard > small {
+    display: block;
+    color: var(--pb-text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .accountProfileCard > .memberRoleBadge {
+    margin: 9px auto 0;
+  }
+  .accountProfileCard hr {
+    border: 0;
+    border-top: 1px solid var(--pb-border);
+    margin: 20px 0;
+  }
+  .accountAsideLabel {
+    display: block;
+    text-align: left;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .profileCompany {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin: 0 0 20px;
+    text-align: left;
+    font-size: 14px;
+  }
+  .profileCompany .pb-home-app-frame-initial {
+    width: 34px;
+    height: 34px;
+  }
+  .pb-workspace-styles-surface .accountProfileCard .profileSpace {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 12px;
+    padding: 10px 12px;
+    height: 48px;
+    margin: 8px 0 0;
+    font-size: 13px;
+  }
+  .profileSpace strong {
+    font-weight: 600;
+    min-width: 0;
+  }
+  .profileSpace small {
+    margin-left: auto;
+    flex: none;
+    color: var(--pb-text-muted);
+    font-size: 11px;
+  }
+  .pb-workspace-styles-surface .accountContent .tabs {
+    display: flex;
+    gap: 4px;
+    width: max-content;
+    max-width: 100%;
+    height: 52px;
+    padding: 6px;
+    margin: 0 0 20px;
+    border-radius: 14px;
+    background: var(--pb-surface-muted);
+  }
+  .pb-workspace-styles-surface .accountContent .tabs button {
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    box-shadow: none;
+    color: var(--pb-text-muted);
+    padding: 0 18px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .pb-workspace-styles-surface
+    .accountContent
+    .tabs
+    button[aria-selected='true'] {
+    background: var(--pb-surface);
+    color: var(--pb-text-primary);
+    box-shadow: 0 1px 3px #0002;
+  }
+  .pb-workspace-styles-surface .accountContent [data-slot='tabs-content'] {
+    margin: 0;
+    outline: none;
+  }
+  .pb-workspace-styles-surface .accountPanel {
+    border-radius: 22px;
+    padding: 28px;
+  }
+  .pb-workspace-styles-surface .accountPanel > h2 {
+    font-size: 16px;
+    line-height: 24px;
+    margin: 0 0 22px;
+  }
+  .pb-workspace-styles-surface .accountForm-profile {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 18px;
+  }
+  .accountForm-profile > :not(.field) {
+    grid-column: 1/-1;
+  }
+  .pb-workspace-styles-surface .accountForm-general {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 160px;
+    gap: 0 18px;
+  }
+  .accountForm-general > :not(.field):not(.accountAbbreviation),
+  .accountForm-general > .field:has(textarea),
+  .accountForm-general > .field:has(input[readonly]) {
+    grid-column: 1/-1;
+  }
+  .pb-workspace-styles-surface .accountForm .field {
+    margin: 0 0 20px;
+    font-size: 13px;
+    font-weight: 600;
+    gap: 8px;
+  }
+  .pb-workspace-styles-surface
+    .accountForm
+    input:not([type='file']):not([type='radio']) {
+    height: 48px;
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 400;
+    box-shadow: none;
+  }
+  .pb-workspace-styles-surface .accountForm :is(input, textarea):focus-visible {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+  .pb-workspace-styles-surface .accountForm input[aria-invalid='true'] {
+    border-color: var(--pb-brand);
+  }
+  .pb-workspace-styles-surface .accountForm input[readonly] {
+    background: var(--pb-surface-muted);
+    color: var(--pb-text-muted);
+  }
+  .pb-workspace-styles-surface .accountPhoto {
+    margin: 0 0 22px;
+  }
+  .pb-workspace-styles-surface .accountPhoto .photoActions {
+    gap: 18px;
+    margin: 0;
+  }
+  .accountPhoto [data-slot='avatar'] {
+    width: 72px;
+    height: 72px;
+  }
+  .accountPhoto label.button {
+    border-radius: 12px;
+    padding: 12px 16px;
+    height: 44px;
+    font-size: 13px;
+  }
+  .accountPhoto label.button:focus-within {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+  .pb-workspace-styles-surface .accountPhoto button {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--pb-text-muted);
+  }
+  .accountLockedInput {
+    position: relative;
+    display: block;
+  }
+  .accountLockedInput svg {
+    position: absolute;
+    left: 16px;
+    top: 17px;
+    color: var(--pb-text-muted);
+  }
+  .pb-workspace-styles-surface .accountLockedInput input {
+    width: 100%;
+    padding-left: 40px !important;
+  }
+  .pb-workspace-styles-surface .accountEmail > .field {
+    margin-bottom: 8px;
+  }
+  .accountEmail > small,
+  .accountAbbreviation > small {
+    font-size: 12px;
+    color: var(--pb-text-muted);
+    font-weight: 400;
+  }
+  .pb-workspace-styles-surface .accountAbbreviation .field {
+    margin-bottom: 8px;
+  }
+  .accountAbbreviation {
+    margin-bottom: 24px;
+  }
+  .pb-workspace-styles-surface .accountForm textarea {
+    height: 98px;
+    min-height: 98px;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .pb-workspace-styles-surface .accountForm .actions {
+    margin: 28px 0 0;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .pb-workspace-styles-surface .accountForm .actions button {
+    height: 44px;
+    border-radius: 12px;
+    box-shadow: none;
+    min-width: 58px;
+  }
+  .accountForm-general .pb-workspace-space-color-picker-picker {
+    margin: 0 0 22px;
+    gap: 18px;
+    align-items: center;
+  }
+  .accountForm-general .pb-workspace-space-color-picker-icon {
+    width: 76px;
+    height: 76px;
+    border-radius: 20px;
+    font-size: 24px;
+  }
+  .accountForm-general .pb-workspace-space-color-picker-picker input {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .accountForm-general .pb-workspace-space-color-picker-picker fieldset > div {
+    gap: 8px;
+  }
+  .accountForm-general .pb-workspace-space-color-picker-picker legend {
+    font-size: 13px;
+  }
+  .accountSwitches > label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--pb-border);
+    font-size: 14px;
+  }
+  .accountSwitches > label:first-child {
+    padding-top: 0;
+  }
+  .accountSwitches small {
+    display: block;
+    color: var(--pb-text-muted);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  .accountReportChildren {
+    border: 0;
+    padding: 24px 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .accountReportChildren:disabled {
+    opacity: 0.45;
+  }
+  .accountLanguage {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0 24px;
+  }
+  .accountLanguage label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 8px 12px;
+    border: 1px solid var(--pb-border);
+    border-radius: 100px;
+    font-size: 13px;
+  }
+  .accountLanguage label:has(:checked) {
+    border-color: var(--pb-brand);
+    background: var(--pb-brand-soft);
+    color: var(--pb-brand);
+  }
+  .accountLanguage input {
+    accent-color: var(--pb-brand);
+  }
+  .accountReportHistory {
+    border: 1px solid var(--pb-border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+  .accountReportHistory a {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid var(--pb-border);
+    font-size: 13px;
+  }
+  .accountReportHistory a:last-child {
+    border: 0;
+  }
+  .accountReportHistory a:hover {
+    background: var(--pb-surface-muted);
+  }
+  .accountReportHistory small {
+    margin-left: auto;
+    color: var(--pb-text-muted);
+    white-space: nowrap;
+  }
+  .accountHelp,
+  .accountDanger p {
+    font-size: 13px;
+    color: var(--pb-text-muted);
+    line-height: 1.7;
+    margin: 0 0 20px;
+  }
+  .accountDanger h3 {
+    margin-bottom: 8px;
+    font-size: 15px;
+  }
+  .accountDanger button {
+    color: var(--pb-brand);
+    border-color: var(--pb-brand);
+  }
+  @media (max-width: 1100px) {
+    .profileLayout.accountLayout {
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 20px;
+    }
+    .pb-workspace-styles-surface .accountForm-profile,
+    .pb-workspace-styles-surface .accountForm-general {
+      grid-template-columns: 1fr;
+    }
+    .accountForm > * {
+      min-width: 0;
+    }
+    .pb-workspace-styles-surface .accountProfileCard {
+      padding: 24px 18px;
+    }
+  }
+  @media (max-width: 680px) {
+    .profileLayout.accountLayout {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .pb-workspace-styles-surface .accountPanel {
+      padding: 24px 18px;
+      border-radius: 18px;
+    }
+    .pb-workspace-styles-surface .accountContent .tabs {
+      height: auto;
+      min-height: 52px;
+      gap: 0;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+    .pb-workspace-styles-surface .accountContent .tabs button {
+      padding: 0 10px;
+      min-width: 0;
+      white-space: normal;
+      font-size: 12px;
+    }
+    .accountForm-general .pb-workspace-space-color-picker-picker {
+      flex-wrap: wrap;
+    }
+    .accountForm-general .pb-workspace-space-color-picker-picker input {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+    }
+    .accountForm-general
+      .pb-workspace-space-color-picker-picker
+      fieldset
+      > div {
+      gap: 6px;
+    }
+    .accountPhoto .photoActions {
+      flex-wrap: wrap;
+    }
+    .accountSwitches > label {
+      gap: 12px;
+    }
+    .accountReportHistory a {
+      flex-wrap: wrap;
+    }
+  }
+}
+@layer utilities {
+  .pb-workspace-styles-surface:is(
+    [data-view='구성원'],
+    [data-view='마이페이지'],
+    [data-view='스페이스 설정']
+  ) {
+    padding: 0 8px;
+  }
+  .memberRoleInfo {
+    top: 40px;
+    left: 106px;
+  }
+  .pb-workspace-styles-surface:is(
+      [data-view='마이페이지'],
+      [data-view='스페이스 설정']
+    )
+    .viewSubtitle {
+    margin-bottom: 26px;
+  }
+  .accountContent > [data-slot='tabs'] {
+    gap: 0;
+  }
+  .accountForm-general > .accountAbbreviation {
+    grid-column: auto;
+  }
+  .profileCompany > span {
+    width: 34px;
+    height: 34px;
+  }
+  @media (max-width: 680px) {
+    .pb-workspace-styles-surface:is(
+      [data-view='구성원'],
+      [data-view='마이페이지'],
+      [data-view='스페이스 설정']
+    ) {
+      padding: 0;
+    }
+    .pb-workspace-styles-surface:is(
+        [data-view='구성원'],
+        [data-view='스페이스 설정']
+      )
+      > .bulletin {
+      margin: 0 0 24px;
+    }
+    .memberRoleInfo {
+      top: auto;
+      left: auto;
+    }
+    .accountForm-general > .accountAbbreviation {
+      grid-column: 1/-1;
+    }
+  }
+}
+@layer utilities {
+  .memberRoleInfo > button {
+    min-height: 0;
+  }
+  .inviteEmailChip button {
+    min-height: 0;
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .memberInviteForm .roleChoices label {
+    justify-content: flex-start;
+  }
+  .pb-workspace-styles-surface .accountForm-general > .accountAbbreviation {
+    grid-column: auto;
+  }
+  @media (max-width: 1100px) {
+    .pb-workspace-styles-surface .accountForm-general > .accountAbbreviation {
+      grid-column: 1/-1;
+    }
+  }
+}
+@layer utilities {
+  @media (min-width: 1200px) {
+    .memberToolbar {
+      margin-bottom: 21px;
+    }
+  }
+  .memberRoleInfo {
+    left: 99px;
+  }
+  .pb-workspace-styles-surface .accountPanel > h2 {
+    margin-bottom: 20px;
+  }
+  .pb-workspace-styles-surface .accountForm .field {
+    align-self: start;
+    align-content: start;
+    line-height: 18px;
+    gap: 6px;
+  }
+  .accountEmail > small,
+  .accountAbbreviation > small {
+    display: block;
+    line-height: 14px;
+  }
+  .accountAbbreviation {
+    margin-bottom: 23px;
+  }
+  .accountProfileCard .memberRoleBadge {
+    line-height: 16px;
+    padding: 3px 8px;
+  }
+  .accountProfileCard > h2 {
+    margin-bottom: 6px;
+  }
+  .accountProfileCard > small {
+    line-height: 18px;
+  }
+  .pb-workspace-styles-surface .accountContent .tabs {
+    gap: 4px;
+  }
+  .pb-workspace-styles-surface[data-view='마이페이지'] .accountContent .tabs {
+    width: 217px;
+  }
+  .pb-workspace-styles-surface[data-view='스페이스 설정']
+    .accountContent
+    .tabs {
+    width: 297px;
+  }
+  .pb-workspace-styles-surface .accountContent .tabs button {
+    flex: 1;
+  }
+  .memberInviteForm {
+    line-height: 1.5;
+  }
+  .memberInviteForm > .muted {
+    margin-bottom: 22px;
+    line-height: 20px;
+  }
+  .memberInviteForm > label.field,
+  .memberInviteForm fieldset legend {
+    line-height: 18px;
+  }
+  .memberInviteForm > small {
+    line-height: 16px;
+  }
+  .memberInviteForm .roleChoices,
+  .memberInviteForm .spaceChoices {
+    margin-top: 20px;
+  }
+  .memberInviteForm .field:has(textarea) {
+    line-height: 18px;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  .memberInviteForm .spaceChoices label:last-child {
+    margin-bottom: 0;
+  }
+  @media (max-width: 680px) {
+    .memberRoleInfo {
+      left: auto;
+    }
+    .pb-workspace-styles-surface:is(
+        [data-view='마이페이지'],
+        [data-view='스페이스 설정']
+      )
+      .accountContent
+      .tabs {
+      max-width: 100%;
+    }
+  }
+}
+@layer utilities {
+  .accountProfileCard > [data-slot='avatar'] [data-slot='avatar-fallback'] {
+    font-size: 32px;
+  }
+  .accountPhoto [data-slot='avatar-fallback'] {
+    font-size: 28px;
+  }
+  .pb-workspace-styles-surface .accountProfileCard {
+    padding-bottom: 30px;
+  }
+  .pb-workspace-styles-surface .accountForm .field:has(input[readonly]) {
+    gap: 8px;
+  }
+  .pb-workspace-styles-surface .accountForm-general .actions {
+    margin-top: 10px;
+  }
+  .pb-workspace-styles-surface .accountForm-profile .actions {
+    margin-top: 30px;
+  }
+  .memberInviteDialog {
+    border-color: var(--pb-border);
+  }
+  .memberInviteDialog [data-slot='dialog-title'] {
+    line-height: 28px;
+  }
+  .memberInviteForm > .muted {
+    margin-bottom: 18px;
+  }
+  .memberInviteForm .roleChoices,
+  .memberInviteForm .spaceChoices {
+    margin-top: 18px;
+  }
+  .memberInviteForm .field:has(textarea) {
+    margin-top: 16px;
+  }
+  .memberInviteForm .inviteExpiry {
+    margin-top: 22px;
+  }
+  .memberInviteForm .roleChoices label {
+    position: relative;
+    justify-content: center;
+    font-weight: 600;
+  }
+  .memberInviteForm .roleChoices input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+  }
+  .memberInviteForm .roleChoices label:has(:checked) {
+    color: var(--pb-brand);
+    background: #faf5f6;
+  }
+  .memberInviteForm .roleChoices label:focus-within {
+    outline: 2px solid var(--pb-brand);
+    outline-offset: 2px;
+  }
+  .memberInviteForm .spaceChoices label:has([data-state='checked']) {
+    border-color: var(--pb-brand);
+    background: #faf5f6;
+  }
+  .memberInviteForm .spaceChoices [data-slot='checkbox'] {
+    margin-left: auto;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    border-radius: 6px;
+  }
+  .memberInviteForm .spaceChoices [data-slot='checkbox'][data-state='checked'] {
+    background: var(--pb-brand);
+    border-color: var(--pb-brand);
+    color: white;
+  }
+  .inviteEmailChip {
+    border-radius: 999px;
+    padding: 6px 10px;
+  }
+  .memberInviteForm .spaceChoices label {
+    font-weight: 600;
+  }
+  .memberInviteForm textarea {
+    font-weight: 400;
+  }
+}
+@layer utilities {
+  .memberTable .person b {
+    font-size: 14px;
+  }
+}
+@layer utilities {
+  .memberToolbar > button {
+    width: 110px;
+  }
+  .memberRoleInfo > button {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--pb-surface-muted);
+  }
+  .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+    font-size: 13px;
+    padding: 7px 14px;
+    gap: 6px;
+  }
+  .memberPresence[data-presence] {
+    color: var(--pb-text-muted);
+  }
+  .memberPresence i {
+    width: 8px;
+    height: 8px;
+  }
+  .presenceDot {
+    width: 14px;
+    height: 14px;
+    right: -2px;
+    bottom: -2px;
+  }
+  .memberRoleBadge {
+    line-height: 16px;
+    padding: 3px 8px;
+  }
+  .memberRowEnd > span {
+    font-weight: 650;
+    font-size: 14px;
+  }
+  @media (max-width: 680px) {
+    .pb-workspace-styles-surface[data-view='구성원'] .tabs button {
+      padding: 7px 10px;
+    }
+  }
+}
