@@ -7,7 +7,7 @@ import { Star } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Tabs, Workspace } from './UI';
-import { blockGroups, blocks, templates } from './fixtures';
+import { blockGroups, blocks, templateCatalog } from './fixtures';
 export function Library({
   base,
   space,
@@ -26,7 +26,9 @@ export function Library({
     [newName, setNewName] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const template = kind === 'templates',
-    items = template ? [...templates, ...custom] : blocks;
+    items = template
+      ? [...templateCatalog.map((item) => item.name), ...custom]
+      : blocks;
   const [q, setQ] = useState(initialQuery),
     [tab, setTab] = useState(template ? 'All' : '전체'),
     [chosen, select] = useState(''),
@@ -37,7 +39,7 @@ export function Library({
       (tab === 'My Templates' || tab === '별표'
         ? stars.includes(n) || (template && custom.includes(n))
         : tab === 'Popular'
-          ? 44 - i * 7 >= 20 && !custom.includes(n)
+          ? (templateCatalog.find((item) => item.name === n)?.uses ?? 0) >= 20
           : template || tab === '전체' || blockGroups[i] === tab),
   );
   return (

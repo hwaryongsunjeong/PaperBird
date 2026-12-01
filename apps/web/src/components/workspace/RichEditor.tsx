@@ -5,7 +5,7 @@ import { ko } from '@blocknote/core/locales';
 import type { BlockNoteEditor, PartialBlock } from '@blocknote/core';
 import { useEffect, useRef, useState } from 'react';
 import '@blocknote/shadcn/style.css';
-import { legacyMarkdown } from './editorContent';
+import { legacyBlocks, blocksToBody, contentText } from './editorContent';
 import type { Doc } from './useDocument';
 
 export type EditorActions = {
@@ -24,13 +24,7 @@ function sectionsFor(editor: BlockNoteEditor): NonNullable<Doc['sections']> {
   for (const block of editor.document) {
     if (!sections.length || block.type === 'heading') {
       sections.push({
-        heading:
-          block.type === 'heading'
-            ? editor
-                .blocksToMarkdownLossy([block])
-                .replace(/^#+\s*/, '')
-                .trim()
-            : '',
+        heading: block.type === 'heading' ? contentText(block.content) : '',
         blocks: [],
       });
     }
@@ -45,27 +39,29 @@ export default function RichEditor({
   onChange,
   actionsRef,
 }: RichEditorProps) {
-  const editor = useCreateBlockNote({ dictionary: ko });
-  const [ready, setReady] = useState(false);
-  const lastValue = useRef('');
-  const change = useRef(onChange);
-  useEffect(() => {
-    change.current = onChange;
-  }, [onChange]);
   const source = JSON.stringify({ body, sections });
+  const initialContent = sections?.flatMap((section) => section.blocks);
+  const editor = useCreateBlockNote({
+    dictionary: ko,
+    initialContent: initialContent?.length
+      ? initialContent
+      : legacyBlocks(body),
+    domAttributes: { editor: { 'aria-label': '문서 본문' } },
+  });
+  const lastValue = useRef(source);
+  const applying = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     if (source === lastValue.current) return;
     const value = JSON.parse(source) as Pick<Doc, 'body' | 'sections'>;
-    const initial = value.sections?.flatMap((s) => s.blocks);
-    const blocks = initial?.length
-      ? initial
-      : editor.tryParseMarkdownToBlocks(legacyMarkdown(value.body));
+    const blocks = value.sections?.flatMap((section) => section.blocks);
+    applying.current = true;
     editor.replaceBlocks(
       editor.document,
-      blocks.length ? blocks : [{ type: 'paragraph' }],
+      blocks?.length ? blocks : legacyBlocks(value.body),
     );
+    applying.current = false;
     lastValue.current = source;
-    setReady(true);
   }, [editor, source]);
   useEffect(() => {
     if (!actionsRef) return;
@@ -79,10 +75,7 @@ export default function RichEditor({
         editor.focus();
       },
       replace: (text) => {
-        editor.replaceBlocks(
-          editor.document,
-          editor.tryParseMarkdownToBlocks(text),
-        );
+        editor.replaceBlocks(editor.document, legacyBlocks(text));
         editor.focus();
       },
     };
@@ -95,17 +88,41 @@ export default function RichEditor({
       <BlockNoteView
         editor={editor}
         theme="light"
-        editable={editable && ready}
+        editable={editable}
         onChange={() => {
-          if (!ready || !editable) return;
+          if (applying.current || !editable) return;
           const value = {
-            body: editor.blocksToMarkdownLossy(),
+            body: blocksToBody(editor.document),
             sections: sectionsFor(editor),
           };
-          lastValue.current = JSON.stringify(value);
-          change.current?.(value);
+          if (onChange?.(value)) {
+            lastValue.current = JSON.stringify(value);
+            setSaveFailed(false);
+            return;
+          }
+          const saved = JSON.parse(lastValue.current) as Pick<
+            Doc,
+            'body' | 'sections'
+          >;
+          const blocks = saved.sections?.flatMap((section) => section.blocks);
+          applying.current = true;
+          editor.transact((transaction) => {
+            transaction.setMeta('addToHistory', false);
+            editor.replaceBlocks(
+              editor.document,
+              blocks?.length ? blocks : legacyBlocks(saved.body),
+            );
+          });
+          applying.current = false;
+          setSaveFailed(true);
         }}
       />
+      {saveFailed && (
+        <p role="alert">
+          본문을 저장하지 못해 마지막 저장 상태로 복원했어요. 저장 공간을 확인한
+          뒤 다시 편집해 주세요.
+        </p>
+      )}
     </div>
   );
 }

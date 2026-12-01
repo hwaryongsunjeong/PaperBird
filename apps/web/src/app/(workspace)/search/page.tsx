@@ -2,7 +2,14 @@ import { Search } from '@/components/workspace/Discovery';
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  return <Search initial={(await searchParams).q ?? ''} />;
+  const params = await searchParams;
+  return (
+    <Search
+      key={JSON.stringify(params)}
+      initial={params.q ?? ''}
+      filters={params}
+    />
+  );
 }

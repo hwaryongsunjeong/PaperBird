@@ -12,6 +12,9 @@ import { useDocument, transition, type Doc } from './useDocument';
 import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { Workspace, Field, Tabs } from './UI';
+import { useReadReports } from './useReadReports';
+import { useStored } from './useStored';
+import { improvementComments } from './fixtures';
 import { templates, blocks, people } from './fixtures';
 export function Documents({
   base,
@@ -26,7 +29,9 @@ export function Documents({
   edit: boolean;
   params: Record<string, string>;
 }) {
+  const [profile] = useStored('profile', { name: '이승열' });
   const id = decodeDocumentId(routeId);
+  useReadReports(space, edit ? undefined : 'docs/' + id);
   const href = base + '/docs/' + encodeURIComponent(id);
   const [doc, setDoc] = useDocument(space, id, params),
     [tab, setTab] = useState(
@@ -287,23 +292,29 @@ export function Documents({
           ) : (
             <>
               <h2>코멘트 {doc.comments.length}</h2>
-              {doc.comments.map((c, i) => (
-                <div key={i} className="docComment">
-                  <UserAvatar
-                    name={['김도윤', '안지호', '정하린'][i] || '이승열'}
-                  />
-                  <div>
-                    <b>
-                      {[
-                        '김도윤 · 리뷰어',
-                        '안지호 · 작성자',
-                        '정하린 · 참조자',
-                      ][i] || '나'}
-                    </b>
-                    <p>{c}</p>
+              {doc.comments.map((entry, i) => {
+                const comment =
+                  typeof entry === 'string'
+                    ? (improvementComments.find((c) => c.text === entry) ?? {
+                        id: 'legacy-' + i,
+                        author: '작성자 미기록',
+                        role: '',
+                        text: entry,
+                      })
+                    : entry;
+                return (
+                  <div key={comment.id} className="docComment">
+                    <UserAvatar name={comment.author} />
+                    <div>
+                      <b>
+                        {comment.author}
+                        {comment.role && ' · ' + comment.role}
+                      </b>
+                      <p>{comment.text}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               <Field name="코멘트">
                 <textarea
                   value={comment}
@@ -314,7 +325,19 @@ export function Documents({
                 variant="outline"
                 disabled={!comment.trim()}
                 onClick={() => {
-                  if (!update({ comments: [...doc.comments, comment.trim()] }))
+                  if (
+                    !update({
+                      comments: [
+                        ...doc.comments,
+                        {
+                          id: crypto.randomUUID(),
+                          author: profile.name,
+                          role: '나',
+                          text: comment.trim(),
+                        },
+                      ],
+                    })
+                  )
                     return;
                   setComment('');
                 }}

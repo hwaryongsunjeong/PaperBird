@@ -1,5 +1,5 @@
 import type { PartialBlock } from '@blocknote/core';
-import { blocks, blockSamples, defaultBody } from './fixtures';
+import { blocks, blockSamples, defaultBody, templateCatalog } from './fixtures';
 
 export function blockContent(name: string): PartialBlock[] {
   const text = blockSamples[blocks.indexOf(name)] || name;
@@ -60,6 +60,7 @@ export function blockContent(name: string): PartialBlock[] {
 }
 
 export function templateContent(name: string) {
+  const kind = templateCatalog.find((item) => item.name === name)?.kind ?? name;
   const headings: Record<string, string[]> = {
     '일간 보고': ['오늘 진행한 일', '이슈와 지원 요청', '내일 계획'],
     '성과 보고': ['목표', '주요 성과', '지표와 근거', '다음 계획'],
@@ -82,29 +83,97 @@ export function templateContent(name: string) {
       '대응 계획',
     ],
   };
-  if (name === '주간 보고') return defaultBody;
-  return (headings[name] || ['개요', '본문'])
+  if (kind === '주간 보고') return defaultBody;
+  return (headings[kind] || ['개요', '본문'])
     .map((h) => '## ' + h + '\n\n내용을 입력하세요.')
     .join('\n\n');
 }
 
-export function legacyMarkdown(body: string) {
-  return body
-    .split(/\n\s*\n/)
-    .map((part) => {
-      const [heading, ...lines] = part.split('\n');
-      const title = /^\d+\./.test(heading) ? '## ' + heading : heading;
-      if (lines.length > 1 && lines.every((line) => line.includes('|'))) {
-        const cells = lines[0].split('|');
-        return (
-          title +
-          '\n\n' +
-          [lines[0], cells.map(() => '---').join('|'), ...lines.slice(1)].join(
-            '\n',
-          )
-        );
-      }
-      return [title, ...lines].join('\n\n');
+// Legacy previews support headings, pipe tables, bold and italic text.
+// Build text nodes directly so angle brackets and comments remain literal text.
+function inlineContent(text: string) {
+  return text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map((part) => {
+    if (part.startsWith('**') && part.endsWith('**'))
+      return {
+        type: 'text' as const,
+        text: part.slice(2, -2),
+        styles: { bold: true },
+      };
+    if (part.startsWith('*') && part.endsWith('*'))
+      return {
+        type: 'text' as const,
+        text: part.slice(1, -1),
+        styles: { italic: true },
+      };
+    return { type: 'text' as const, text: part, styles: {} };
+  });
+}
+
+export function legacyBlocks(body: string): PartialBlock[] {
+  return body.split(/\n\s*\n/).flatMap((part): PartialBlock[] => {
+    const [heading, ...lines] = part.split('\n');
+    const isHeading = /^(\d+\.|#{1,6} )/.test(heading);
+    if (lines.length && lines.every((line) => line.includes('|'))) {
+      const cells = lines.map((line) =>
+        line.split('|').map((cell) => inlineContent(cell.trim())),
+      );
+      const width = Math.max(...cells.map((row) => row.length));
+      return [
+        {
+          type: 'heading',
+          props: { level: 2 },
+          content: inlineContent(heading.replace(/^#+ /, '')),
+        },
+        {
+          type: 'table',
+          content: {
+            type: 'tableContent',
+            rows: cells.map((row) => ({
+              cells: Array.from({ length: width }, (_, i) => row[i] ?? []),
+            })),
+          },
+        },
+      ];
+    }
+    if (isHeading)
+      return [
+        {
+          type: 'heading',
+          props: { level: 2 },
+          content: inlineContent(heading.replace(/^#+ /, '')),
+        },
+        ...lines.map((line) => ({
+          type: 'paragraph' as const,
+          content: inlineContent(line),
+        })),
+      ];
+    return [{ type: 'paragraph', content: inlineContent(part) }];
+  });
+}
+
+export function contentText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.map(contentText).join('');
+  if (!content || typeof content !== 'object') return '';
+  if ('text' in content && typeof content.text === 'string')
+    return content.text;
+  if ('content' in content) return contentText(content.content);
+  return '';
+}
+
+export function blocksToBody(blocks: PartialBlock[]): string {
+  return blocks
+    .map((block) => {
+      const text =
+        block.type === 'table' && block.content
+          ? block.content.rows
+              .map((row) => row.cells.map(contentText).join(' | '))
+              .join('\n')
+          : contentText(block.content);
+      const children = block.children?.length
+        ? '\n' + blocksToBody(block.children)
+        : '';
+      return text + children;
     })
     .join('\n\n');
 }

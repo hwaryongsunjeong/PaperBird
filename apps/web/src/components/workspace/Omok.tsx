@@ -2,6 +2,9 @@
 import { Button } from '../ui/button';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { save } from './fixtures';
+import { createDocument } from './useDocument';
 import { Workspace, Field } from './UI';
 
 import { DocumentBody } from './DocumentBody';
@@ -21,6 +24,29 @@ export function Omok({
     ]),
     [busy, B] = useState(loading),
     [choice, C] = useState('주간 보고');
+  const router = useRouter();
+  const [saveError, setSaveError] = useState('');
+  const title = choice === '주간 보고' ? '11월 5주차 주간 보고' : choice;
+  const body =
+    choice === '주간 보고'
+      ? '1. 이번 주 요약\n겨울 이벤트 2차를 예정대로 열었고 참여율이 목표보다 6%p 높았다.\n로딩 시간 개선안은 팀장 검토를 기다리고 있다.\n\n2. 주요 진행 사항\n겨울 이벤트 2차 오픈 · 참여율 목표 대비 +6%p\n로딩 시간 최적화 개선안 · 검토 대기\n\n3. 이슈 및 리스크\nSteam 추천 비율이 82%로 지난주보다 4%p 떨어졌다.\n\n4. 다음 주 계획\n12/1 점검 때 결제 오류 핫픽스를 반영하고 유저 반응을 확인한다.'
+      : choice === '성과 보고'
+        ? '1. 이벤트 성과\n겨울 이벤트 참여율이 목표보다 6%p 높았다.\n\n2. 다음 목표\n패치 이후 참여율과 추천 비율을 비교한다.'
+        : '1. 문제 상황\n저사양 기기의 로딩이 길어졌다.\n\n2. 개선안\n첫 화면 진입 시간을 줄이고 기기별 결과를 비교한다.';
+  function startDocument() {
+    const id = crypto.randomUUID();
+    if (
+      !save(space + '/docs/' + id, {
+        ...createDocument(space, id),
+        title,
+        body,
+      })
+    ) {
+      setSaveError('초안을 저장하지 못했어요. 다시 시도해 주세요.');
+      return;
+    }
+    router.push(base + '/docs/' + id + '/edit');
+  }
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -40,12 +66,9 @@ export function Omok({
       <div className="actions editorActions">
         <Link href={base + '/board'}>‹　보드　/　오목이와 작성</Link>
         <small>작성 중</small>
-        <Link
-          className="button primary"
-          href={base + '/docs/new/edit?template=' + encodeURIComponent(choice)}
-        >
+        <Button disabled={busy} onClick={startDocument}>
           문서 작성 →
-        </Link>
+        </Button>
       </div>
       <div className="split omokStage">
         <section className="panel">
@@ -84,24 +107,10 @@ export function Omok({
                 <h2>
                   {choice === '주간 보고' ? '11월 5주차 주간 보고' : choice}
                 </h2>
-                <DocumentBody
-                  body={
-                    choice === '주간 보고'
-                      ? '1. 이번 주 요약\n겨울 이벤트 2차를 예정대로 열었고 참여율이 목표보다 6%p 높았다.\n로딩 시간 개선안은 팀장 검토를 기다리고 있다.\n\n2. 주요 진행 사항\n겨울 이벤트 2차 오픈 · 참여율 목표 대비 +6%p\n로딩 시간 최적화 개선안 · 검토 대기\n\n3. 이슈 및 리스크\nSteam 추천 비율이 82%로 지난주보다 4%p 떨어졌다.\n\n4. 다음 주 계획\n12/1 점검 때 결제 오류 핫픽스를 반영하고 유저 반응을 확인한다.'
-                      : choice === '성과 보고'
-                        ? '1. 이벤트 성과\n겨울 이벤트 참여율이 목표보다 6%p 높았다.\n\n2. 다음 목표\n패치 이후 참여율과 추천 비율을 비교한다.'
-                        : '1. 문제 상황\n저사양 기기의 로딩이 길어졌다.\n\n2. 개선안\n첫 화면 진입 시간을 줄이고 기기별 결과를 비교한다.'
-                  }
-                />
+                <DocumentBody body={body} />
               </article>
-              <Link
-                className="button primary"
-                href={
-                  base + '/docs/new/edit?template=' + encodeURIComponent(choice)
-                }
-              >
-                이 문서로 시작
-              </Link>
+              <Button onClick={startDocument}>이 문서로 시작</Button>
+              {saveError && <p role="alert">{saveError}</p>}
             </>
           ) : (
             <>

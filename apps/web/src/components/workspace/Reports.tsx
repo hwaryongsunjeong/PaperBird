@@ -1,4 +1,5 @@
 'use client';
+import { useReadReports } from './useReadReports';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
 import { downloadReport } from './reportPdf';
@@ -35,6 +36,7 @@ export function Reports({
   id?: string;
   params: Record<string, string>;
 }) {
+  const read = useReadReports(space, id && id !== 'compare' ? id : undefined);
   const reaction = reactions[sampleIds.indexOf(space)];
   const current = reaction?.score ?? 82;
   const scores = [
@@ -92,32 +94,37 @@ export function Reports({
     [orientation, setOrientation] = useState('세로');
   const [filter, setFilter] = useState('전체'),
     [query, setQuery] = useState('');
-  const rows = weeks
-    .flatMap((w, i) => [
-      {
-        title: '11월 ' + w + '주 유저 반응 보고서',
-        type: '유저 반응',
-        date: '11/' + (w * 7 - 1) + ' 18:00',
-        author: '자동 생성',
-        url: list + '/week' + w,
-        week: w,
-        unread: i < 2,
-      },
-      {
-        ...deliveredDocs[i],
-        type: '확정 문서',
-        url: base + '/docs/' + encodeURIComponent(deliveredDocs[i].title),
-        week: 0,
-        unread: i === 0,
-      },
-    ])
-    .filter(
-      (row) =>
-        (filter === '전체' ||
-          filter === row.type ||
-          (filter === '안 읽음' && row.unread)) &&
-        row.title.includes(query),
-    );
+  const allRows = weeks.flatMap((w, i) => [
+    {
+      title: '11월 ' + w + '주 유저 반응 보고서',
+      type: '유저 반응',
+      date: '11/' + (w * 7 - 1) + ' 18:00',
+      author: '자동 생성',
+      url: list + '/week' + w,
+      week: w,
+      unread: i < 2 && !read.includes('week' + w),
+    },
+    {
+      ...deliveredDocs[i],
+      type: '확정 문서',
+      url: base + '/docs/' + encodeURIComponent(deliveredDocs[i].title),
+      week: 0,
+      unread: i === 0 && !read.includes('docs/' + deliveredDocs[i].title),
+    },
+  ]);
+  const rows = allRows.filter(
+    (row) =>
+      (filter === '전체' ||
+        filter === row.type ||
+        (filter === '안 읽음' && row.unread)) &&
+      row.title.includes(query),
+  );
+  const largestIncrease = aspects
+    .map((label, i) => ({
+      label,
+      change: negativeShares[4 - a][i] - negativeShares[4 - b][i],
+    }))
+    .sort((x, y) => y.change - x.change)[0];
   const [dialogOpen, setDialogOpen] = useState(params.export === '1');
   const weekSelect = (value: number, change: (n: number) => void) => (
     <select value={value} onChange={(e) => change(Number(e.target.value))}>
@@ -142,8 +149,8 @@ export function Reports({
       {!id ? (
         <>
           <p className="viewSubtitle">
-            새로 전달된 보고서 3건 · 유저 반응 보고서는 매주 금요일 18:00에
-            도착해요
+            새로 전달된 보고서 {allRows.filter((row) => row.unread).length}건 ·
+            유저 반응 보고서는 매주 금요일 18:00에 도착해요
           </p>
           <div className="reportFilters">
             <Tabs
@@ -329,16 +336,20 @@ export function Reports({
             )}
           </div>
           <div className="comparisonSummary">
-            <p>
-              가장 늘어난 불만
-              <br />
-              <b>최적화</b>
-            </p>
-            <p>
-              언급이 많은 항목
-              <br />
-              <b>로딩 시간</b>
-            </p>
+            {a !== b && (
+              <p>
+                가장 늘어난 불만
+                <br />
+                <b>
+                  {largestIncrease.change > 0
+                    ? largestIncrease.label +
+                      ' +' +
+                      largestIncrease.change +
+                      '%p'
+                    : '증가한 항목 없음'}
+                </b>
+              </p>
+            )}
             <Link href={list}>보고서 목록</Link>
           </div>
         </>

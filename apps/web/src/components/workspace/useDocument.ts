@@ -1,13 +1,19 @@
-import { blockContent, templateContent } from './editorContent';
+import { blockContent, blocksToBody, templateContent } from './editorContent';
 import type { PartialBlock } from '@blocknote/core';
 import { useStored } from './useStored';
 import { seedDocuments } from './documentCatalog';
 import {
   deliveredDocs,
   defaultBody,
-  improvementBody,
+  documentBodies,
   improvementComments,
 } from './fixtures';
+export type DocComment = {
+  id: string;
+  author: string;
+  role: string;
+  text: string;
+};
 export type Doc = {
   title: string;
   body: string;
@@ -18,7 +24,7 @@ export type Doc = {
   cc: string[];
   reason: string;
   history?: string[];
-  comments: string[];
+  comments: (string | DocComment)[];
 };
 export function destinations(status: string) {
   if (status === '검토대기') return ['확정', '반려'];
@@ -50,7 +56,7 @@ export function transition(
   };
 }
 
-export function useDocument(
+export function createDocument(
   space: string,
   id: string,
   params: Record<string, string> = {},
@@ -64,11 +70,11 @@ export function useDocument(
       seed?.title ||
       delivered?.title ||
       (params.block ? '' : id === 'demo' ? '11월 5주차 주간 보고' : '새 문서'),
-    body: params.template
-      ? templateContent(params.template)
-      : improvement
-        ? improvementBody
-        : defaultBody,
+    body: params.block
+      ? blocksToBody(blockContent(params.block))
+      : params.template
+        ? templateContent(params.template)
+        : delivered?.body || documentBodies[id] || defaultBody,
     sections: params.block
       ? [{ heading: '', blocks: blockContent(params.block) }]
       : undefined,
@@ -82,9 +88,17 @@ export function useDocument(
         : '',
     comments: improvement ? improvementComments : [],
   };
+  return initial;
+}
+
+export function useDocument(
+  space: string,
+  id: string,
+  params: Record<string, string> = {},
+) {
   return useStored(
     space + '/docs/' + id,
-    initial,
+    createDocument(space, id, params),
     space + '/docs/' + encodeURIComponent(id),
   );
 }

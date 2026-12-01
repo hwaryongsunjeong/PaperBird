@@ -74,12 +74,18 @@ function highlight(text: string, query: string) {
   ));
 }
 
-export function Search({ initial }: { initial: string }) {
+export function Search({
+  initial,
+  filters = {},
+}: {
+  initial: string;
+  filters?: Record<string, string | undefined>;
+}) {
   const [q, Q] = useState(initial);
-  const [tab, T] = useState('전체');
-  const [space, setSpace] = useState('');
-  const [status, setStatus] = useState('');
-  const [sort, setSort] = useState('최근 수정순');
+  const [tab, T] = useState(filters.tab || '전체');
+  const [space, setSpace] = useState(filters.space || '');
+  const [status, setStatus] = useState(filters.status || '');
+  const [sort, setSort] = useState(filters.sort || '최근 수정순');
   const demo = useBoardDocuments('demo');
   const puzzle = useBoardDocuments('block-puzzle');
   const query = q.trim();
@@ -115,6 +121,10 @@ export function Search({ initial }: { initial: string }) {
   return (
     <Workspace title="통합 검색">
       <form className="toolbar searchForm" action="/search">
+        <input type="hidden" name="space" value={space} />
+        <input type="hidden" name="status" value={status} />
+        <input type="hidden" name="sort" value={sort} />
+        <input type="hidden" name="tab" value={tab} />
         <SearchIcon size={18} />
         <input
           aria-label="검색어"

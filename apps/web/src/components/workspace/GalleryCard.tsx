@@ -1,4 +1,4 @@
-import { blockSamples } from './fixtures';
+import { blockSamples, templateCatalog } from './fixtures';
 import { Info, CheckSquare, Quote, TriangleAlert } from 'lucide-react';
 
 const tones = [
@@ -21,6 +21,7 @@ export function GalleryCard({
   index: number;
   choose: () => void;
 }) {
+  const item = templateCatalog.find((item) => item.name === name);
   const tone = template
       ? tones[index % tones.length]
       : ['#3976a3', '#7354a3', '#38885a', '#b96836'][index] || '#52525b',
@@ -104,29 +105,15 @@ export function GalleryCard({
             className="chip"
             style={{ background: tone + '14', color: tone }}
           >
-            {template ? name : '문서 블록'}
+            {item?.kind ?? name}
           </small>
         )}
-        <h3>
-          {(template &&
-            [
-              '주간 보고',
-              '일간 보고',
-              '성과 보고',
-              '개선 보고',
-              '유저 반응 보고서',
-              '라이브 회의록',
-              '패치 회고',
-              '버그 리포트 정리',
-              '내 주간 업무 정리',
-            ][index]) ||
-            name}
-        </h3>
+        <h3>{name}</h3>
         <small>
           PaperBird · 사용{' '}
-          {(template
-            ? [48, 212, 9, 14, 52, 21, 6, 11, 7]
-            : [24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4])[index] ?? 0}
+          {template
+            ? (item?.uses ?? 0)
+            : ([24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4][index] ?? 0)}
           회
         </small>
       </footer>

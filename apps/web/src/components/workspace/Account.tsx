@@ -108,6 +108,7 @@ export function Account({ space }: { space?: string }) {
               </>
             ) : (
               <form
+                key={tab}
                 method="post"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -122,20 +123,28 @@ export function Account({ space }: { space?: string }) {
                     return;
                   }
                   try {
-                    const local = space === 'local' && readSpace();
+                    const changes =
+                      tab === '프로필'
+                        ? {
+                            name,
+                            photo: photo ?? saved.photo,
+                            job: job ?? saved.job,
+                          }
+                        : tab === '일반'
+                          ? {
+                              name,
+                              game,
+                              color,
+                              description: description ?? saved.description,
+                            }
+                          : { notices };
+                    const local =
+                      tab === '일반' && space === 'local' && readSpace();
                     if (local) saveSpace({ ...local, name, color });
-                    if (
-                      !persist({
-                        name,
-                        game,
-                        notices,
-                        color,
-                        photo: photo ?? saved.photo,
-                        job: job ?? saved.job,
-                        description: description ?? saved.description,
-                      })
-                    )
+                    if (!persist({ ...saved, ...changes })) {
+                      if (local) saveSpace(local);
                       return;
+                    }
                   } catch {
                     M('저장하지 못했어요. 다시 시도해 주세요.');
                     return;
@@ -167,6 +176,7 @@ export function Account({ space }: { space?: string }) {
                           accept="image/png,image/jpeg,image/webp"
                           onChange={async (e) => {
                             const file = e.target.files?.[0];
+                            e.target.value = '';
                             if (!file) return;
                             try {
                               const bitmap = await createImageBitmap(file);
@@ -297,7 +307,8 @@ export function Account({ space }: { space?: string }) {
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.currentTarget.form?.reset();
                       N(null);
                       G(null);
                       setJob(null);

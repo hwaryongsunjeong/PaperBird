@@ -191,9 +191,11 @@ export function Members({
               multiple
               required
               name="emails"
-              placeholder="이메일을 입력하세요"
+              placeholder="이메일을 쉼표로 구분해 입력하세요"
+              aria-describedby="invite-emails-hint"
             />
           </Field>
+          <p id="invite-emails-hint">여러 이메일은 쉼표로 구분해 주세요.</p>
           <fieldset className="roleChoices">
             <legend>역할</legend>
             {['직원', '팀장'].map((role, i) => (
