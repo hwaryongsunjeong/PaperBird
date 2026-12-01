@@ -106,33 +106,6 @@
 
   .pb-workspace-styles-surface {
     @apply min-w-0;
-    .bulletin {
-      @apply flex;
-      @apply items-center;
-      gap: 14px;
-      background: var(--pb-brand-soft);
-      color: var(--pb-brand);
-      padding: 10px 40px;
-      min-height: 40px;
-      margin: calc(-1 * var(--pb-size-32)) calc(-1 * var(--pb-size-32))
-        var(--pb-size-24);
-      @media (max-width: 1440px) {
-        margin: 0 0 var(--pb-size-20);
-        padding-inline: var(--pb-size-16);
-      }
-      text-decoration: none;
-      font-size: 13px;
-    }
-    .bulletin strong {
-      background: var(--pb-brand);
-      color: white;
-      padding: 1px 7px;
-      border-radius: 5px;
-      font-size: 11px;
-    }
-    .bulletin small {
-      margin-left: auto;
-    }
     .omokStage {
       background: var(--pb-surface-muted);
       min-height: calc(100dvh - 200px);
@@ -348,13 +321,6 @@
       .gallery.templates,
       .gallery.blocks {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .bulletin {
-        margin: 0 0 12px;
-        padding: 10px;
-      }
-      .bulletin small {
-        display: none;
       }
     }
     @media (max-width: 450px) {
@@ -762,15 +728,6 @@
       margin: -16px 0 24px;
       color: var(--pb-text-muted);
     }
-    .bulletin {
-      height: 40px;
-      min-height: 40px;
-      color: var(--pb-text-secondary);
-      font-size: 13px;
-    }
-    .bulletin span {
-      color: var(--pb-text-muted);
-    }
     .templateBanner {
       min-height: 176px;
       display: grid;
@@ -1071,12 +1028,6 @@
     @media (max-width: 600px) {
       .recommendations {
         grid-template-columns: 1fr;
-      }
-      .bulletin {
-        height: auto;
-      }
-      .bulletin span {
-        display: none;
       }
       .editorActions {
         padding: 12px;

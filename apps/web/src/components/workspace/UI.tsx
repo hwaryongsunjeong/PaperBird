@@ -6,7 +6,7 @@ import {
   TabsContent,
 } from '../ui/tabs';
 import { Surface } from './styles';
-import Link from 'next/link';
+import { ReportAnnouncement } from './ReportAnnouncement';
 import { AppFrame } from '../home/AppFrame';
 import { reactions, sampleIds, sampleSpaces } from '../home/sample';
 
@@ -49,22 +49,15 @@ export function Workspace({
       sample={!!selected}
     >
       <Surface data-view={title}>
-        {reaction &&
+        {selected &&
+          reaction &&
           ['블록', '템플릿', '구성원', '스페이스 설정'].includes(title) && (
-            <Link
-              className="bulletin"
-              href={'/spaces/' + space + '/reports/week4'}
-            >
-              <strong>NEW</strong>
-              {selected?.name} 유저 반응 보고서가 도착했어요{' '}
-              <span>11월 4주</span>
-              {selected && (
-                <small>
-                  추천　━　{reaction.score}%　　 지난주 대비　{reaction.change}
-                  %p　　 주목할 속성　최적화 · 버그　›
-                </small>
-              )}
-            </Link>
+            <ReportAnnouncement
+              space={space}
+              name={selected.name}
+              score={reaction.score}
+              change={reaction.change}
+            />
           )}
         <h1>{title}</h1>
         <StorageNotice />
