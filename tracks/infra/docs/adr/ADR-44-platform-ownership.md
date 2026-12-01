@@ -1,0 +1,44 @@
+# ADR-44 인프라 환경·변경·자원 소유권
+
+- 상태: `[설계 필요]` 초안. 이슈 [#44](https://github.com/hwaryongsunjeong/PaperBird/issues/44)
+- 근거: [상세 아키텍처](../references/PaperBird-Architecture-v0.1.md) §4·11·14·15, [환경과 담당](../aws-environment.md), [비용·쿼터](../aws-cost-quotas.md), [버전·용량](../platform-versions.md), [변경 리뷰](../change-review.md)
+- 선행 상태: #38·#39·#42의 문서가 PR 리뷰 중이고 #41의 비용·쿼터 산정은 진행 중이다. 이 초안은 배포 설정이나 AWS 자원의 적용 승인을 나타내지 않는다.
+
+## 배경
+
+PaperBird는 현재 `prod` 환경 하나를 사용하며 AWS 계정 참조명은 PaperBird다. 우선 리전은 `ap-northeast-1`이다. 실제 계정은 비어 있다고 확인했으며 기존 자원 인수 여부는 실제 작업 전에 확인한다. 인프라 담당이 계정·과금·변경 승인·운영을 맡고 대체 담당자는 없다.
+
+아키텍처의 상시 서비스와 EKS 종료·복구 대안을 재현하려면 영구 자원과 클러스터 자원의 수명, 선언·적용 주체와 승인 경계를 구분해야 한다.
+
+## 자원 소유권 제안
+
+| 대상 | 선언·변경 담당 | 적용 주체 | 수명과 검토 사항 |
+| --- | --- | --- | --- |
+| state backend·최초 실행 기반 | 인프라 담당, bootstrap Terraform | 최초 bootstrap 절차, 이후 승인된 CodeBuild | state와 잠금을 보존하며 일반 cluster 삭제 대상에서 제외한다. 최초 원격 이관·보호와 복구 절차는 T1~T3에서 검증한다. |
+| VPC·subnet·ECR·영구 IAM·CodeBuild·Step Functions | 인프라 담당, foundation Terraform | 승인된 CodeBuild Terraform | 클러스터 종료 후에도 유지할 자원을 명시한다. NAT·endpoint 등 유지 자원의 비용을 #41에서 계산한다. |
+| RDS·데이터 S3·백업 | 인프라 담당, 후속 data Terraform | 승인된 CodeBuild Terraform | 업무 데이터와 복구 지점은 클러스터와 별도 수명이다. 삭제·복구 정책과 서비스 소유 데이터는 해당 후속 이슈에서 정한다. |
+| EKS·관리형 노드·EKS 관리형 애드온·접근 연결 | 인프라 담당, cluster Terraform | 승인된 CodeBuild Terraform | 클러스터 재생성 대상이다. 영구 IAM 역할과 새 클러스터의 Access Entry·Pod Identity association을 구분한다. |
+| NLB·TargetGroup | 인프라 담당이 Kubernetes 선언·LBC 설정 관리 | AWS Load Balancer Controller | 컨트롤러가 생성·삭제하는 AWS 자원이다. Terraform과 중복 소유하지 않는다. 정리·재생성 및 CloudFront 연결을 검증한다. |
+| Kubernetes 플랫폼·업무 선언 | 인프라 담당이 GitOps 플랫폼 경로 관리, 서비스 설정은 해당 트랙과 협의 | Argo CD | 설치 선후 관계와 관리자 권한 경계를 확인한다. Kubernetes 선언의 적용 주체와 영구 데이터의 소유권을 구분한다. |
+| 서비스 이미지 | 서비스별 코드 담당, CI·ECR 경로는 인프라와 협의 | GitHub Actions가 빌드·검사·ECR 게시 | PR 검사 후 검증된 소스 SHA·이미지 digest를 기록한다. Actions에는 Terraform apply·EKS 관리자 권한을 주지 않는다. |
+| 업무 데이터·모델 | 서비스·ML 담당 | 각 서비스·ML 파이프라인 | 앱의 업무 데이터와 승인 모델은 서비스 경계에 따른다. 모델 승인은 ML이 담당하고 GitOps 반영은 ML·인프라가 협력한다. |
+
+## 변경 경로 제안
+
+1. Terraform 변경은 PR로 검토하고 CodeBuild에서 plan을 생성한다. 승인된 계획을 같은 커밋과 대상 환경에 적용한다. 초기 bootstrap과 VPC 연결 실행의 선행 관계는 T1~T7에서 확정한다.
+2. GitHub Actions는 각 서비스의 검사와 이미지 게시를 담당한다. GitOps의 검토된 digest 변경을 Argo CD가 동기화하고 응답과 이전 digest 복귀를 검증한다.
+3. 서비스 CI의 `.github/**` 변경은 별도 harness 이슈와 팀장 리뷰 절차를 따른다. `infra/**` 및 GitOps 관리자 경로의 실제 보호는 [리뷰 조사](../change-review.md)와 후속 검증을 따른다.
+4. 현재 유일한 환경은 `prod`다. 작업 계획의 `develop` 기준 개발 승격 문구는 현재 환경과 대조가 필요하며, 브랜치와 실제 운영 배포의 승격 관계를 이 초안에서 새로 확정하지 않는다.
+
+## 네트워크·종료와 복구
+
+VPC의 EKS 노드는 private subnet, NLB·NAT는 public subnet을 사용하는 아키텍처를 기준으로 한다. EKS 관리 API의 private endpoint는 VPC 내부에서, public endpoint는 허용된 관리자 IP에서 접근하는 설계다. 인터넷 요청은 CloudFront → NLB → Istio Ingress를 거친다. 신규·기존 VPC 여부, 관리자 접근 원본, TLS·DNS와 구체 설정은 후속 설계에서 확인한다.
+
+시간제 대안에서는 데이터를 보존·백업하고 cluster 자원을 종료한 뒤 외부 CodeBuild 실행 기반에서 재생성한다. 보존 EBS 재연결과 백업 복원을 구분하고 GitOps와 복원 순서, NLB·DNS, 데이터 정합성을 검증한다. RDS·S3·state와 유지 NAT 등은 클러스터가 없어도 비용이 발생할 수 있다. 세부 비교는 [비용·쿼터](../aws-cost-quotas.md)를 따른다.
+
+## 미결과 승인
+
+- #41의 계정별 사용량·나머지 쿼터·총비용·한도와 상시/시간제의 순비용이 미완료다. GPU Spot 8 vCPU는 후속 설계 가정이다.
+- #42의 EKS 1.36 기준 조합은 PR 리뷰 중이며 LBC·KFP·KServe와 실제 노드 용량은 후속 구축 과정에서 검증한다.
+- state·VPC·EKS 변경의 상세 범위, `develop`과 `prod` 배포 관계, 보안·비용 예외 및 팀장 확인은 배포 설정 적용 전에 정리한다. 되돌리기 어려운 배포 설정은 공통·인프라 하네스에 따라 팀장 확인과 ADR이 필요하다.
+- #41의 미완료를 해소하고 선행 PR 리뷰와 팀장 확인을 거쳐 이 ADR의 상태를 결정한다. 이슈 #44는 열린 상태로 유지한다.

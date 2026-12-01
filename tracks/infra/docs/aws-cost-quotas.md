@@ -39,6 +39,17 @@ GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이
 
 2026-12-01 Pricing API의 도쿄 Linux·공유 테넌시 기준 `t3.xlarge`는 $0.2176/시간(672시간 $146.23), `m7i.xlarge`는 $0.2604/시간(672시간 $174.99)이다. T3 Unlimited의 추가 CPU 크레딧, EBS와 나머지 서비스는 별도다. 자세한 비교는 [버전·용량 검토](./platform-versions.md)를 따른다.
 
+### GPU Spot 가격 예시
+
+2026-12-01 10:29 KST 무렵 AWS `describe-spot-price-history`에서 Linux/UNIX 가격 이력을 조회했다. 아래는 조회 결과에 있던 AZ별 가장 최근 가격의 예시이며, 가격이 마지막으로 변경된 시각은 AZ마다 다르다.
+
+| 리전 | `g6.xlarge` 조회 가격 중 최저 | `g4dn.xlarge` 조회 가격 중 최저 |
+| --- | --- | --- |
+| 도쿄 | `ap-northeast-1a` $0.5855/시간 | `ap-northeast-1d` $0.3432/시간 |
+| 서울 | `ap-northeast-2c` $0.4742/시간 | `ap-northeast-2a` $0.3256/시간 |
+
+160시간을 같은 가격으로 사용한다고 가정하면 `g6.xlarge`는 도쿄 약 $93.68, 서울 약 $75.87이다. `g4dn.xlarge`는 도쿄 약 $54.91, 서울 약 $52.10이다. 이는 각각 독립된 비교 예시이며 두 워크로드에 각각 160시간을 확정한 것은 아니다. 이력에 없는 AZ의 가격이나 용량은 판단할 수 없고, 과거 가격은 실제 공급과 향후 가격을 보장하지 않는다. 서울 사용 시 별도 실행 환경 및 리전 간 전송 비용을 포함해 비교한다. [Spot 가격 이력](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances-history.html)
+
 ## 종료·백업·복구의 비용 비교
 
 아키텍처 §14의 대안은 데이터를 보존·백업한 뒤 EKS 클러스터와 노드를 종료하고 필요할 때 재생성·복구한다. 아래는 효과를 가늠하기 위한 **가상 비교**다. 운영 시간이나 전환을 확정한 것은 아니다.
@@ -69,13 +80,15 @@ GPU 후보 리전은 `ap-northeast-1`(도쿄) 또는 `ap-northeast-2`(서울)이
 
 | 대상 | 확인할 값 | 결과 |
 | --- | --- | --- |
-| EC2 CPU·GPU | On-Demand·Spot 계열별 적용 vCPU 한도, 현재 사용량과 인스턴스 공급 | 2026-12-01 도쿄·서울의 `All G and VT Spot Instance Requests` 적용값 각각 0 vCPU, 조정 가능. CPU·사용량·공급은 미확인 |
-| VPC·IP·ENI | VPC·subnet·NAT·Elastic IP 한도, subnet 잔여 IP, 선택 인스턴스별 ENI·Pod 용량 | 미확인 |
+| EC2 CPU·GPU | On-Demand·Spot 계열별 적용 vCPU 한도, 현재 사용량과 인스턴스 공급 | 2026-12-01 도쿄 일반 On-Demand 5 vCPU, 일반 Spot 5 vCPU. 도쿄·서울 `All G and VT Spot Instance Requests` 각각 0 vCPU, 조정 가능. 현재 사용량·공급은 미확인 |
+| VPC·IP·ENI | VPC·subnet·NAT·Elastic IP 한도, subnet 잔여 IP, 선택 인스턴스별 ENI·Pod 용량 | 2026-12-01 도쿄 VPC 5/리전, subnet 200/VPC, NAT 5/AZ, Elastic IP 5/리전. 사용량·잔여 IP는 미확인 |
 | EKS·LB | 클러스터·NLB·대상 그룹 등 해당 리전 적용 한도와 사용량 | 미확인 |
-| AZ | 선택 리전에서 계정에 제공되는 AZ와 CPU·GPU 기종별 가용성 | 미확인 |
+| AZ | 선택 리전에서 계정에 제공되는 AZ와 CPU·GPU 기종별 가용성 | 도쿄에서 사용 가능 AZ 3개를 조회. 기종별 실제 공급은 미확인 |
 | 예산·계정 한도 | 인프라 담당이 확인한 지출 한도 및 알림·대응 기준 | 미확인 |
 
 사용자는 현재 AWS 계정이 비어 있고 GPU 쿼터 증설을 신청할 예정이라고 확인했다. 2026-12-01 Service Quotas 조회에서 도쿄·서울의 G/VT Spot 적용 쿼터는 각각 0 vCPU였다. 증설 신청 상태와 실제 사용량은 조회하지 않았다. 적용 쿼터는 AWS 기본값과 다를 수 있으므로 계정·리전별 적용값과 사용량을 확인하고, 조회되지 않는 값은 미확인으로 남긴다. [AWS Service Quotas](https://docs.aws.amazon.com/servicequotas/latest/userguide/gs-request-quota.html)
+
+도쿄 일반 On-Demand 5 vCPU는 같은 쿼터의 기존 사용량이 없으면 기본 CPU 노드 `m7i.xlarge` 한 대의 4 vCPU를 수용하지만, 두 번째 4 vCPU 노드까지는 수용하지 못한다. 다른 일반 인스턴스 사용량과 노드 교체·증설 계획을 확인해 필요한 경우 쿼터 증가를 검토한다. GPU는 사용자의 지시에 따라 8 vCPU 확보를 가정해 후속 설계를 진행한다.
 
 아키텍처의 GPU Spot 경로는 GPU 개수가 아니라 인스턴스 계열별 vCPU 쿼터를 사용한다. 후속 작업은 선택 리전에 G/VT Spot 쿼터 8 vCPU가 확보된 것으로 가정한다. `g6.xlarge`와 `g4dn.xlarge`는 각각 4 vCPU이며 같은 G/VT Spot 쿼터에 속하므로 두 대까지 동시 실행할 수 있다. 세 워크로드를 각 한 대로 동시에 실행하면 12 vCPU가 필요하다. 이 계산에는 추가 여유가 없다. 실제 동시 실행 대수와 요청값은 미정이며 실제 승인과 공급은 확인되지 않았다. 리전별 쿼터를 따로 확인한다. [EC2 사양](https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html), [EC2 Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
 
