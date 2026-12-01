@@ -13,6 +13,7 @@
 - [환경·변경·자원 소유권 ADR](./adr/ADR-44-platform-ownership.md)에 #44의 소유권과 변경 경로를 정리했다. 인프라 담당 사용자가 팀장 승인 완료를 확인했으며 PR 리뷰 중이다. #41의 상세 비용·쿼터는 열린 상태로 추적한다.
 - [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 수동 생성했다.
 - [Terraform 원격 state](../../../infra/docs/terraform-state.md)에 #46의 S3 backend와 버킷·접근·잠금 검증 결과를 정리했다. 두 root의 원격 초기화와 plan, 격리된 state의 동시 잠금 검증을 마쳤다. 역할별 접근 및 버킷 삭제 거부 검증은 남아 있다.
+- #46의 임시 역할 시험은 현재 AWS 루트 세션의 역할 전환이 거부돼 중단됐다. 시험용 역할과 객체는 정리했으며, IAM 사용자 또는 IAM Identity Center 세션에서 재시험한다. 운영 CodeBuild 역할의 권한은 해당 역할을 준비한 뒤 별도 확인한다.
 - [인프라 교훈](./lessons/)에 회사·워크스페이스 경계, 아키텍처 대조, 승인·가정 기록과 이슈 완료 판정의 교훈을 정리했다.
 - Terraform root와 원격 state backend가 준비됐다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우는 구현 전이다. 실제 root의 apply와 성능 실측은 하지 않았다.
 
