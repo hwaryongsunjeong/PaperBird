@@ -81,6 +81,94 @@ const Sections = styled.div`
     display: block;
     font-size: 24px;
   }
+  .lookup {
+    display: none;
+  }
+  @media (min-width: 761px) {
+    .landing .intro {
+      isolation: isolate;
+    }
+    .landing .intro > div:first-child > small {
+      position: absolute;
+      top: 18%;
+      left: 6%;
+      padding: 8px 14px;
+      border: 1px solid #ffffff14;
+      border-radius: 24px;
+    }
+    .landing .intro h1 {
+      margin-top: 12vh;
+    }
+    .floatCards {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      pointer-events: none;
+    }
+    .floatCards div {
+      position: absolute;
+      width: 17.5%;
+      min-width: 165px;
+    }
+    .floatCards div:first-of-type {
+      left: 59.8%;
+      top: 22%;
+    }
+    .floatCards div:last-of-type {
+      right: 4.8%;
+      bottom: 9%;
+      width: 16.6%;
+    }
+    .floatCards .lookup {
+      display: block;
+      position: absolute;
+      left: 62%;
+      bottom: 15%;
+      width: 20%;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: #77263a;
+      font-size: 13px;
+    }
+    .paperPieces {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+    .paperPieces i {
+      position: absolute;
+      width: 1.8vw;
+      aspect-ratio: 1;
+      clip-path: polygon(70% 0, 100% 100%, 0 77%);
+      background: #ad425a;
+    }
+    .paperPieces i:nth-child(1) {
+      left: 6%;
+      bottom: 10%;
+    }
+    .paperPieces i:nth-child(2) {
+      left: 47%;
+      bottom: 14%;
+      background: #cf9760;
+    }
+    .paperPieces i:nth-child(3) {
+      left: 51%;
+      top: 14%;
+      background: #e6d4d6;
+      width: 2.7vw;
+    }
+    .paperPieces i:nth-child(4) {
+      left: 78%;
+      top: 8%;
+    }
+    .paperPieces i:nth-child(5) {
+      right: 7%;
+      bottom: 4%;
+      background: #d9bac0;
+      width: 3vw;
+    }
+  }
   .ribbon {
     padding: 20px 4vw;
     background: #792039;
@@ -237,9 +325,18 @@ export function Marketing({ kind }: { kind: 'welcome' | 'about' | 'guide' }) {
             </div>
             {landing ? (
               <aside className="floatCards">
+                <span className="paperPieces" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className="lookup">템플릿을 찾는 중…</span>
                 <div>
                   <small>주간 보고 · 검토 중</small>
                   <b>11월 5주차 주간 보고</b>
+                  <small>검토대기　→　확정</small>
                 </div>
                 <div>
                   <small>이번 주 추천 비율</small>

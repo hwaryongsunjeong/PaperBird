@@ -204,7 +204,7 @@ const groups = [
 export function Pricing() {
   const [annual, A] = useState(false);
   return (
-    <Public wide>
+    <Public wide lightFooter>
       <Page>
         <section className="hero">
           <div>

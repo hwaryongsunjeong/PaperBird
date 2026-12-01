@@ -163,6 +163,11 @@ export const Site = styled.main`
     background: var(--pb-bg-app);
     color: white;
   }
+  footer.lightFooter {
+    background: white;
+    color: var(--pb-text-muted);
+    border-top: 1px solid var(--pb-border-subtle);
+  }
   footer.landingFooter {
     display: block;
     background: #130b0e;
@@ -209,10 +214,12 @@ export const Site = styled.main`
 export function Public({
   children,
   wide = false,
+  lightFooter = false,
   dark = false,
 }: {
   children: ReactNode;
   wide?: boolean;
+  lightFooter?: boolean;
   dark?: boolean;
 }) {
   return (
@@ -240,7 +247,11 @@ export function Public({
         </nav>
       </header>
       <div className={wide ? undefined : 'wrap'}>{children}</div>
-      <footer className={dark ? 'landingFooter' : undefined}>
+      <footer
+        className={
+          dark ? 'landingFooter' : lightFooter ? 'lightFooter' : undefined
+        }
+      >
         {dark && (
           <div className="footerLinks">
             <div>
