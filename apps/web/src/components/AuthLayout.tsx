@@ -1,10 +1,13 @@
 import styled from '@emotion/styled';
 import Image from 'next/image';
 export const Layout = styled.main`
-  min-height: 100svh;
+  height: 100vh;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
   display: grid;
   grid-template-columns: 1fr 1fr;
   @media (max-width: 760px) {
+    height: 100dvh;
     grid-template-columns: 1fr;
     aside {
       display: none;
@@ -30,8 +33,16 @@ export const Panel = styled.aside`
   }
 `;
 export const Right = styled.section`
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  > * {
+    flex: none;
+    margin: auto;
+    width: 100%;
+  }
   padding: var(--pb-size-24);
   min-width: 0;
 `;
