@@ -71,6 +71,7 @@ function MoveDialog({
     >
       <DialogContent
         className="max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere]"
+        onPointerDownOutside={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           const card = document.querySelector(

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Button } from '../ui/button';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { DynamicEditor } from './DynamicEditor';
@@ -17,6 +17,7 @@ export function TemplateEditorDialog({
 }) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
+  const formId = useId();
   const editorRoot = useRef<HTMLDivElement>(null);
   const invalid = !draft.name.trim() || nameTaken(draft.name.trim());
   function deferEscapeToEditor(event: KeyboardEvent) {
@@ -40,6 +41,7 @@ export function TemplateEditorDialog({
       '.bn-frimousse-picker',
       '.bn-formatting-toolbar',
       '.bn-link-toolbar',
+      '.bn-panel',
       '[data-slot="popover-content"][data-open]',
       '[data-slot="dropdown-menu-content"][data-open]',
       '[data-slot="dropdown-menu-sub-content"][data-open]',
@@ -73,7 +75,9 @@ export function TemplateEditorDialog({
       onEscapeKeyDown={deferEscapeToEditor}
     >
       <form
+        id={formId}
         onSubmit={(e) => {
+          if (e.target !== e.currentTarget) return;
           e.preventDefault();
           if (invalid) return;
           if (
@@ -108,32 +112,34 @@ export function TemplateEditorDialog({
             }
           />
         </label>
-        <p className="mb-3 text-sm text-muted-foreground">
-          문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할 수
-          있어요.
-        </p>
-        <div ref={editorRoot} className="min-h-56 rounded-xl border py-4">
-          <DynamicEditor
-            body={draft.body}
-            sections={draft.sections}
-            editable
-            onChange={(content) => {
-              setDraft((current) => ({ ...current, ...content }));
-              return true;
-            }}
-          />
-        </div>
-        {draft.name.trim() && nameTaken(draft.name.trim()) && (
-          <p role="alert">같은 이름의 템플릿이 있어요.</p>
-        )}
-        {error && <p role="alert">{error}</p>}
-        <div className="actions mt-5">
-          <Button type="button" variant="outline" onClick={onClose}>
-            취소
-          </Button>
-          <Button disabled={invalid}>템플릿 저장</Button>
-        </div>
       </form>
+      <p className="mb-3 text-sm text-muted-foreground">
+        문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할 수
+        있어요.
+      </p>
+      <div ref={editorRoot} className="min-h-56 rounded-xl border py-4">
+        <DynamicEditor
+          body={draft.body}
+          sections={draft.sections}
+          editable
+          onChange={(content) => {
+            setDraft((current) => ({ ...current, ...content }));
+            return true;
+          }}
+        />
+      </div>
+      {draft.name.trim() && nameTaken(draft.name.trim()) && (
+        <p role="alert">같은 이름의 템플릿이 있어요.</p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="actions mt-5">
+        <Button type="button" variant="outline" onClick={onClose}>
+          취소
+        </Button>
+        <Button type="submit" form={formId} disabled={invalid}>
+          템플릿 저장
+        </Button>
+      </div>
     </WorkspaceDialog>
   );
 }
