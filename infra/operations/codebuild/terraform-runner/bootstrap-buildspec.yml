@@ -1,0 +1,11 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - test "$(aws sts get-caller-identity --query Account --output text)" = "$EXPECTED_ACCOUNT_ID"
+      - aws s3api list-objects-v2 --bucket "$STATE_BUCKET" --prefix prod/foundation/ --max-items 1 >/dev/null
+      - printf 'CodeBuild state access probe\n' > /tmp/state-probe
+      - aws s3api put-object --bucket "$STATE_BUCKET" --key verification/codebuild-runner/probe.tfstate.tflock --body /tmp/state-probe >/dev/null
+      - aws s3api get-object --bucket "$STATE_BUCKET" --key verification/codebuild-runner/probe.tfstate.tflock /tmp/state-lock >/dev/null
+      - aws s3api delete-object --bucket "$STATE_BUCKET" --key verification/codebuild-runner/probe.tfstate.tflock >/dev/null

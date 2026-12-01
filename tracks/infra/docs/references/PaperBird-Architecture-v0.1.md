@@ -10,7 +10,7 @@
 
 확정 범위는 AWS, EKS, Terraform, Karpenter, Istio Ambient, KServe Standard, vLLM, 독립형 Kubeflow Pipelines(KFP), GitHub Actions·ECR·Argo CD, SNS+SQS+Outbox, RDS MySQL·Qdrant·S3, OTEL·Prometheus·Grafana·Alloy·Loki·Tempo다. Kafka와 SAGA는 초기 도입하지 않는다. Kafka로 전환할 수 있도록 이벤트 계약과 전송 구현을 분리한다.
 
-현재 미확정은 리전, GPU 기종·수량·쿼터, LLM·ABSA 모델, ABSA 서빙 런타임, 임베딩 모델·차원, 각 도구 버전, 원본 문서 형식·저장 위치, 정규화 출력 형식, 외부 TLS·ACM, 서비스별 L7 기능·AuthorizationPolicy, SQL 실행 방식, 성능 수치 목표다. 이 항목들은 확정된 것처럼 구현하지 않는다.
+기존 환경의 우선 리전은 도쿄(`ap-northeast-1`)다. GPU Spot은 도쿄 또는 서울(`ap-northeast-2`)에서 공급과 AZ별 가격을 보고 선택한다. GPU 인스턴스·모델은 §10의 후보를 사용하며 실제 공급·적합성과 쿼터는 미검증이다. ABSA 서빙 런타임, 임베딩 모델·차원, 각 도구 버전, 원본 문서 형식·저장 위치, 정규화 출력 형식, 외부 TLS·ACM, 서비스별 L7 기능·AuthorizationPolicy, SQL 실행 방식, 성능 수치 목표는 미확정이다.
 
 ## 2. 팀과 구현 책임
 
@@ -205,7 +205,7 @@ summary·keywords·key_facts도 본문과 같은 기밀성으로 보호한다. �
 
 검색 ACL 갱신이 늦어도 회수된 사용자에게 내용이 나가지 않도록 재검증한다. 권한 부여가 projection에 늦게 반영되면 검색 누락이 생길 수 있으므로 갱신 지연을 관측한다. ACL 변경만으로는 embedding을 다시 만들지 않고 payload 갱신을 기본으로 한다.
 
-GPU 비가동·학습 중에도 CPU Qdrant와 외부 embedding API로 검색을 제공한다. 생성은 SERVING_READY에서만 제공하고 SEARCH_ONLY·STARTING·TRAINING 등의 상태를 반환하는 안이다. 상태명·UI 문구는 계약으로 합의한다. 장시간 채팅 대기 queue나 요청으로 GPU를 자동 기동하는 기능은 초기 필수에 추가하지 않는다.
+GPU 비가동·학습 중에도 CPU Qdrant와 외부 embedding API로 검색을 제공한다. 생성은 모델 서버가 준비된 경우에 제공하며 학습과 동시 실행 여부는 GPU 쿼터·배치·비용에 따른다. SEARCH_ONLY·STARTING·TRAINING 등의 상태명과 UI 문구는 계약으로 합의한다. 장시간 채팅 대기 queue나 요청으로 GPU를 자동 기동하는 기능은 초기 필수에 추가하지 않는다.
 
 Qdrant는 외부에 공개하지 않고 RAG API를 거친다. S3 URL을 직접 반환해 문서 권한을 우회하지 않는다. 출처를 열 때도 Document에서 인가한다. 캐시·대화 이력의 본문 재표시에도 현행 권한을 적용할 방법을 보안 담당과 확인한다.
 
@@ -217,9 +217,17 @@ ABSA 흐름은 raw S3 → 정규화 리뷰 MySQL → 추론 → 집계 MySQL →
 
 KServe는 Standard로 운영하고 Knative를 추가하지 않는다. HTTP 요청으로 0에서 자동 복귀하는 기능을 전제하지 않는다. LLM은 vLLM, ABSA는 HF Runtime·Triton 등에서 모델과 맞춰 선택한다. CPU 토큰화·전후처리는 ABSA 서비스에서 처리하는 방향을 입력 계약으로 재확인한다. [S9]
 
+| 워크로드 | 모델·인스턴스 후보 | 실행 요구 |
+| --- | --- | --- |
+| ABSA 학습 | `mDeBERTa-v3`, `g6.xlarge` Spot | 독립형 KFP에서 새벽 학습 파이프라인을 실행한다. 실제 검증 때 사용자가 원하는 시점에 수동 트리거할 수 있어야 한다. |
+| ABSA 추론 API | 학습된 ABSA 모델, `g4dn.xlarge` Spot | KServe를 통한 서빙을 기준으로 런타임과 KFP 연동을 확인한다. |
+| RAG LLM 서빙 | `Qwen/Qwen3.5-9B-FP8`, `g6.xlarge` Spot | KServe/vLLM으로 서빙한다. 모델 저장소 식별자, vLLM 호환성·메모리·성능은 실측한다. |
+
+GPU Spot은 공급과 가격을 보고 도쿄 또는 서울의 가장 저렴한 AZ를 선택하는 방향이다. 기존 환경이 도쿄일 때 서울을 사용하려면 별도 리전의 실행 환경, 연결·데이터 이동 및 비용을 설계한다. 후속 작업은 선택 리전의 G/VT Spot 쿼터가 **8 vCPU 확보된 것으로 가정**해 설계한다. 두 후보 인스턴스는 각각 4 vCPU이므로 두 대까지 동시 실행할 수 있다. 세 워크로드가 각각 한 대씩 필요하면 12 vCPU이므로 일정·배치를 조정하거나 추가 쿼터를 검토한다. 이는 계획 가정이며 실제 신청·승인과 Spot 공급은 확인되지 않았다. [EC2 인스턴스 사양](https://docs.aws.amazon.com/ec2/latest/instancetypes/ac.html) · [Spot 쿼터](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-limits.html)
+
 GPU 인스턴스 1대의 평일 8시간×20일=160시간을 견적 입력으로 삼는다. 여러 인스턴스는 기종별 시간과 단가를 각각 더한다. 학습·ABSA·LLM 서빙의 합계를 계산하고, LLM과 ABSA가 같은 GPU에서 항상 동시에 동작한다고 가정하지 않는다. 모델 동거·분리는 메모리와 측정 후 결정한다.
 
-학습 전에 신규 생성 요청을 중단하고 진행 요청을 완료시켜 서빙 GPU 요구를 해제한다. KFP 학습 Job을 실행하고 체크포인트·모델·평가 결과를 S3에 저장한다. 학습 성공·실패와 별개로 이전에 승인된 서빙 모델로 복귀를 시도하고 실패 상태를 관측한다. 새 모델 배포는 별도 사람의 승인 후 수행한다.
+8 vCPU 범위에서 학습과 필요한 서빙의 동시 배치를 계획한다. 용량이나 비용이 부족해 서빙을 중지해야 하면 신규 요청을 중단하고 진행 요청을 완료시킨 뒤 GPU 요구를 해제한다. KFP 학습 Job의 체크포인트·모델·평가 결과를 S3에 저장한다. 중지한 서빙은 학습 성공·실패와 별개로 이전에 승인된 모델로 복귀를 시도하고 실패 상태를 관측한다. 새 모델 배포는 별도 사람의 승인 후 수행한다.
 
 독립형 KFP만 도입하고 전체 Kubeflow·Notebook을 설치하지 않는다. 학습 코드 변경 CI는 image를 ECR에 올리고 digest를 참조하는 pipeline 정의를 생성·등록하는 안이다. 학습 성공 → 평가 기준 통과 → ML 리뷰·승인 → 인프라·ML 공동 GitOps 반영(모델 URI/digest) → KServe load·smoke test를 기록한다. 학습 성공만으로 서빙 모델을 바꾸지 않는다.
 
@@ -229,19 +237,19 @@ GPU를 확보하지 못하면 로컬 학습 후 S3 결과 등록, ABSA CPU 추�
 
 | 관리 수단 | 관리 대상 | 별도 관리 대상 |
 | --- | --- | --- |
-| Terraform foundation | VPC·subnet·ECR·Step Functions·CodeBuild·영구 IAM | 개별 image·업무 데이터 |
+| Terraform foundation | VPC·subnet·ECR·Step Functions·그 밖의 영구 IAM | CodeBuild Terraform 실행 기반·그 실행 역할, 개별 image·업무 데이터 |
 | Terraform data | RDS·데이터 S3·Backup vault/policy | 리뷰·문서·모델·로그 객체 |
 | Terraform cluster | EKS·MNG·add-on·클러스터 권한 연결 | 업무 테이블 데이터 |
-| CodeBuild | 검토한 Terraform 변경의 plan·승인된 apply 실행 | 서비스 이미지 빌드·업무 배포 |
+| CodeBuild | 검토한 Terraform 변경의 plan 생성 | 승인 plan 읽기·Terraform apply, 서비스 이미지 빌드·업무 배포 |
 | GitHub Actions | 배포 단위별 테스트·이미지 빌드·ECR 게시 | Terraform apply·EKS 배포 |
 | Argo CD | Git에 선언한 Deployment·Ambient/관측 설정·NodePool·KServe를 EKS와 동기화 | 영속 데이터 실체 |
 | 앱·ML | S3 upload·모델·SQL·서비스 코드 | AWS 기반의 수동 변경 |
 
 ### Terraform 실행
 
-3개 root module과 서로 다른 S3 state key를 사용한다. state bucket·암호화·잠금은 최초 bootstrap하고 일반 삭제 대상에서 제외한다. 잠금 방식은 선택한 Terraform/provider의 지원 방식을 고정한다. CLI workspace 이름만 바꿔 수명이 다른 구성을 같은 코드로 관리하지 않는다.
+`foundation`, `data`, `cluster` 3개 root module과 서로 다른 S3 state key를 사용한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 별도 bootstrap Terraform root와 그 state는 두지 않는다. 버킷·암호화·잠금 설정은 #46에서 확인하고 일반 삭제 대상에서 제외한다. 잠금 방식은 선택한 Terraform/provider의 지원 방식을 고정한다. CLI workspace 이름만 바꿔 수명이 다른 구성을 같은 코드로 관리하지 않는다.
 
-평상시 인프라 변경은 CodeBuild에서 Terraform `plan`을 실행해 검토한다. 승인 후 같은 커밋과 환경에 대해 CodeBuild에서 Terraform `apply`로 해당 계획을 반영한다. 최초에는 원격 state와 최소 CodeBuild 실행 환경을 준비하고, EKS 관리 API에 접근해야 하는 실행은 VPC에 연결한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
+평상시 인프라 변경은 `develop`의 커밋으로 CodeBuild에서 Terraform `plan`을 생성한다. plan과 진단 파일은 루트만 읽고 15일 보관 기준을 적용한다. 승인 후 같은 커밋·대상의 계획을 루트 세션에서 수동 apply한다. 다른 실행 환경에서 동일 plan을 적용하기 위한 작업 디렉터리·provider·경로 재현과 stale plan 검증은 #49에서 마련한다. 인프라 담당자가 원격 state 버킷과 CodeBuild Terraform 실행 기반 및 그 실행 역할을 수동 관리한다. 생성·변경 이력과 복구 절차는 별도로 기록한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
 
 영구 IAM role과 클러스터 소속 Pod Identity association·Access Entry를 분리한다. 기존 role을 재사용해도 새 EKS의 association은 다시 만든다. EKS add-on을 Terraform과 Argo CD가 중복 관리하지 않도록 자원별 소유 도구를 목록에 기록한다. [S10]
 
@@ -291,7 +299,7 @@ EBS·S3 용량은 기간만으로 확정하지 않는다. 메트릭 samples/s와
 
 선호 운영안은 웹·API 상시, GPU 시간제다. 예산 초과 시 전체 컴퓨팅 시간제로 바꾸며 EKS 자체를 삭제한다. RDS·S3·백업·Parameter Store와 복구 실행 환경은 유지한다. 처음에는 사용자가 Step Functions를 수동 실행하고, 이후 단계는 자동 처리한다. 예약 실행은 초기 범위에 없다.
 
-Step Functions가 순서·재시도·분기를 관리하고 VPC 연결 CodeBuild가 Terraform·kubectl·검증 스크립트를 실행한다. 실행 환경을 삭제할 EKS에 두지 않는다. 장시간 백업 대기는 상태 머신의 대기·조회로 처리해 실행 러너를 불필요하게 점유하지 않는 구성을 검토한다. [S12]
+Step Functions가 순서·재시도·분기를 관리하고 VPC 연결 CodeBuild가 필요한 검증 스크립트를 실행하는 구성을 검토한다. Terraform apply는 루트의 수동 승인·실행 경계를 지킨다. 자동 종료·복구와 수동 apply의 연결은 후속 설계한다. 실행 환경을 삭제할 EKS에 두지 않는다. 장시간 백업 대기는 상태 머신의 대기·조회로 처리해 실행 러너를 불필요하게 점유하지 않는 구성을 검토한다. [S12]
 
 ### 14.1 계획 종료
 
@@ -310,7 +318,7 @@ SQS는 EKS 밖에 남지만 queue를 영구 작업 원장으로 간주하지 않
 ### 14.2 복구
 
 1. 영구 자원·비밀값 원본·state·T0 manifest·image·모델 존재와 버전 호환성을 확인한다.
-2. CodeBuild가 Terraform을 실행하여 EKS·MNG·필수 add-on·Access Entry·Pod Identity association을 생성한다. 복구에 필요한 EBS CSI부터 준비한다.
+2. 승인된 Terraform 계획을 루트 세션에서 수동 적용해 EKS·MNG·필수 add-on·Access Entry·Pod Identity association을 생성한다. 복구에 필요한 EBS CSI부터 준비한다. 자동 복구 흐름과 수동 승인 경계의 연결은 후속 설계한다.
 3. 업무 Argo CD 자동 동기화는 아직 시작하지 않는다. 객체별로 Git이 만들 대상과 백업이 복원할 대상을 분류한다.
 4. 정상 재기동은 보존 EBS의 PV/PVC를 올바른 AZ에 재연결한다. 볼륨 손실·손상 시 AWS Backup으로 대체 복구하고 새 volume ID와 이전 참조의 매핑을 검증한다. 두 경로를 같은 대상에 동시에 적용하지 않는다.
 5. AWS Backup은 기존 객체를 덮어쓰지 않으므로 GitOps가 빈 PVC·StatefulSet을 먼저 만들지 않도록 한다. 건너뛴 객체와 실패한 child도 검사한다. [S14]
@@ -336,7 +344,7 @@ SQS는 EKS 밖에 남지만 queue를 영구 작업 원장으로 간주하지 않
 
 4주 AWS 기본 예산은 $500이고 추가 $50+α는 협의 가능하다. OpenAI embedding 약 $30은 별도다. 자동 작성이나 RAG 대체 LLM API 비용이 이 embedding 예산에 포함됐다고 가정하지 않는다. 세금·크레딧·환율의 적용도 추가 확인한다.
 
-확정 견적 입력은 28일=672시간, 기본 CPU On-Demand 노드 1대와 필요 시 추가 CPU 노드의 시간별 비용, GPU 인스턴스 1대 160시간, GPU Spot, 관측 세 신호 28일 보관이다. CPU 기종과 필요한 크기는 미정이다. 리전·기종 미정으로 총비용은 아직 검증하지 않았다. 표준 지원 EKS 관리비 $0.10/h를 적용하면 672시간에 $67.20이다. 확장 지원은 단가가 다르므로 선택 버전의 지원 기간을 확인한다. [S15]
+견적의 초기 비교 입력은 28일=672시간, 기본 CPU On-Demand 노드 1대와 필요 시 추가 CPU 노드, GPU 인스턴스 1대 160시간, GPU Spot, 관측 세 신호 28일 보관이다. GPU 워크로드별 실제 가동시간과 동시성은 따로 산정한다. CPU 기종과 필요한 크기, GPU Spot 리전·가격은 미정이므로 총비용은 검증하지 않았다. 표준 지원 EKS 관리비 $0.10/h를 적용하면 672시간에 $67.20이다. 확장 지원은 단가가 다르므로 선택 버전의 지원 기간을 확인한다. [S15]
 
 총비용 C는 EKS 관리비 + CPU 기종별 시간×On-Demand 단가 + GPU 기종별 시간×Spot 단가 + RDS + NAT 시간/처리량 + NLB 시간/용량 + EBS + S3/Backup + CloudFront/전송/공인 IPv4 + ECR + 메시징 + CodeBuild/Step Functions + KMS/기타를 합산한다.
 
@@ -355,6 +363,8 @@ SQS는 EKS 밖에 남지만 queue를 영구 작업 원장으로 간주하지 않
 | 추가 예산안 | 동일 요구에서 부족액 산정 | 실제 공급·단가 반영 | $50+α의 구체 상한 협의 |
 
 운영 2안에서도 RDS·S3·EBS·백업·NAT 등 유지 자원 비용은 남을 수 있다. NAT를 foundation에 두고 계속 유지하면 EKS 삭제로 NAT 시간 요금이 없어지지 않는다. 절감 대상과 유지 대상을 구분하고 반복 백업·CodeBuild 비용·재생성 시간도 비교한다.
+
+비용 감도 예시로 EKS 표준 지원 클러스터와 `m7i.xlarge` CPU 노드 한 대를 4주 672시간 대신 160시간 과금한다고 가정하면, 두 항목의 합계 차이는 약 $184.52다. `t3.xlarge`라면 약 $162.61이며 T3의 추가 CPU 크레딧은 별도다. 이 값은 백업·복구·유지 자원을 제외한 차이이며 실제 순절감액이 아니다. 일별 가동창, 종료·복구 시간과 횟수는 미정이다. 입력과 유지·추가 비용은 [비용·쿼터 산정](../aws-cost-quotas.md)의 비교를 따른다.
 
 ## 16. 일반 작업 10근무일 계획
 
@@ -422,14 +432,14 @@ ID는 대화의 설계 질문 번호다. 세부 이름·버전·수량까지 모
 | 09 | CloudFront→NLB→Istio | 외부 TLS·ACM 보류 |
 | 10 | private 노드, NAT Gateway | 외부 API·image 접근 |
 | 11 | CPU On-Demand 노드 1대 시작, 필요 시 Karpenter CPU 확장, GPU Spot | 기본 노드와 추가 용량의 비용 관리 |
-| 12 | 리전 보류 | GPU 할당량 확보 후 결정 |
+| 12 | 기존 환경 우선 도쿄, GPU Spot은 도쿄·서울 후보 | GPU 공급·가격 및 리전 간 실행 경로 확인 |
 | 13 | 독립 KFP | 일반 작업 10일과 분리 |
 | 14 | KServe Standard | Knative 미도입·HTTP zero-wake 미가정 |
-| 15 | GPU 학습·서빙 시간 분리 | 학습 후 승인된 기존 모델 복귀 |
+| 15 | GPU 학습·서빙 배치는 8 vCPU 계획 가정과 비용에 맞춰 조정 | 서빙을 중지한 경우 학습 후 승인된 기존 모델 복귀 |
 | 16 | ML 리뷰·승인 후 배포 | 학습 성공과 승격 분리 |
 | 17 | 배포 단위별 Actions CI·ECR·Argo CD | 서비스별 CI와 GitOps 배포를 연결하고 commit·digest·배포 상태 추적 |
 | 18 | Prometheus EBS, Loki·Tempo S3 | flush·백업 검증 |
-| 19 | Terraform 실행은 CodeBuild, 종료·복구 순서는 Step Functions | EKS 밖에서 평상시 인프라 변경과 종료·복구 실행 |
+| 19 | Terraform plan은 CodeBuild, 승인된 apply는 루트 수동 실행 | 종료·복구 순서의 자동화와 수동 승인 경계는 후속 설계 |
 | 20 | Terraform state 3개 | foundation·data·cluster 분리 |
 | 21 | private+public 관리 API, 관리자 IP 제한 | private 노드·로컬 관리 경로 |
 | 22 | Parameter Store+ESO | 비용·복구 단순화 |
