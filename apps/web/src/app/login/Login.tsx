@@ -1,4 +1,5 @@
 'use client';
+import Image from 'next/image';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -54,6 +55,9 @@ const Form = styled.form`
   display: grid;
   gap: var(--pb-size-20);
   header strong {
+    display: flex;
+    align-items: center;
+    gap: var(--pb-size-12);
     font-size: var(--pb-size-24);
   }
   h1 {
@@ -165,7 +169,15 @@ export function Login({
       <Right>
         <Form method="post" noValidate onSubmit={submit}>
           <header>
-            <strong>PaperBird</strong>
+            <strong>
+              <Image
+                src="/images/bird-emblem.webp"
+                width={36}
+                height={24}
+                alt=""
+              />
+              PaperBird
+            </strong>
             <h1>다시 만나서 반가워요</h1>
             <p>회사 이메일로 로그인해 주세요.</p>
           </header>
