@@ -1,5 +1,5 @@
 'use client';
-import Image from 'next/image';
+import { Layout, Panel, Right, Brand } from '@/components/AuthLayout';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -10,41 +10,6 @@ import { Input } from '@/components/Input';
 import { Checkbox } from '@/components/Checkbox';
 import { TextLink } from '@/components/TextLink';
 
-const Layout = styled.main`
-  min-height: 100svh;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  @media (max-width: 760px) {
-    grid-template-columns: 1fr;
-    aside {
-      display: none;
-    }
-  }
-`;
-const Panel = styled.aside`
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  background:
-    linear-gradient(to top, var(--pb-illustration-caption), transparent 36%),
-    url('/images/login.webp') center / cover no-repeat
-      var(--pb-illustration-paper);
-  padding: var(--pb-size-72);
-  h2 {
-    font-size: var(--pb-size-32);
-    line-height: 1.35;
-    margin: 0;
-  }
-  p {
-    margin-bottom: 0;
-  }
-`;
-const Right = styled.section`
-  display: grid;
-  place-items: center;
-  padding: var(--pb-size-24);
-  min-width: 0;
-`;
 const Form = styled.form`
   width: 100%;
   max-width: var(--pb-size-420);
@@ -165,15 +130,7 @@ export function Login({
       <Right>
         <Form method="post" noValidate onSubmit={submit}>
           <header>
-            <strong>
-              <Image
-                src="/images/bird-emblem.webp"
-                width={36}
-                height={24}
-                alt=""
-              />
-              PaperBird
-            </strong>
+            <Brand />
             <h1>다시 만나서 반가워요</h1>
             <p>회사 이메일로 로그인해 주세요.</p>
           </header>

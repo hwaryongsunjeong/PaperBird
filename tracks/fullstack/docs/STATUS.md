@@ -2,6 +2,8 @@
 
 ## 현재 상태
 
+- 회원가입 화면에 계정·회사 2단계 표시, 입력 검증, 필수·선택 약관 동의를 구현했다 (#96).
+
 - 웹·Identity·Document와 RAG HTTP API의 디렉토리 및 소유 경계를 마련했다. 웹에 Emotion 기반 로그인 화면과 상태 미리보기를 추가했다 (#94). [구조](../../../setting.md)
 - pnpm 워크스페이스와 [공유 스키마 패키지](../../../packages/schemas/package.json)를 유지한다.
 
