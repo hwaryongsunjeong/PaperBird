@@ -11,7 +11,8 @@
 - [AWS 비용과 서비스 쿼터](./aws-cost-quotas.md)에 #41의 산정 가정, 상시·종료/복구 운영 비교와 도쿄·서울 GPU Spot 가격 이력 예시를 정리했다. 도쿄 일반 On-Demand 적용 쿼터는 5 vCPU이며, GPU 후속 계획은 G/VT Spot 8 vCPU 확보를 가정한다. 나머지 쿼터·사용량 확인과 총액 산정은 미완료다.
 - [플랫폼 버전과 용량 검토](./platform-versions.md)에 #42의 EKS 1.36 기준 조합, CPU 후보와 Pod/IP 용량 산식·재측정 기준을 정리했다. PR 리뷰 중이며 실제 배포 및 용량 실측은 후속 구축 작업에서 검증한다.
 - [환경·변경·자원 소유권 ADR](./adr/ADR-44-platform-ownership.md)에 #44의 소유권과 변경 경로를 정리했다. 인프라 담당 사용자가 팀장 승인 완료를 확인했으며 PR 리뷰 중이다. #41의 상세 비용·쿼터는 열린 상태로 추적한다.
-- [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 최초 수동 생성하며 AWS 자원과 원격 state 설정은 후속 작업이다.
+- [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 최초 수동 생성하며 AWS 자원과 원격 state 초기화는 후속 작업이다.
+- [Terraform 원격 state](../../../infra/docs/terraform-state.md)에 #46의 S3 backend와 수동 버킷·접근·잠금 검증 절차를 정리했다. 버킷과 원격 초기화는 아직 준비되지 않았다.
 - Terraform root와 대상 검증이 준비됐다. AWS 자원 선언·원격 state, Argo CD 설정과 서비스별 CI 워크플로우는 구현 전이다. AWS 설정 변경과 성능 실측은 하지 않았다.
 
 ## 다음 작업

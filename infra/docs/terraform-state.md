@@ -1,0 +1,41 @@
+# Terraform 원격 state 준비
+
+[이슈 #46](https://github.com/hwaryongsunjeong/PaperBird/issues/46)의 작업 기록이다. state용 S3 버킷은 인프라 담당자가 직접 최초 생성한다. Terraform에서 버킷을 생성·import하는 별도 root는 없다. 기존 state가 생긴 경우 이관 방법은 실제 초기화 전에 확인한다.
+
+## 버킷과 state 경계
+
+버킷을 `ap-northeast-1`에 직접 만들고 이름을 팀 내부에서 관리한다. 버킷 버전 관리, 서버 측 암호화와 퍼블릭 액세스 차단 네 가지 설정을 활성화한다. 버킷과 state는 클러스터 종료·복구 시 보존한다. 암호화 방식에 따라 추가 KMS 권한이 필요한 경우 별도로 확인한다.
+
+| Root | 기본 workspace의 state key | 잠금 객체 |
+| --- | --- | --- |
+| foundation | `prod/foundation/terraform.tfstate` | `prod/foundation/terraform.tfstate.tflock` |
+| cluster | `prod/cluster/terraform.tfstate` | `prod/cluster/terraform.tfstate.tflock` |
+| data | 후속 root에서 별도 `prod/data/` key 확정 | 해당 key의 `.tflock` |
+
+현재 두 backend는 S3 암호화와 `use_lockfile = true`를 설정한다. 버킷명은 backend 설정 파일로 외부에서 전달한다. `region`·key를 바꾸려면 각 root의 backend와 대상 입력을 함께 검토하고 state 이관 절차를 적용한다. Terraform workspace로 환경을 구분하는 방식은 사용하지 않는다. [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3)
+
+## 접근과 보호 기준
+
+실행 주체에는 필요한 prefix의 `s3:ListBucket`, state 객체의 `s3:GetObject`·`s3:PutObject`, 해당 `.tflock`의 `s3:GetObject`·`s3:PutObject`·`s3:DeleteObject`를 부여하는 구성을 검토한다. state 객체 삭제 권한은 정상 잠금에 필요하지 않다. 일반 적용 주체에 버킷 삭제 권한을 주지 않도록 IAM·버킷 정책을 구성하고 유효 권한을 검증한다. 관리자 권한이나 다른 정책이 허용하는 권한까지 이 문서의 설계만으로 차단됐다고 가정하지 않는다. 후속 CodeBuild 역할의 신원과 정책은 #48·#49에서 확정한다. [S3 backend 권한](https://developer.hashicorp.com/terraform/language/backend/s3#permissions-required)
+
+## 최초 초기화
+
+버킷 설정과 대상 계정을 확인한 뒤 두 root에 각각 `terraform init`을 실행한다. backend는 provider보다 먼저 초기화되므로 provider의 `expected_account_id` 검증만으로 backend 계정을 보호할 수 없다. 버킷명과 승인된 계정 ID 목록을 로컬의 접근 제한된 backend 설정 파일로 제공하고 backend의 `allowed_account_ids`도 지정한다. 같은 계정 ID를 별도로 `TF_VAR_expected_account_id`에 제공한다. 계정·버킷 값은 공개 문서나 PR에 넣지 않는다. backend 설정 파일과 `.terraform` 메타데이터·plan에는 민감한 구성이 포함될 수 있으므로 자격 증명은 환경의 AWS 인증 체인으로 전달한다. [backend 설정](https://developer.hashicorp.com/terraform/language/backend/s3#credentials-and-shared-configuration)
+
+로컬 backend 설정 파일의 형식은 다음과 같다. 대괄호 안에는 신뢰할 수 있는 별도 경로로 확인한 대상 계정 ID를 넣는다.
+
+```hcl
+bucket              = "<수동 생성한 버킷 이름>"
+allowed_account_ids = ["<대상 계정 ID>"]
+```
+
+```sh
+terraform -chdir=infra/terraform/foundation init -lockfile=readonly -backend-config=/안전한/경로/backend.hcl
+terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config=/안전한/경로/backend.hcl
+```
+
+기존 로컬 또는 원격 state가 있으면 현재 위치와 보호된 백업을 먼저 확인하고 `-migrate-state` 등 이관 경로를 별도로 검토한다. backend 초기화는 state를 생성·변경할 수 있으므로 실제 적용 시점과 결과를 기록한다.
+
+## 검증 상태
+
+2026-12-01 AWS 계정의 S3 버킷 개수는 0개였다. 이 저장소에는 backend 선언만 준비됐으며 원격 초기화, 버전 관리·암호화·공개 차단, 동시 잠금, 미승인 역할 거부와 일반 적용 역할의 버킷 삭제 거부는 아직 실행하지 않았다. 버킷이 준비되면 해당 설정과 계정·리전을 읽기 전용으로 확인하고, 격리된 검증 대상에서 잠금 및 권한 시험을 수행한다. 이슈 #46은 그 결과까지 열린 상태로 유지한다.

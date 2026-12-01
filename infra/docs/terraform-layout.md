@@ -7,7 +7,7 @@
 | foundation | `infra/terraform/foundation/` | VPC·ECR·영구 IAM 및 CodeBuild 등 클러스터 밖 기반 |
 | cluster | `infra/terraform/cluster/` | EKS·노드·관리형 애드온과 클러스터 접근 연결 |
 
-`data`는 RDS·업무 S3·백업 등 영구 데이터 자원을 위한 후속 별도 root와 state 경계로 예약한다. 지금은 경로와 자원을 생성하지 않는다. state는 아키텍처에 따라 `foundation`, `data`, `cluster` 세 개로 분리한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 버킷을 Terraform root에서 생성하지 않으므로 별도의 bootstrap state는 없다. 버킷의 버전 관리·암호화·공개 차단, state 잠금과 운영 접근 조건은 #46에서 정하고 검증한다.
+`data`는 RDS·업무 S3·백업 등 영구 데이터 자원을 위한 후속 별도 root와 state 경계로 예약한다. 지금은 경로와 자원을 생성하지 않는다. state는 아키텍처에 따라 `foundation`, `data`, `cluster` 세 개로 분리한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 버킷을 Terraform root에서 생성하지 않으므로 별도의 bootstrap state는 없다. 원격 backend 설정과 버킷 준비·검증은 [원격 state](./terraform-state.md)를 따른다.
 
 ## 버전과 입력
 
@@ -31,6 +31,6 @@ terraform -chdir=infra/terraform/foundation validate
 terraform -chdir=infra/terraform/foundation plan
 ```
 
-`foundation`과 `cluster`에서 각각 실행한다. 현재 root에는 AWS 자원 선언과 원격 backend가 없다. 원격 state 준비와 승인된 실행 경로는 #46·#48·#49의 범위다. 현재 로컬 plan 검증을 AWS 자원 적용이나 원격 state 검증으로 간주하지 않는다.
+`foundation`과 `cluster`에서 각각 실행한다. 현재 root에는 AWS 자원 선언이 없으며 S3 backend는 버킷 이름과 계정 정보를 외부에서 받아 초기화하도록 준비돼 있다. 원격 state 준비와 승인된 실행 경로는 #46·#48·#49의 범위다. `-backend=false` 검증을 원격 state 초기화로 간주하지 않는다.
 
 2026-12-01 `foundation`, `cluster`에서 `init -backend=false`, `validate`와 현재 계정의 읽기 전용 plan을 확인했다. 다른 계정 ID, 리전, 환경 입력은 각각 실패했다. 잘못된 계정 확인에는 provider의 계정 허용 목록을 사용했다.
