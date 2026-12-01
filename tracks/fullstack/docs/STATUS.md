@@ -2,11 +2,11 @@
 
 ## 현재 상태
 
-- 웹·Identity·Document와 RAG HTTP API의 디렉토리 및 소유 경계를 마련했다. 앱은 README 단계다. [구조](../../../setting.md)
+- 웹·Identity·Document와 RAG HTTP API의 디렉토리 및 소유 경계를 마련했다. 웹에 Emotion 기반 로그인 화면과 상태 미리보기를 추가했다 (#94). [구조](../../../setting.md)
 - pnpm 워크스페이스와 [공유 스키마 패키지](../../../packages/schemas/package.json)를 유지한다.
 
 ## 다음 작업
 
-- 웹·Identity·Document 실행 단위를 준비한다.
+- Identity·Document 실행 단위를 준비한다.
 - 문서 확정본과 현재 권한 확인, RAG 검색, ABSA 대시보드와 주간 보고서 요청의 공통 입출력 예시를 담당 트랙과 검토한다.
 - 기존 이슈 #12 구현 진입점과 수용 기준은 새 Document 경계에 맞춰 Projects에서 확인한다.
