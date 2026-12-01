@@ -1,4 +1,5 @@
 'use client';
+import { AccountSteps } from '@/components/AccountSteps';
 import styled from '@emotion/styled';
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
@@ -47,44 +48,6 @@ const Form = styled.form`
   }
   footer {
     margin-top: var(--pb-size-8);
-  }
-`;
-const Steps = styled.ol`
-  display: flex;
-  align-items: center;
-  list-style: none;
-  padding: 0;
-  margin: var(--pb-size-24) 0;
-  gap: var(--pb-size-12);
-  li {
-    display: flex;
-    align-items: center;
-    gap: var(--pb-size-8);
-    font-size: var(--pb-size-13);
-    color: var(--pb-text-muted);
-  }
-  li:first-of-type {
-    flex: 1;
-    color: var(--pb-text-primary);
-    font-weight: 600;
-  }
-  li:first-of-type::after {
-    content: '';
-    height: 1px;
-    background: var(--pb-border);
-    flex: 1;
-  }
-  b {
-    width: var(--pb-size-28);
-    height: var(--pb-size-28);
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: var(--pb-surface-muted);
-  }
-  [aria-current] b {
-    background: var(--pb-brand);
-    color: var(--pb-surface);
   }
 `;
 const Agreements = styled.fieldset`
@@ -186,14 +149,7 @@ export default function Signup() {
         >
           <header>
             <Brand />
-            <Steps aria-label="가입 단계">
-              <li aria-current="step">
-                <b>1</b>계정
-              </li>
-              <li>
-                <b>2</b>회사
-              </li>
-            </Steps>
+            <AccountSteps current={1} />
             <h1>회원가입</h1>
             <p>먼저 내 계정을 만들어요.</p>
           </header>
