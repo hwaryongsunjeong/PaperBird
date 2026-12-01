@@ -9,6 +9,10 @@ export const Shell = styled.div`
     grid-template-columns: 84px minmax(0, 1fr) 76px;
   }
   .menuToggle {display:none}
+  &[data-compact='true'] .menuToggle {
+    display: block;
+    align-self: flex-start;
+  }
   @media(max-width:1440px){.menuToggle{display:block;align-self:flex-start;border:1px solid var(--pb-border);border-radius:8px;padding:8px 14px;background:white}}
   dialog nav{display:grid;gap:8px;margin-bottom:16px}dialog nav a{padding:6px 14px}
   dialog {
