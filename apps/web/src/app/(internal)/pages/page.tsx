@@ -3,9 +3,13 @@ import Link from 'next/link';
 
 import { useState } from 'react';
 import { pages, implemented, responsive, references } from './catalog';
+import { captures } from './review';
+import { DesignComparison } from './DesignComparison';
 
 export default function Directory() {
   const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const selectedPage = pages.find(([, , url]) => url === selected);
   return (
     <main className="pb-pages-page-page">
       <header>
@@ -13,6 +17,10 @@ export default function Directory() {
         <p>
           전체 {pages.length}개 · 화면 구현 {implemented.size}개 · MO·반응형
           확인 {responsive.size}개
+        </p>
+        <p>
+          시안·동작 재대조 {Object.keys(captures).length}개 · 각 행에서 원본과
+          실제 화면을 비교할 수 있어요.
         </p>
       </header>
       <input
@@ -58,13 +66,22 @@ export default function Directory() {
                 </td>
                 <td data-label="시안">
                   {references[url] ? (
-                    <a
-                      href={'/design-reference/' + references[url] + '.webp'}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      원본 보기
-                    </a>
+                    <div className="directoryReference">
+                      <a
+                        href={'/design-reference/' + references[url] + '.webp'}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        원본 보기
+                      </a>
+                      {captures[references[url]] ? (
+                        <button onClick={() => setSelected(url)}>
+                          실제 화면과 비교
+                        </button>
+                      ) : (
+                        <small>재대조 진행 중</small>
+                      )}
+                    </div>
                   ) : (
                     '별도 시안 없음'
                   )}
@@ -73,6 +90,15 @@ export default function Directory() {
             ))}
         </tbody>
       </table>
+      {selectedPage && selected && captures[references[selected]] && (
+        <DesignComparison
+          key={selected}
+          name={selectedPage[1]}
+          reference={references[selected]}
+          capture={captures[references[selected]]}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </main>
   );
 }

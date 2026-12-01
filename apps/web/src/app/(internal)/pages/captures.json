@@ -1,0 +1,335 @@
+{
+  "01-home": {
+    "desktop": "/design-review/01-home-desktop.webp",
+    "mobile": "/design-review/01-home-mobile.webp",
+    "url": "/preview/home",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:25.484Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "02-templates": {
+    "desktop": "/design-review/02-templates-desktop.webp",
+    "mobile": "/design-review/02-templates-mobile.webp",
+    "url": "/spaces/demo/templates",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:49:27.140Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "03-blocks": {
+    "desktop": "/design-review/03-blocks-desktop.webp",
+    "mobile": "/design-review/03-blocks-mobile.webp",
+    "url": "/spaces/demo/blocks",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:49:30.327Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "04-write": {
+    "desktop": "/design-review/04-write-desktop.webp",
+    "mobile": "/design-review/04-write-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:32.583Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "05-members": {
+    "desktop": "/design-review/05-members-desktop.webp",
+    "mobile": "/design-review/05-members-mobile.webp",
+    "url": "/spaces/demo/members",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:49:33.270Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "06-omok": {
+    "desktop": "/design-review/06-omok-desktop.webp",
+    "mobile": "/design-review/06-omok-mobile.webp",
+    "url": "/spaces/demo/omok",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:36.752Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 승인된 기획대로 “이 문서로 시작”으로 작성 화면에 이동하며 오목이가 검토를 요청하지 않습니다."
+  },
+  "07-login": {
+    "desktop": "/design-review/07-login-desktop.webp",
+    "mobile": "/design-review/07-login-mobile.webp",
+    "url": "/login",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:38.856Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "08-signup": {
+    "desktop": "/design-review/08-signup-desktop.webp",
+    "mobile": "/design-review/08-signup-mobile.webp",
+    "url": "/signup",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:40.932Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 사용자 결정에 따라 가입 단계는 계정·회사 2단계입니다."
+  },
+  "09-verify-email": {
+    "desktop": "/design-review/09-verify-email-desktop.webp",
+    "mobile": "/design-review/09-verify-email-mobile.webp",
+    "url": "/verify-email",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:43.067Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 사용자 결정에 따라 가입 단계는 계정·회사 2단계입니다."
+  },
+  "10-create-company": {
+    "desktop": "/design-review/10-create-company-desktop.webp",
+    "mobile": "/design-review/10-create-company-mobile.webp",
+    "url": "/onboarding/company",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:45.219Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 사용자 결정에 따라 가입 단계는 계정·회사 2단계입니다."
+  },
+  "11-first-space": {
+    "desktop": "/design-review/11-first-space-desktop.webp",
+    "mobile": "/design-review/11-first-space-mobile.webp",
+    "url": "/onboarding/space",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:47.289Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 가입 이후 화면이므로 단계 표시를 생략하고 건너뛰기를 제공합니다."
+  },
+  "12-forgot-password": {
+    "desktop": "/design-review/12-forgot-password-desktop.webp",
+    "mobile": "/design-review/12-forgot-password-mobile.webp",
+    "url": "/forgot-password",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:49.329Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "12-reset-password": {
+    "desktop": "/design-review/12-reset-password-desktop.webp",
+    "mobile": "/design-review/12-reset-password-mobile.webp",
+    "url": "/reset-password?token=demo",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:51.379Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "13-invite-accept": {
+    "desktop": "/design-review/13-invite-accept-desktop.webp",
+    "mobile": "/design-review/13-invite-accept-mobile.webp",
+    "url": "/invite/demo",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:53.422Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "13-invite-expired": {
+    "desktop": "/design-review/13-invite-expired-desktop.webp",
+    "mobile": "/design-review/13-invite-expired-mobile.webp",
+    "url": "/invite/expired",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:55.446Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "14-mypage": {
+    "desktop": "/design-review/14-mypage-desktop.webp",
+    "mobile": "/design-review/14-mypage-mobile.webp",
+    "url": "/me",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:45:57.482Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "15-space-settings": {
+    "desktop": "/design-review/15-space-settings-desktop.webp",
+    "mobile": "/design-review/15-space-settings-mobile.webp",
+    "url": "/spaces/demo/settings",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:49:35.516Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "16-reports-list": {
+    "desktop": "/design-review/16-reports-list-desktop.webp",
+    "mobile": "/design-review/16-reports-list-mobile.webp",
+    "url": "/spaces/demo/reports",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:01.584Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "17-reaction-report": {
+    "desktop": "/design-review/17-reaction-report-desktop.webp",
+    "mobile": "/design-review/17-reaction-report-mobile.webp",
+    "url": "/spaces/demo/reports/week4",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:03.746Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "18-report-compare": {
+    "desktop": "/design-review/18-report-compare-desktop.webp",
+    "mobile": "/design-review/18-report-compare-mobile.webp",
+    "url": "/spaces/demo/reports/compare?a=4&b=2",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:05.829Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "19-report-export": {
+    "desktop": "/design-review/19-report-export-desktop.webp",
+    "mobile": "/design-review/19-report-export-mobile.webp",
+    "url": "/spaces/demo/reports/week4?export=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:08.112Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "21-notifications": {
+    "desktop": "/design-review/21-notifications-desktop.webp",
+    "mobile": "/design-review/21-notifications-mobile.webp",
+    "url": "/notifications",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:10.129Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "22-search": {
+    "desktop": "/design-review/22-search-desktop.webp",
+    "mobile": "/design-review/22-search-mobile.webp",
+    "url": "/search?q=로딩%20시간",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:12.139Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 동작 명세에 따라 검색어는 굵게 표시하며, 최근 수정순은 실제 예시 날짜로 정렬합니다."
+  },
+  "04-write-blocks": {
+    "desktop": "/design-review/04-write-blocks-desktop.webp",
+    "mobile": "/design-review/04-write-blocks-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit?tab=블록",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:15.052Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "04-write-templates": {
+    "desktop": "/design-review/04-write-templates-desktop.webp",
+    "mobile": "/design-review/04-write-templates-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit?tab=템플릿",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:18.041Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "04-write-confirm": {
+    "desktop": "/design-review/04-write-confirm-desktop.webp",
+    "mobile": "/design-review/04-write-confirm-mobile.webp",
+    "url": "/spaces/demo/docs/demo/edit?tab=템플릿&confirm=성과보고",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:20.802Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "04-write-from-block": {
+    "desktop": "/design-review/04-write-from-block-desktop.webp",
+    "mobile": "/design-review/04-write-from-block-mobile.webp",
+    "url": "/spaces/demo/docs/from-block/edit?block=정보 패널",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:23.486Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "05-members-invite": {
+    "desktop": "/design-review/05-members-invite-desktop.webp",
+    "mobile": "/design-review/05-members-invite-mobile.webp",
+    "url": "/spaces/demo/members?invite=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:49:37.780Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "06-omok-loading": {
+    "desktop": "/design-review/06-omok-loading-desktop.webp",
+    "mobile": "/design-review/06-omok-loading-mobile.webp",
+    "url": "/spaces/demo/omok?state=loading",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:26.804Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 승인된 기획대로 “이 문서로 시작”으로 작성 화면에 이동하며 오목이가 검토를 요청하지 않습니다."
+  },
+  "23-terms": {
+    "desktop": "/design-review/23-terms-desktop.webp",
+    "mobile": "/design-review/23-terms-mobile.webp",
+    "url": "/terms",
+    "height": 1444,
+    "referenceHeight": 1441,
+    "capturedAt": "2026-12-01T09:46:38.294Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 법무 본문은 검토용 예시로 표시하며 실제 확정 정책을 대신하지 않습니다."
+  },
+  "23-privacy": {
+    "desktop": "/design-review/23-privacy-desktop.webp",
+    "mobile": "/design-review/23-privacy-mobile.webp",
+    "url": "/privacy",
+    "height": 1388,
+    "referenceHeight": 1384,
+    "capturedAt": "2026-12-01T09:46:40.618Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 법무 본문은 검토용 예시로 표시하며 실제 확정 정책을 대신하지 않습니다."
+  },
+  "23-contact": {
+    "desktop": "/design-review/23-contact-desktop.webp",
+    "mobile": "/design-review/23-contact-mobile.webp",
+    "url": "/contact",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:42.801Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 문의 폼은 프런트 동작 확인용이며 실제 문의를 전송하지 않습니다. 사용 가이드는 안내 대화상자로 제공합니다."
+  },
+  "24-notfound": {
+    "desktop": "/design-review/24-notfound-desktop.webp",
+    "mobile": "/design-review/24-notfound-mobile.webp",
+    "url": "/missing-page",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:46:44.838Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "25-pricing": {
+    "desktop": "/design-review/25-pricing-desktop.webp",
+    "mobile": "/design-review/25-pricing-mobile.webp",
+    "url": "/pricing",
+    "height": 3933,
+    "referenceHeight": 3919,
+    "capturedAt": "2026-12-01T09:49:48.330Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "20-doc-view": {
+    "desktop": "/design-review/20-doc-view-desktop.webp",
+    "mobile": "/design-review/20-doc-view-mobile.webp",
+    "url": "/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:54:10.387Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다."
+  },
+  "20-doc-reject": {
+    "desktop": "/design-review/20-doc-reject-desktop.webp",
+    "mobile": "/design-review/20-doc-reject-mobile.webp",
+    "url": "/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:55:39.460Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 원본 시안의 반려 사유 53자를 입력한 상태입니다."
+  },
+  "20-doc-reject-done": {
+    "desktop": "/design-review/20-doc-reject-done-desktop.webp",
+    "mobile": "/design-review/20-doc-reject-done-mobile.webp",
+    "url": "/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-01T09:57:01.748Z",
+    "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 원본과 같은 로딩 시간 문서의 반려 완료 프리뷰이며 실제 저장 문서를 변경하지 않아요."
+  }
+}
