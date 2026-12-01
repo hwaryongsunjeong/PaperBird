@@ -8,6 +8,8 @@
 
 2026-12-01 기본 buildspec 및 격리된 Terraform 초기화·plan이 CodeBuild에서 성공했다. plan 역할의 `s3:DeleteBucket`, state의 `s3:DeleteObject`·`s3:DeleteObjectVersion`은 각각 명시적 거부로 시뮬레이션됐다. 시험 객체 버전은 정리했다. 실제 apply 역할이나 실제 root의 CodeBuild plan을 확인한 결과는 아니다.
 
+`denied-buildspec.yml`을 사용한 실제 시험에서 실행 역할이 CodeBuild 빌드를 다시 시작하려는 요청은 AccessDenied로 거부됐다. 이 결과만으로 계정의 모든 사용자·역할에 대한 실행 권한 경계가 검증된 것은 아니다.
+
 실행 역할은 해당 CodeBuild 프로젝트만 신뢰하고 `foundation`·`cluster` state와 잠금 객체, 검증용 prefix에 필요한 S3 권한만 부여한다. state 객체 삭제와 버킷 삭제는 명시적으로 거부한다. CloudWatch Logs는 해당 프로젝트의 로그 그룹으로 제한하고, 실 리소스 관리 권한은 아직 추가하지 않는다. IAM 설정과 실제 유효 권한, 외부 principal의 접근, 실행 시작 및 buildspec 변경 권한을 확인하기 전까지 이를 운영용 apply 역할로 사용하지 않는다.
 
 프로젝트와 역할을 수동 생성·변경할 때는 인프라 작업 기록에 목적, 설정, 담당, 변경 내용 및 검증 결과를 남기고, 설정을 재생성할 수 있는 절차와 값의 보관 위치를 유지한다. 계정 번호·시크릿·Terraform state·plan은 공개 문서나 로그에 넣지 않는다. 실제 적용과 복구 절차는 #48에서 구체화한다.

@@ -1,0 +1,6 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - if aws codebuild start-build --project-name paperbird-terraform-plan >/dev/null 2>/tmp/start-error; then exit 1; else grep -q AccessDenied /tmp/start-error; fi
