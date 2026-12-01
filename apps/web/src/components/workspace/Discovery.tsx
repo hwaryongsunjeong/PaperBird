@@ -1,13 +1,28 @@
 'use client';
+import { Bell, FileText } from 'lucide-react';
 import { useStored } from './useStored';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Tabs, Workspace } from './UI';
-import { templates } from './fixtures';
+import { blocks, people, templates } from './fixtures';
 const entries = [
-  ['문서', '11월 4주차 주간 보고', '/spaces/demo/docs/demo'],
-  ['문서', '로딩 시간 최적화 개선 보고', '/spaces/demo/docs/2'],
+  [
+    '문서',
+    '11월 4주차 주간 보고',
+    '/spaces/demo/docs/' + encodeURIComponent('11월 4주차 주간 보고'),
+  ],
+  [
+    '문서',
+    '로딩 시간 최적화 개선 보고',
+    '/spaces/demo/docs/' + encodeURIComponent('로딩 시간 최적화 개선 보고'),
+  ],
   ['보고서', '11월 4주 유저 반응 보고서', '/spaces/demo/reports/week4'],
+  ...blocks.map((t) => [
+    '블록',
+    t,
+    '/spaces/demo/blocks?q=' + encodeURIComponent(t),
+  ]),
+  ...people.map((t) => ['구성원', t, '/spaces/demo/members']),
   ...templates.map((t) => [
     '템플릿',
     t,
@@ -35,7 +50,7 @@ export function Search({ initial }: { initial: string }) {
         <button>검색</button>
       </form>
       <Tabs
-        items={['전체', '문서', '템플릿', '보고서']}
+        items={['전체', '문서', '보고서', '템플릿', '블록', '구성원']}
         value={tab}
         onChange={T}
       />
@@ -43,11 +58,14 @@ export function Search({ initial }: { initial: string }) {
         <h2>검색 결과 {found.length}개</h2>
         <ul className="list">
           {found.map(([kind, title, url]) => (
-            <li key={title}>
-              <small>{kind} · 테트리스RPG</small>
-              <h3>
-                <Link href={url}>{title}</Link>
-              </h3>
+            <li className="discoveryRow" key={title}>
+              <FileText size={18} />
+              <div>
+                <small>{kind} · 테트리스RPG</small>
+                <h3>
+                  <Link href={url}>{title}</Link>
+                </h3>
+              </div>
             </li>
           ))}
         </ul>
@@ -57,9 +75,28 @@ export function Search({ initial }: { initial: string }) {
   );
 }
 const alerts = [
-  ['문서 검토 요청', '11월 4주차 주간 보고', '/spaces/demo/docs/demo'],
+  [
+    '문서 검토 요청',
+    '11월 4주차 주간 보고',
+    '/spaces/demo/docs/' + encodeURIComponent('11월 4주차 주간 보고'),
+  ],
   ['보고서 도착', '테트리스RPG 유저 반응 보고서', '/spaces/demo/reports/week4'],
-  ['코멘트', '로딩 시간 최적화 개선 보고', '/spaces/demo/docs/2'],
+  [
+    '코멘트',
+    '로딩 시간 최적화 개선 보고',
+    '/spaces/demo/docs/' + encodeURIComponent('로딩 시간 최적화 개선 보고'),
+  ],
+  [
+    '확정·반려',
+    '서버 점검 공지 개선 보고가 반려됐어요',
+    '/spaces/demo/docs/' + encodeURIComponent('서버 점검 공지 개선 보고'),
+  ],
+  [
+    '구성원',
+    '이세준님이 테트리스RPG 스페이스에 참여했어요',
+    '/spaces/demo/members',
+  ],
+  ['확정·반려', '게임 이벤트 2차 성과 보고가 확정됐어요', '/spaces/demo/board'],
 ];
 export function Notifications() {
   const [read, R] = useStored<number[]>('read', []),
@@ -70,25 +107,41 @@ export function Notifications() {
   return (
     <Workspace title="알림">
       <div className="toolbar">
-        <Tabs items={['전체', '읽지 않음']} value={tab} onChange={T} />
+        <Tabs
+          items={[
+            '전체',
+            '읽지 않음',
+            '문서 검토 요청',
+            '확정·반려',
+            '보고서 도착',
+            '구성원',
+          ]}
+          value={tab}
+          onChange={T}
+        />
         <button onClick={() => mark(alerts.map((_, i) => i))}>모두 읽음</button>
       </div>
       <ul className="list">
         {alerts.map(
           ([kind, title, url], i) =>
-            (tab === '전체' || !read.includes(i)) && (
-              <li key={title}>
-                <small>
-                  {kind} · {read.includes(i) ? '읽음' : '읽지 않음'}
-                </small>
-                <h3>
-                  <Link
-                    href={url}
-                    onClick={() => mark([...new Set([...read, i])])}
-                  >
-                    {title}
-                  </Link>
-                </h3>
+            (tab === '전체' ||
+              tab === kind ||
+              (tab === '읽지 않음' && !read.includes(i))) && (
+              <li className="discoveryRow" key={title}>
+                <Bell size={18} />
+                <div>
+                  <small>
+                    {kind} · {read.includes(i) ? '읽음' : '읽지 않음'}
+                  </small>
+                  <h3>
+                    <Link
+                      href={url}
+                      onClick={() => mark([...new Set([...read, i])])}
+                    >
+                      {title}
+                    </Link>
+                  </h3>
+                </div>
               </li>
             ),
         )}

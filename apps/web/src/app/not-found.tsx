@@ -1,1 +1,1 @@
-export { Missing as default } from '@/components/PublicPages';
+export { Missing as default } from '@/components/public/Missing';

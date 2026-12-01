@@ -67,9 +67,15 @@ export function AccountFlow({
     <Layout>
       <Panel>
         <h2>
-          {invite ? '초대장이' : '비밀번호는'}
+          {invite ? '초대장이' : reset ? '새 비밀번호로' : '비밀번호는'}
           <br />
-          {invite ? '도착했어요' : '다시 정하면 돼요'}
+          {invite
+            ? expired
+              ? '만료됐어요'
+              : '도착했어요'
+            : reset
+              ? '다시 시작해요'
+              : '다시 정하면 돼요'}
         </h2>
         <p>
           {invite
@@ -81,6 +87,12 @@ export function AccountFlow({
         <Content>
           <Brand />
           <h1>{title}</h1>
+          {invite && (
+            <div className="notice">
+              <b>테트리스RPG · 라온게임즈</b>
+              <p>초대자 정하린 · 부여 역할 직원</p>
+            </div>
+          )}
           {expired ? (
             <p>
               {invite
@@ -172,6 +184,12 @@ export function AccountFlow({
                       aria-describedby={error ? 'confirm-message' : undefined}
                     />
                   </FormField>
+                )}
+                {invite && (
+                  <label>
+                    <input type="checkbox" required /> 이용약관과 개인정보
+                    처리방침에 동의해요.
+                  </label>
                 )}
                 <Button disabled={!ready}>
                   {invite

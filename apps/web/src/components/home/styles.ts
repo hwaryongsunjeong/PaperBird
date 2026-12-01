@@ -11,6 +11,10 @@ export const Shell = styled.div`
   .menuToggle {
     display: none;
   }
+  &[data-compact='true'] .menuToggle {
+    display: block;
+    align-self: flex-start;
+  }
   @media (max-width: 1440px) {
     .menuToggle {
       display: block;
@@ -108,6 +112,8 @@ export const Side = styled.aside`
     font-size: 10px;
   }
   .roleTag {
+    white-space: nowrap;
+    flex: none;
     margin-left: auto;
     align-self: flex-start;
     background: #ffe99c;
@@ -183,6 +189,10 @@ export const Side = styled.aside`
   details p {
     padding-left: 46px;
     color: #ccc;
+  }
+  nav a[aria-current='page'] {
+    background: var(--pb-surface-rail);
+    border-radius: 8px;
   }
   .workspace .wide {
     min-width: 0;

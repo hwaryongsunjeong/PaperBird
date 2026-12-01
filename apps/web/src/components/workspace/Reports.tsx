@@ -1,11 +1,12 @@
 'use client';
+import { downloadReport } from './reportPdf';
+import { sampleName, sampleIds, reactions } from '../home/sample';
 import Link from 'next/link';
 import { useRef, useState, useEffect } from 'react';
 import { Workspace, Field } from './UI';
 const weeks = [4, 3, 2, 1];
-const scores = [82, 86, 79, 74];
-const counts = [312, 284, 267, 240];
-const aspects = ['콘텐츠', '그래픽', '최적화', '버그'];
+
+import { WeeklyTrend, SentimentBars } from './ReportCharts';
 export function Reports({
   base,
   space,
@@ -17,6 +18,23 @@ export function Reports({
   id?: string;
   params: Record<string, string>;
 }) {
+  const reaction = reactions[sampleIds.indexOf(space)];
+  const current = reaction?.score ?? 82;
+  const scores = [
+    current,
+    current - (reaction?.change ?? -4),
+    current - 3,
+    current - 8,
+  ];
+  const counts = [
+    Number((reaction?.reviews ?? '312').replaceAll(',', '')),
+    284,
+    267,
+    240,
+  ];
+  const [exportState, setExportState] = useState<'idle' | 'busy' | 'error'>(
+    'idle',
+  );
   const list = base + '/reports',
     compare = id === 'compare',
     week = Math.max(1, Math.min(4, Number(id?.replace('week', '')) || 4)),
@@ -103,10 +121,10 @@ export function Reports({
                     </td>
                     <td>
                       <Link href={list + '/week' + w}>
-                        테트리스RPG 유저 반응 · 11월 {w}주
+                        {sampleName(space)} 유저 반응 · 11월 {w}주
                       </Link>
                     </td>
-                    <td>테트리스RPG</td>
+                    <td>{sampleName(space)}</td>
                     <td>11/{w * 7 - 1}</td>
                     <td>{w === 4 ? '새 보고서' : '전달 완료'}</td>
                   </tr>
@@ -121,45 +139,83 @@ export function Reports({
             <Field name="기준 주차">{weekSelect(a, A)}</Field>
             <Field name="비교 주차">{weekSelect(b, B)}</Field>
           </div>
-          {a === b ? (
-            <p>서로 다른 두 주를 선택해 주세요.</p>
-          ) : (
-            <section className="panel">
-              <h2>핵심 지표 비교</h2>
-              <table>
-                <thead>
-                  <tr>
-                    <th>지표</th>
-                    <th>{a}주</th>
-                    <th>{b}주</th>
-                    <th>차이</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ['추천 비율', scores[4 - a], scores[4 - b], '%'],
-                    ['리뷰 수', counts[4 - a], counts[4 - b], '건'],
-                  ].map(([n, x, y, u]) => (
-                    <tr key={n}>
-                      <th>{n}</th>
-                      <td>
-                        {x}
-                        {u}
-                      </td>
-                      <td>
-                        {y}
-                        {u}
-                      </td>
-                      <td>
-                        {Number(x) - Number(y)}
-                        {u === '%' ? '%p' : u}
-                      </td>
+          <div className="comparison">
+            {a === b ? (
+              <p>서로 다른 두 주를 선택해 주세요.</p>
+            ) : (
+              <section className="panel">
+                <h2>핵심 지표 비교</h2>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>지표</th>
+                      <th>{a}주</th>
+                      <th>{b}주</th>
+                      <th>차이</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          )}
+                  </thead>
+                  <tbody>
+                    {[
+                      ['추천 비율', scores[4 - a], scores[4 - b], '%'],
+                      ['리뷰 수', counts[4 - a], counts[4 - b], '건'],
+                    ].map(([n, x, y, u]) => (
+                      <tr key={n}>
+                        <th>{n}</th>
+                        <td>
+                          {x}
+                          {u}
+                        </td>
+                        <td>
+                          {y}
+                          {u}
+                        </td>
+                        <td>
+                          {Number(x) - Number(y)}
+                          {u === '%' ? '%p' : u}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+            {a !== b && (
+              <section className="panel">
+                <h2>속성별 반응 비교</h2>
+                {['콘텐츠', '그래픽', '최적화', '버그'].map((label, i) => (
+                  <div key={label} style={{ margin: '16px 0' }}>
+                    <b>{label}</b>
+                    {[a, b].map((w, j) => {
+                      const amount = Math.min(
+                        100,
+                        (reaction?.values[i] ?? 50) + (4 - w) * 2,
+                      );
+                      return (
+                        <div
+                          key={w}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
+                          <small>{w}주</small>
+                          <span
+                            style={{
+                              height: 6,
+                              background: j ? '#da9276' : '#94bfb5',
+                              width: amount * 0.78 + '%',
+                            }}
+                          />
+                          <small>{amount}%</small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </section>
+            )}
+          </div>
           <Link href={list}>보고서 목록</Link>
         </>
       ) : (
@@ -187,45 +243,12 @@ export function Reports({
               </article>
             ))}
           </div>
-          <div className="grid" style={{ marginTop: 20 }}>
+          <div className="reportCharts">
             <section className="panel" data-print="주간 추이">
-              <h2>최근 8주 추이</h2>
-              <div
-                style={{
-                  height: 170,
-                  display: 'flex',
-                  alignItems: 'end',
-                  gap: 8,
-                }}
-              >
-                {[58, 65, 61, 73, 74, 79, 86, 82].map((n, i) => (
-                  <div
-                    key={i}
-                    title={n + '%'}
-                    style={{
-                      flex: 1,
-                      height: n + '%',
-                      background: 'var(--pb-positive)',
-                      textAlign: 'center',
-                      color: 'white',
-                    }}
-                  >
-                    {n}
-                  </div>
-                ))}
-              </div>
+              <WeeklyTrend scores={scores} />
             </section>
             <section className="panel" data-print="속성별 반응">
-              <h2>속성별 감성</h2>
-              {aspects.map((x, i) => (
-                <p key={x}>
-                  {x} · 긍정 {[78, 71, 38, 31][i]}%
-                  <span
-                    className="bar"
-                    style={{ width: [78, 71, 38, 31][i] + '%' }}
-                  />
-                </p>
-              ))}
+              <SentimentBars values={reaction?.values ?? [78, 71, 38, 31]} />
             </section>
           </div>
           <div className="grid" data-print="대표 리뷰">
@@ -238,47 +261,93 @@ export function Reports({
               <p>최적화 · 로딩 시간 관련 언급 증가</p>
             </section>
           </div>
-          <dialog ref={dialog}>
+          <dialog className="exportDialog" ref={dialog}>
             <h2>PDF로 내보내기</h2>
-            {['주요 지표', '주간 추이', '속성별 반응', '대표 리뷰'].map((x) => (
-              <p key={x}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={include.includes(x)}
-                    onChange={(e) =>
-                      setInclude(
-                        e.target.checked
-                          ? [...include, x]
-                          : include.filter((n) => n !== x),
-                      )
-                    }
-                  />
-                  {x}
-                </label>
-              </p>
-            ))}
-            <Field name="용지 방향">
-              <select
-                value={orientation}
-                onChange={(e) => setOrientation(e.target.value)}
-              >
-                <option>세로</option>
-                <option>가로</option>
-              </select>
-            </Field>
+            <small>11월 {week}주 유저 반응 보고서</small>
+            <div className="exportGrid">
+              <div>
+                <h3>포함할 항목</h3>
+                {['주요 지표', '주간 추이', '속성별 반응', '대표 리뷰'].map(
+                  (x) => (
+                    <p key={x}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={include.includes(x)}
+                          onChange={(e) =>
+                            setInclude(
+                              e.target.checked
+                                ? [...include, x]
+                                : include.filter((n) => n !== x),
+                            )
+                          }
+                        />
+                        {x}
+                      </label>
+                    </p>
+                  ),
+                )}
+                <Field name="용지 방향">
+                  <select
+                    value={orientation}
+                    onChange={(e) => setOrientation(e.target.value)}
+                  >
+                    <option>세로</option>
+                    <option>가로</option>
+                  </select>
+                </Field>
+                <p>파일 이름</p>
+                <small>
+                  {sampleName(space)} 11월 {week}주 보고서.pdf
+                </small>
+              </div>
+              <aside className="printPreview" aria-label="선택한 섹션 미리보기">
+                <div
+                  style={{
+                    aspectRatio: orientation === '가로' ? '1.414' : '0.707',
+                  }}
+                >
+                  <b>유저 반응 보고서</b>
+                  {include.map((section) => (
+                    <p key={section}>{section}</p>
+                  ))}
+                </div>
+              </aside>
+            </div>
             <div className="actions">
               <button onClick={() => dialog.current?.close()}>취소</button>
               <button
-                disabled={!include.length}
-                onClick={() => {
-                  dialog.current?.close();
-                  window.print();
+                disabled={!include.length || exportState === 'busy'}
+                onClick={async () => {
+                  setExportState('busy');
+                  try {
+                    const sections = Array.from(
+                      document.querySelectorAll<HTMLElement>('[data-print]'),
+                    ).filter((section) =>
+                      include.includes(section.dataset.print || ''),
+                    );
+                    await downloadReport(
+                      sampleName(space) + ' 11월 ' + week + '주 보고서',
+                      orientation === '가로',
+                      sections,
+                    );
+                    setExportState('idle');
+                    dialog.current?.close();
+                  } catch {
+                    setExportState('error');
+                  }
                 }}
               >
-                내보내기
+                {exportState === 'busy'
+                  ? '생성 중…'
+                  : exportState === 'error'
+                    ? '다시 시도'
+                    : '내보내기'}
               </button>
             </div>
+            {exportState === 'error' && (
+              <p role="alert">PDF를 생성하지 못했어요. 다시 시도해 주세요.</p>
+            )}
           </dialog>
           <style>
             {'@media print{@page{size:A4 ' +

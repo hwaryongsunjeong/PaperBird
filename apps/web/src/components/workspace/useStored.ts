@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { save } from './fixtures';
-function subscribe(listener: () => void) {
+export function subscribe(listener: () => void) {
   window.addEventListener('pb-storage', listener);
   window.addEventListener('storage', listener);
   return () => {
@@ -8,7 +8,10 @@ function subscribe(listener: () => void) {
     window.removeEventListener('storage', listener);
   };
 }
-export function useStored<T>(key: string, fallback: T): [T, (next: T) => void] {
+export function useStored<T>(
+  key: string,
+  fallback: T,
+): [T, (next: T) => boolean] {
   const raw = useSyncExternalStore(
     subscribe,
     () => {
@@ -31,8 +34,9 @@ export function useStored<T>(key: string, fallback: T): [T, (next: T) => void] {
   return [
     value,
     (next) => {
-      save(key, next);
+      if (!save(key, next)) return false;
       window.dispatchEvent(new Event('pb-storage'));
+      return true;
     },
   ];
 }

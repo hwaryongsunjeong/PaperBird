@@ -1,8 +1,9 @@
 'use client';
 import { useStored } from './useStored';
-import { FileText, LayoutGrid, Star } from 'lucide-react';
+import { GalleryCard } from './GalleryCard';
+import { Star } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Tabs, Workspace } from './UI';
 import { blocks, templates } from './fixtures';
 export function Library({
@@ -16,8 +17,14 @@ export function Library({
   kind: 'templates' | 'blocks';
   initialQuery: string;
 }) {
+  const [custom, saveCustom] = useStored<string[]>(
+      space + '/custom-templates',
+      [],
+    ),
+    [newName, setNewName] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
   const template = kind === 'templates',
-    items = template ? templates : blocks;
+    items = template ? [...templates, ...custom] : blocks;
   const [q, setQ] = useState(initialQuery),
     [tab, setTab] = useState(template ? 'All' : '전체'),
     [chosen, select] = useState(''),
@@ -26,13 +33,72 @@ export function Library({
     (n, i) =>
       n.includes(q) &&
       (tab === 'My Templates' || tab === '별표'
-        ? stars.includes(n)
+        ? stars.includes(n) || (template && custom.includes(n))
         : tab === 'Popular'
-          ? i < 4
-          : true),
+          ? 44 - i * 7 >= 20 && !custom.includes(n)
+          : template ||
+            tab === '전체' ||
+            ['텍스트', '데이터', '구성'][i % 3] === tab),
   );
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
+      <div className="libraryHead">
+        <p>
+          {template
+            ? '양식을 고르면 오목이에서 미리 볼 수 있어요'
+            : '문서에 필요한 블록을 선택해 보세요'}
+        </p>
+        <div>
+          {' '}
+          <input
+            aria-label="검색"
+            placeholder="이름으로 검색"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          {template && (
+            <button onClick={() => dialog.current?.showModal()}>
+              ＋ 새 템플릿
+            </button>
+          )}
+        </div>
+      </div>
+      <dialog ref={dialog}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = newName.trim();
+            if (!name || items.includes(name)) return;
+            if (!saveCustom([...custom, name])) return;
+            setNewName('');
+            setTab('All');
+            setQ('');
+            select(name);
+            dialog.current?.close();
+          }}
+        >
+          <h2>새 템플릿</h2>
+          <label className="field">
+            템플릿 이름
+            <input
+              required
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+          </label>
+          <div className="actions">
+            <button type="button" onClick={() => dialog.current?.close()}>
+              취소
+            </button>
+            <button
+              className="primary"
+              disabled={!newName.trim() || items.includes(newName.trim())}
+            >
+              만들기
+            </button>
+          </div>
+        </form>
+      </dialog>
       {template && (
         <section
           className="panel"
@@ -51,37 +117,33 @@ export function Library({
       <div className="toolbar">
         <Tabs
           items={
-            template ? ['All', 'My Templates', 'Popular'] : ['전체', '별표']
+            template
+              ? ['All', 'My Templates', 'Popular']
+              : ['전체', '텍스트', '데이터', '구성', '별표']
           }
           value={tab}
           onChange={setTab}
         />
-        <input
-          aria-label="검색"
-          placeholder="이름으로 검색"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
       </div>
       <div className={chosen ? 'split' : ''}>
-        <div className="grid">
+        <div className={template ? 'gallery templates' : 'gallery blocks'}>
           {filtered.map((n) => (
-            <button className="card" key={n} onClick={() => select(n)}>
-              <div
-                style={{
-                  padding: 24,
-                  background: 'var(--pb-surface-muted)',
-                  borderRadius: 10,
-                }}
-              >
-                {template ? <FileText size={18} /> : <LayoutGrid size={18} />}　
-                {n}
-              </div>
-              <small>{template ? '보고서 템플릿' : '문서 블록'}</small>
-              <h3>{n}</h3>
-              <small>사용 {Math.max(1, 44 - items.indexOf(n) * 7)}회</small>
-            </button>
+            <GalleryCard
+              name={n}
+              template={template}
+              index={items.indexOf(n)}
+              key={n}
+              choose={() => select(n)}
+            />
           ))}
+          {template && !q && tab === 'All' && (
+            <button
+              className="newTemplate"
+              onClick={() => dialog.current?.showModal()}
+            >
+              ＋<br />새 템플릿 만들기
+            </button>
+          )}
           {!filtered.length && <p>검색 결과가 없어요.</p>}
         </div>
         {chosen && (

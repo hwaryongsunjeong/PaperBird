@@ -99,3 +99,7 @@ export const reports = [
   '블록퍼즐 유저 반응 · 11월 4주',
   '11월 3주차 주간 보고',
 ];
+export const sampleIds = ['demo', 'block-puzzle', 'prototype'];
+export function sampleName(id: string) {
+  return sampleSpaces[sampleIds.indexOf(id)]?.name ?? '내 스페이스';
+}
