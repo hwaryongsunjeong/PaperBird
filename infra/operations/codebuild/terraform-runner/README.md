@@ -12,11 +12,13 @@
 
 2026-12-01 계정의 IAM 사용자 4개와 역할 5개를 대상으로 두 프로젝트의 `codebuild:StartBuild`·`codebuild:UpdateProject`를 IAM 정책 시뮬레이션한 결과 허용은 없었다. 누락된 S3 조건에는 시험 값을 지정했다. 루트는 이 시뮬레이션 대상이 아니며, 이 결과는 실제 요청이나 모든 조직·리소스 정책 및 향후 권한 변경의 검증을 대체하지 않는다.
 
-`reviewed-plan-buildspec.yml`과 `run-reviewed-plan.sh`는 실제 root의 plan 경로다. 2026-12-01 plan 프로젝트의 기본 buildspec으로 `reviewed-plan-buildspec.yml`을 연결했다. 지정 SHA가 고정 저장소의 `develop` 현재 HEAD와 일치할 때만 source를 사용하며, 계정·root·Terraform 버전 및 provider lockfile을 확인하고 plan 파일의 SHA-256과 S3 버전 ID를 기록하도록 작성했다. plan과 실패 진단 로그는 민감할 수 있어 암호화된 S3 객체로만 보관하고 CodeBuild 로그에는 참조만 출력하도록 설계했다. plan 역할에는 `plans/`·`plan-diagnostics/` 쓰기만 부여하고 두 경로의 암호화·버전 저장을 시험했다. 사용자의 결정에 따라 결과물은 루트만 읽고, S3 만료 기준은 15일이다. 실제 root의 전체 plan과 CodeBuild 시작·buildspec·환경변수 override 제한 및 승인 정책은 아직 검증되지 않았다. plan 렌더링·승인·동일 파일 수동 apply와 stale plan 거부는 #49에서 구현·검증한다.
+`reviewed-plan-buildspec.yml`과 `run-reviewed-plan.sh`는 실제 root의 plan 경로다. 2026-12-01 plan 프로젝트의 기본 buildspec으로 `reviewed-plan-buildspec.yml`을 연결했다. 지정 SHA가 고정 저장소의 `develop` 현재 HEAD와 일치할 때만 source를 사용하며, 계정·root·Terraform 버전 및 provider lockfile을 확인하고 plan 파일의 SHA-256과 S3 버전 ID를 기록하도록 작성했다. plan과 실패 진단 로그는 민감할 수 있어 암호화된 S3 객체로만 보관하고 CodeBuild 로그에는 참조만 출력하도록 설계했다. plan 역할에는 `plans/`·`plan-diagnostics/` 쓰기만 부여하고 두 경로의 암호화·버전 저장을 시험했다. 사용자의 결정에 따라 결과물은 루트만 읽고, S3 만료 기준은 15일이다. 실행 승인 정책과 override 제한의 지속적인 재검증은 후속 운영 작업이다. plan 렌더링·승인·동일 파일 수동 apply와 stale plan 거부는 #49에서 구현·검증한다.
 
 2026-12-01 CodeBuild에서 전용 Terraform fixture로 plan 실행기의 초기화부터 plan 객체 생성까지 시험하고 S3 암호화·버전·메타데이터와 다운로드한 파일의 SHA-256을 확인했다. 시험 객체는 정리했다. 이 시험은 Git 소스 승인 확인을 대체했으므로 실제 GitHub 소스 검증이나 실제 root의 plan 성공을 증명하지 않는다. 소스 SHA·계정·root 오류의 거부와 실패 진단 업로드 경로는 로컬에서 별도로 확인했다.
 
-기본 buildspec을 연결한 뒤 SHA 없이 실행하면 차단되며, CodeBuild에서 실제 GitHub `develop`을 가져와 지정 SHA와 일치하는지 확인하는 별도 시험이 성공했다. 현재 `develop`에는 이 PR의 실행기와 Terraform root가 아직 없어 실제 root plan까지 검증한 것은 아니다. SHA와 `TF_ROOT`는 루트가 실행 시 전달한다.
+기본 buildspec을 연결한 뒤 SHA 없이 실행하거나 현재 `develop`과 다른 SHA를 전달하면 차단되며, CodeBuild에서 실제 GitHub `develop`을 가져와 지정 SHA와 일치하는지 확인하는 별도 시험이 성공했다. SHA와 `TF_ROOT`는 루트가 실행 시 전달한다.
+
+2026-12-01 PR #93 병합 후 `develop` 커밋 `a4b754754630f3d37bc9873f9d89b5737f222414`로 실제 `foundation`과 `cluster` 각각 CodeBuild plan을 실행했다. 두 실행과 S3의 버전·암호화·메타데이터·SHA-256 검증이 성공했고, 동일한 Terraform/provider로 각 plan을 읽어 생성·수정·삭제 대상이 0개임을 확인했다. apply는 실행하지 않았다. private EKS 관리 경로는 K1/K2/K4에서 별도 검증한다.
 
 `state-bucket-policy.example.json`은 2026-12-01 사용자 승인 후 적용한 버킷 정책의 예제다. 루트 계정과 두 CodeBuild 역할 이외의 주체는 거부하며, `plans/`와 `plan-diagnostics/`의 객체 읽기는 두 CodeBuild 역할을 포함해 루트 이외의 모든 주체에게 명시적으로 거부한다. 추가 운영자나 AWS 서비스의 접근도 막으므로 필요 시 정책을 검토·변경해야 한다. 정책 자체는 권한을 허용하지 않으며 허용된 주체도 별도의 IAM 권한이 필요하다.
 
