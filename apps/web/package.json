@@ -13,6 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@blocknote/core": "^0.57.0",
+    "@blocknote/react": "^0.57.0",
+    "@blocknote/shadcn": "^0.57.0",
     "@tanstack/react-query": "^5.108.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

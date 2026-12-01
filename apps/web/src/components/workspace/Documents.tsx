@@ -3,22 +3,16 @@ import { UserAvatar } from '../UserAvatar';
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
 import { DocumentBody } from './DocumentBody';
-import {
-  List,
-  ListOrdered,
-  Bold,
-  Italic,
-  Quote,
-  PencilLine,
-  FileText,
-  LayoutTemplate,
-} from 'lucide-react';
+import { FileText, LayoutTemplate } from 'lucide-react';
+import { DynamicEditor } from './DynamicEditor';
+import type { EditorActions } from './RichEditor';
+import { blockContent, templateContent } from './editorContent';
 import { decodeDocumentId } from './documentCatalog';
 import { useDocument, transition, type Doc } from './useDocument';
 import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { Workspace, Field, Tabs } from './UI';
-import { templates, blocks, defaultBody, people } from './fixtures';
+import { templates, blocks, people } from './fixtures';
 export function Documents({
   base,
   space,
@@ -38,7 +32,6 @@ export function Documents({
     [tab, setTab] = useState(
       params.tab || (params.block ? '블록' : '문서 정보'),
     ),
-    [writing, setWriting] = useState(false),
     [candidate, setCandidate] = useState(params.confirm || ''),
     [reason, setReason] = useState(''),
     [comment, setComment] = useState(''),
@@ -48,7 +41,7 @@ export function Documents({
     ),
     [q, search] = useState(''),
     [message, setMessage] = useState('');
-  const area = useRef<HTMLTextAreaElement>(null);
+  const editorActions = useRef<EditorActions | null>(null);
   const [chosenDialog, setDialog] = useState<
     'action' | 'finished' | 'closed' | null
   >(null);
@@ -60,32 +53,6 @@ export function Documents({
       : !edit && params.done && doc.status === '반려'
         ? 'finished'
         : 'closed');
-  function insertFormat(prefix: string, suffix = '') {
-    const start = writing
-      ? (area.current?.selectionStart ?? doc.body.length)
-      : doc.body.length;
-    const end = writing ? (area.current?.selectionEnd ?? start) : start;
-    const text = doc.body.slice(start, end) || '내용';
-    if (
-      !update({
-        body:
-          doc.body.slice(0, start) +
-          prefix +
-          text +
-          suffix +
-          doc.body.slice(end),
-      })
-    )
-      return;
-    setWriting(true);
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(
-        start + prefix.length,
-        start + prefix.length + text.length,
-      );
-    });
-  }
   function update(change: Partial<Doc>) {
     const next = { ...doc, ...change };
     return setDoc(next);
@@ -151,56 +118,25 @@ export function Documents({
                     onChange={(e) => update({ title: e.target.value })}
                   />
                 </Field>
-                <div className="editorToolbar">
-                  <Button
-                    variant="outline"
-                    type="button"
-                    aria-pressed={writing}
-                    onClick={() => setWriting(!writing)}
-                  >
-                    <PencilLine size={16} />
-                    {writing ? '미리보기' : '본문 편집'}
-                  </Button>
-                  {(
-                    [
-                      [Bold, '굵게', '**', '**'],
-                      [Italic, '기울임', '*', '*'],
-                      [List, '목록', '\n- ', ''],
-                      [ListOrdered, '번호 목록', '\n1. ', ''],
-                      [Quote, '인용', '\n> ', ''],
-                    ] as const
-                  ).map(([Icon, label, open, close]) => (
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      aria-label={label}
-                      title={label}
-                      key={label}
-                      onClick={() => insertFormat(open, close)}
-                    >
-                      <Icon size={14} />
-                    </Button>
-                  ))}
-                </div>
-                {!writing && <DocumentBody body={doc.body} />}
-                <div hidden={!writing}>
-                  <Field name="문서 본문">
-                    <textarea
-                      ref={area}
-                      style={{ minHeight: 360 }}
-                      value={doc.body}
-                      onChange={(e) => update({ body: e.target.value })}
-                    />
-                  </Field>
-                </div>
+                <DynamicEditor
+                  key={space + '/' + id}
+                  body={doc.body}
+                  sections={doc.sections}
+                  editable
+                  onChange={update}
+                  actionsRef={editorActions}
+                />
                 <small>이 탭에 자동 저장</small>
               </>
             ) : (
               <>
                 <small className="chip">개선 보고</small>
                 <h2>{doc.title}</h2>
-                <DocumentBody body={doc.body} />
+                <DynamicEditor
+                  key={space + '/' + id}
+                  body={doc.body}
+                  sections={doc.sections}
+                />
                 {doc.status === '반려' && doc.reason && (
                   <p>반려 사유 · {doc.reason}</p>
                 )}
@@ -308,7 +244,7 @@ export function Documents({
                         <aside className="choicePreview">
                           <small>템플릿 미리보기</small>
                           <h3>{preview}</h3>
-                          <DocumentBody body={defaultBody} />
+                          <DocumentBody body={templateContent(preview)} />
                         </aside>
                       )}
                       {(tab === '템플릿' ? templates : blocks)
@@ -331,17 +267,7 @@ export function Documents({
                                 setCandidate(x);
                                 setDialog('action');
                               } else {
-                                const pos =
-                                  area.current?.selectionStart ??
-                                  doc.body.length;
-                                update({
-                                  body:
-                                    doc.body.slice(0, pos) +
-                                    '\n' +
-                                    x +
-                                    '\n' +
-                                    doc.body.slice(pos),
-                                });
+                                editorActions.current?.insert(blockContent(x));
                               }
                             }}
                           >
@@ -473,7 +399,13 @@ export function Documents({
             disabled={!edit && !reason.trim()}
             onClick={() => {
               if (edit) {
-                if (update({ title: candidate, body: defaultBody }))
+                if (
+                  update({
+                    title: candidate,
+                    body: templateContent(candidate),
+                    sections: undefined,
+                  })
+                )
                   setDialog('closed');
               } else {
                 if (!move('반려', reason)) return;

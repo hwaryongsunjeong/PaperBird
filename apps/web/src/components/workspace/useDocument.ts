@@ -1,3 +1,5 @@
+import { blockContent, templateContent } from './editorContent';
+import type { PartialBlock } from '@blocknote/core';
 import { useStored } from './useStored';
 import { seedDocuments } from './documentCatalog';
 import {
@@ -5,12 +7,11 @@ import {
   defaultBody,
   improvementBody,
   improvementComments,
-  blocks,
-  blockSamples,
 } from './fixtures';
 export type Doc = {
   title: string;
   body: string;
+  sections?: { heading: string; blocks: PartialBlock[] }[];
   status: string;
   reviewer: string;
   priority: string;
@@ -63,11 +64,14 @@ export function useDocument(
       seed?.title ||
       delivered?.title ||
       (params.block ? '' : id === 'demo' ? '11월 5주차 주간 보고' : '새 문서'),
-    body: params.block
-      ? (blockSamples[blocks.indexOf(params.block)] ?? params.block)
+    body: params.template
+      ? templateContent(params.template)
       : improvement
         ? improvementBody
         : defaultBody,
+    sections: params.block
+      ? [{ heading: '', blocks: blockContent(params.block) }]
+      : undefined,
     status: seed?.status || (delivered ? '확정' : '작성한 문서'),
     reviewer: '',
     priority: '보통',
