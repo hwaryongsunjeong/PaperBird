@@ -79,6 +79,15 @@
         "s3:PutObject"
       ],
       "Resource": "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/probe.tfstate"
+    },
+    {
+      "Sid": "WritePlanArtifacts",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>/plans/*",
+        "arn:aws:s3:::<STATE_BUCKET>/plan-diagnostics/*"
+      ]
     }
   ]
 }

@@ -10,7 +10,11 @@
 
 `denied-buildspec.yml`을 사용한 실제 시험에서 실행 역할이 CodeBuild 빌드를 다시 시작하려는 요청은 AccessDenied로 거부됐다. 이 결과만으로 계정의 모든 사용자·역할에 대한 실행 권한 경계가 검증된 것은 아니다.
 
-`reviewed-plan-buildspec.yml`과 `run-reviewed-plan.sh`는 실제 root의 plan 경로 초안이다. 현재 프로젝트에 배포하거나 plan 저장 권한을 부여하지 않았다. 지정 SHA가 고정 저장소의 `develop` 현재 HEAD와 일치할 때만 source를 사용하며, 계정·root·Terraform 버전 및 provider lockfile을 확인하고 plan 파일의 SHA-256과 S3 버전 ID를 기록하도록 작성했다. plan과 실패 진단 로그는 민감할 수 있어 암호화된 S3 객체로만 보관하고 CodeBuild 로그에는 참조만 출력하도록 설계했다. `plans/`·`plan-diagnostics/`의 접근·보존 정책과 읽기 역할은 아직 구성되지 않았다. 코드 리뷰, 이 경계, CodeBuild 시작·buildspec·환경변수 override 제한과 승인 정책을 확인하기 전에는 실행 경로로 채택하지 않는다. plan 렌더링·승인·동일 파일 apply와 stale plan 거부는 #49에서 구현·검증한다.
+2026-12-01 계정의 IAM 사용자 4개와 역할 5개를 대상으로 두 프로젝트의 `codebuild:StartBuild`·`codebuild:UpdateProject`를 IAM 정책 시뮬레이션한 결과 허용은 없었다. 누락된 S3 조건에는 시험 값을 지정했다. 루트는 이 시뮬레이션 대상이 아니며, 이 결과는 실제 요청이나 모든 조직·리소스 정책 및 향후 권한 변경의 검증을 대체하지 않는다.
+
+`reviewed-plan-buildspec.yml`과 `run-reviewed-plan.sh`는 실제 root의 plan 경로 초안이다. 현재 프로젝트에 배포하지 않았다. 지정 SHA가 고정 저장소의 `develop` 현재 HEAD와 일치할 때만 source를 사용하며, 계정·root·Terraform 버전 및 provider lockfile을 확인하고 plan 파일의 SHA-256과 S3 버전 ID를 기록하도록 작성했다. plan과 실패 진단 로그는 민감할 수 있어 암호화된 S3 객체로만 보관하고 CodeBuild 로그에는 참조만 출력하도록 설계했다. plan 역할에 `plans/`·`plan-diagnostics/` 쓰기만 부여하고 두 경로의 암호화·버전 저장을 시험했다. 보존 기간과 읽기 역할은 아직 정하지 않았다. 이 경계, CodeBuild 시작·buildspec·환경변수 override 제한과 승인 정책을 확인하기 전에는 실행 경로로 채택하지 않는다. plan 렌더링·승인·동일 파일 apply와 stale plan 거부는 #49에서 구현·검증한다.
+
+2026-12-01 CodeBuild에서 전용 Terraform fixture로 plan 실행기의 초기화부터 plan 객체 생성까지 시험하고 S3 암호화·버전·메타데이터와 다운로드한 파일의 SHA-256을 확인했다. 시험 객체는 정리했다. 이 시험은 Git 소스 승인 확인을 대체했으므로 실제 GitHub 소스 검증이나 실제 root의 plan 성공을 증명하지 않는다. 소스 SHA·계정·root 오류의 거부와 실패 진단 업로드 경로는 로컬에서 별도로 확인했다.
 
 `state-bucket-policy.example.json`은 2026-12-01 사용자 승인 후 적용한 버킷 정책의 예제다. 루트 계정과 두 CodeBuild 역할 이외의 주체는 거부한다. 추가 운영자나 AWS 서비스의 접근도 막으므로 필요 시 정책을 검토·변경해야 한다. 정책 자체는 권한을 허용하지 않으며 허용된 주체도 별도의 IAM 권한이 필요하다. 적용 후 루트와 두 CodeBuild 역할의 접근을 확인하고, S3 읽기 IAM 허용을 가진 미승인 역할은 실제 state key 접근이 거부되는 것을 검증했다.
 

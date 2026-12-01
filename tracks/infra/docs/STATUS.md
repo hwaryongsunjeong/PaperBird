@@ -14,8 +14,8 @@
 - 인프라 담당자의 승인에 따라 CodeBuild Terraform 실행 기반과 실행 역할은 수동 관리하며 foundation Terraform 소유에서 제외한다. 생성·변경 기록과 복구 절차는 #48에서 마련한다.
 - [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 수동 생성했다.
 - [Terraform 원격 state](../../../infra/docs/terraform-state.md)에 #46의 S3 backend와 버킷·접근·잠금 검증 결과를 정리했다. 두 root의 원격 초기화와 plan, 격리된 state의 동시 잠금 검증을 마쳤다. 역할별 접근 및 버킷 삭제 거부 검증은 남아 있다.
-- #46의 원격 state 수용 기준을 충족했다. CodeBuild plan·apply 역할의 state·버킷 삭제 명시적 거부를 IAM 시뮬레이션으로 확인했고, 사용자 승인에 따라 state 버킷은 루트와 두 CodeBuild 역할만 허용한다. 두 역할의 정상 접근과 S3 읽기 권한이 있는 미승인 역할의 접근 거부를 실제로 검증했다. apply 역할의 인프라 변경 권한과 적용 절차는 #49의 범위다.
-- [CodeBuild Terraform 실행 기반](../../../infra/operations/codebuild/terraform-runner/README.md)의 plan·apply 프로젝트와 제한된 역할을 수동 생성하고 각 역할로 격리된 Terraform 초기화·plan을 실행했다. 두 역할 모두 아직 인프라 적용 권한은 없다. 실제 저장소의 고정 커밋 plan·보관 경로는 초안이며 운영에 배포하지 않았다. 승인된 apply는 미구현이다.
+- #46은 원격 state 수용 기준을 충족해 완료 처리했다. CodeBuild plan·apply 역할의 state·버킷 삭제 명시적 거부를 IAM 시뮬레이션으로 확인했고, 사용자 승인에 따라 state 버킷은 루트와 두 CodeBuild 역할만 허용한다. 두 역할의 정상 접근과 S3 읽기 권한이 있는 미승인 역할의 접근 거부를 실제로 검증했다. apply 역할의 인프라 변경 권한과 적용 절차는 #49의 범위다.
+- [CodeBuild Terraform 실행 기반](../../../infra/operations/codebuild/terraform-runner/README.md)의 plan·apply 프로젝트와 제한된 역할을 수동 생성하고 각 역할로 격리된 Terraform 초기화·plan을 실행했다. 두 역할 모두 아직 인프라 적용 권한은 없다. plan 역할의 암호화 artifact 저장·버전 관리가 확인됐고, 실제 저장소의 고정 커밋 plan 실행기는 초안이며 운영에 배포하지 않았다. 승인된 apply는 미구현이다.
 - [인프라 교훈](./lessons/)에 회사·워크스페이스 경계, 아키텍처 대조, 승인·가정 기록과 이슈 완료 판정의 교훈을 정리했다.
 - Terraform root와 원격 state backend가 준비됐다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우는 구현 전이다. 실제 root의 apply와 성능 실측은 하지 않았다.
 
