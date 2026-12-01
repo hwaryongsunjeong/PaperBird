@@ -6,6 +6,7 @@ import { Onboarding } from '../Onboarding';
 import { FormField } from '@/components/FormField';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
+import { AuthGamePicker, type PreviewGame } from '@/components/AuthGamePicker';
 import { SpaceColorPicker } from '@/components/workspace/SpaceColorPicker';
 import {
   saveSpace,
@@ -20,6 +21,12 @@ export default function Page() {
   const [color, setColor] = useState<Color>('차콜');
   const [linkError, setLinkError] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [selected, setSelected] = useState<PreviewGame | null>(null);
+  const validateGame = () =>
+    link.trim() && !selected && !steamId(link.trim())
+      ? '목록에서 게임을 선택하거나 Steam 상점 링크를 입력해 주세요.'
+      : '';
   return (
     <Onboarding
       caption={
@@ -35,14 +42,26 @@ export default function Page() {
     >
       <form
         method="post"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           setSaveError('');
-          const id = steamId(link.trim());
-          if (link.trim() && !id) {
-            setLinkError('Steam 게임의 상점 링크를 입력해 주세요.');
+          if (!name.trim()) {
+            setNameError('스페이스 이름을 입력해 주세요.');
+            (
+              event.currentTarget.elements.namedItem(
+                'space',
+              ) as HTMLInputElement
+            )?.focus();
             return;
           }
+          const invalidGame = validateGame();
+          if (invalidGame) {
+            setLinkError(invalidGame);
+            document.getElementById('steam')?.focus();
+            return;
+          }
+          const id = selected?.id ?? steamId(link.trim());
           try {
             saveSpace({ name: name.trim(), color, steamAppId: id });
           } catch {
@@ -53,12 +72,20 @@ export default function Page() {
         }}
       >
         <SpaceColorPicker name={name} color={color} onChange={setColor} />
-        <FormField id="space" label="스페이스 이름">
+        <FormField id="space" label="스페이스 이름" error={nameError}>
           <Input
             id="space"
             name="space"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError('');
+            }}
+            onBlur={() =>
+              setNameError(name.trim() ? '' : '스페이스 이름을 입력해 주세요.')
+            }
+            aria-invalid={!!nameError}
+            aria-describedby={nameError ? 'space-message' : undefined}
             required
             pattern=".*\S.*"
             placeholder="테트리스RPG"
@@ -66,21 +93,23 @@ export default function Page() {
         </FormField>
         <FormField
           id="steam"
-          label="Steam 상점 링크 (선택)"
+          label="게임 또는 Steam 상점 링크 (선택)"
           help="나중에 스페이스 설정에서 연결해도 돼요."
           error={linkError}
         >
-          <Input
-            id="steam"
-            type="url"
+          <AuthGamePicker
             value={link}
-            onChange={(e) => {
-              setLink(e.target.value);
+            selected={selected}
+            onSelect={(game) => {
+              setSelected(game);
               setLinkError('');
             }}
-            aria-invalid={!!linkError}
-            aria-describedby="steam-message"
-            placeholder="https://store.steampowered.com/app/…"
+            onChange={(value) => {
+              setLink(value);
+              setLinkError('');
+            }}
+            onBlur={() => setLinkError(validateGame())}
+            invalid={!!linkError}
           />
         </FormField>
         {saveError && <p role="alert">{saveError}</p>}

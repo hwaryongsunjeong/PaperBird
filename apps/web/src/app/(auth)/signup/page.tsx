@@ -3,7 +3,16 @@ import { AccountSteps } from '@/components/AccountSteps';
 
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { Layout, Panel, Right, Brand } from '@/components/AuthLayout';
+import { Layout, Panel, Right } from '@/components/AuthLayout';
+import {
+  AuthBrand,
+  emailError,
+  passwordError,
+} from '@/components/AuthControls';
+import {
+  rememberSignupPreview,
+  useSignupPreview,
+} from '@/components/authPreview';
 import { Input } from '@/components/Input';
 import { FormField } from '@/components/FormField';
 import { TextLink } from '@/components/TextLink';
@@ -34,37 +43,33 @@ export default function Signup() {
     () => false,
   );
   const router = useRouter();
-  const [values, setValues] = useState({
-    name: '',
-    email: '',
+  const saved = useSignupPreview();
+  const [edited, setValues] = useState<{
+    name?: string;
+    email?: string;
+    password: string;
+    confirm: string;
+  }>({
     password: '',
     confirm: '',
   });
+  const values = { ...saved, ...edited };
   const [seen, setSeen] = useState<
-    Partial<Record<keyof typeof values, boolean>>
+    Partial<Record<'name' | 'email' | 'password' | 'confirm', boolean>>
   >({});
-  const [agreements, setAgreements] = useState([false, false, false]);
+  const [editedAgreements, setAgreements] = useState<boolean[] | null>(null);
+  const agreements = editedAgreements ?? saved.agreements;
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const errors = {
     name: values.name.trim() ? '' : '이름을 입력해 주세요.',
-    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
-      ? ''
-      : '이메일 주소를 확인해 주세요.',
-    password:
-      values.password.length >= 8 &&
-      /[a-z]/i.test(values.password) &&
-      /\d/.test(values.password)
-        ? ''
-        : '8자 이상, 영문과 숫자를 함께 써 주세요.',
+    email: emailError(values.email),
+    password: passwordError(values.password),
     confirm:
       values.confirm && values.confirm === values.password
         ? ''
         : '비밀번호를 다시 확인해 주세요.',
   };
-  const valid =
-    ready &&
-    !Object.values(errors).some(Boolean) &&
-    agreements[0] &&
-    agreements[1];
   return (
     <Layout>
       <Panel className="pb-signup-page-art">
@@ -82,13 +87,40 @@ export default function Signup() {
         <form
           className="pb-signup-page-form"
           method="post"
-          onSubmit={(e) => {
+          noValidate
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (valid) router.push('/verify-email');
+            if (busy || !ready || !agreements[0] || !agreements[1]) return;
+            const invalid = fields.find(([id]) => errors[id]);
+            setSeen({ name: true, email: true, password: true, confirm: true });
+            if (invalid) {
+              (
+                e.currentTarget.elements.namedItem(
+                  invalid[0],
+                ) as HTMLInputElement
+              )?.focus();
+              return;
+            }
+            setSaveError('');
+            try {
+              rememberSignupPreview({
+                name: values.name.trim(),
+                email: values.email.trim(),
+                agreements,
+              });
+            } catch {
+              setSaveError(
+                '가입 정보를 이어서 표시하지 못했어요. 입력값을 유지했으니 다시 시도해 주세요.',
+              );
+              return;
+            }
+            setBusy(true);
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            router.push('/verify-email');
           }}
         >
           <header>
-            <Brand />
+            <AuthBrand />
             <AccountSteps current={1} />
             <h1>회원가입</h1>
             <p>먼저 내 계정을 만들어요.</p>
@@ -121,9 +153,11 @@ export default function Signup() {
                     error || id === 'password' ? id + '-message' : undefined
                   }
                   onBlur={() => setSeen((v) => ({ ...v, [id]: true }))}
-                  onChange={(e) =>
-                    setValues({ ...values, [id]: e.target.value })
-                  }
+                  onChange={(e) => {
+                    setValues({ ...edited, [id]: e.target.value });
+                    setSeen((v) => ({ ...v, [id]: false }));
+                    setSaveError('');
+                  }}
                 />
               </FormField>
             );
@@ -160,10 +194,26 @@ export default function Signup() {
             ))}
           </fieldset>
           <nav aria-label="약관 전문">
-            약관 전문 보기 · <TextLink href="/terms">이용약관</TextLink> ·{' '}
-            <TextLink href="/privacy">개인정보 처리방침</TextLink>
+            약관 전문 보기 ·{' '}
+            <TextLink href="/terms" target="_blank" rel="noopener noreferrer">
+              이용약관
+            </TextLink>{' '}
+            ·{' '}
+            <TextLink href="/privacy" target="_blank" rel="noopener noreferrer">
+              개인정보 처리방침
+            </TextLink>
           </nav>
-          <Button type="submit" disabled={!valid}>
+          {saveError && (
+            <p className="authFormError" role="alert">
+              {saveError}
+            </p>
+          )}
+          <Button
+            type="submit"
+            disabled={!ready || busy || !agreements[0] || !agreements[1]}
+            aria-busy={busy}
+          >
+            {busy && <span className="pb-login-login-spinner" aria-hidden />}
             다음 · 이메일 인증　→
           </Button>
           <footer>

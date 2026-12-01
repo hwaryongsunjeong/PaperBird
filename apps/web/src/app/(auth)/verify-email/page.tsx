@@ -1,14 +1,25 @@
 'use client';
 import { AccountSteps } from '@/components/AccountSteps';
 import { Button } from '@/components/Button';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { Brand, Layout, Panel, Right } from '@/components/AuthLayout';
+import { Layout, Panel, Right } from '@/components/AuthLayout';
+import { AuthBrand, AuthToast } from '@/components/AuthControls';
+import { useSignupPreview } from '@/components/authPreview';
 import { TextLink } from '@/components/TextLink';
 
 export default function Page() {
-  const [reminder, setReminder] = useState(false);
+  const [seconds, setSeconds] = useState(60);
+  const [reminder, setReminder] = useState(0);
+  const draft = useSignupPreview();
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setSeconds((value) => Math.max(0, value - 1)),
+      1000,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
   const router = useRouter();
   return (
     <Layout>
@@ -22,13 +33,16 @@ export default function Page() {
       </Panel>
       <Right>
         <div className="pb-verify-email-page-content">
-          <Brand />
-          <AccountSteps current={1} />
-          <h1>이메일을 확인해 주세요</h1>
-          <p>
-            메일의 인증 링크로 가입을 이어가는 단계예요. 현재 화면에서는 인증
-            메일을 발송하지 않아요.
-          </p>
+          <header>
+            <AuthBrand />
+            <AccountSteps current={1} />
+            <h1>이메일을 확인해 주세요</h1>
+            <p>
+              {draft.email && <b>{draft.email} </b>}
+              인증 흐름을 확인하는 미리보기예요. 실제 인증 메일은 발송하지
+              않아요.
+            </p>
+          </header>
           <aside className="notice">
             메일이 보이지 않으면 스팸함도 확인해 주세요. 링크는 24시간 동안
             유효해요.
@@ -36,14 +50,19 @@ export default function Page() {
           <Button
             type="button"
             variant="outline"
-            onClick={() => setReminder(true)}
+            disabled={seconds > 0}
+            onClick={() => {
+              setSeconds(60);
+              setReminder((count) => count + 1);
+            }}
           >
-            인증 메일 다시 보내기
+            인증 메일 다시 보내기{seconds > 0 ? ` (${seconds}초 후 가능)` : ''}
           </Button>
-          {reminder && (
-            <p role="status">
-              인증 메일 재발송은 인증 서비스 연결 후 사용할 수 있어요.
-            </p>
+          {reminder > 0 && (
+            <AuthToast
+              key={reminder}
+              message="재전송 화면을 확인했어요. 실제 메일은 발송되지 않아요."
+            />
           )}
           <Button
             type="button"
