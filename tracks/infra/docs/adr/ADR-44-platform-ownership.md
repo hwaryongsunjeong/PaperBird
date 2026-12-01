@@ -1,6 +1,7 @@
 # ADR-44 인프라 환경·변경·자원 소유권
 
 - 상태: `[확정]` 팀장 승인 완료. 인프라 담당인 사용자가 2026-12-01 대화에서 승인 완료를 확인했다. 이슈 [#44](https://github.com/hwaryongsunjeong/PaperBird/issues/44)
+- 정정: 2026-12-01 인프라 담당 사용자가 원격 state용 S3 버킷은 최초 수동 생성하고 별도 Terraform bootstrap root를 두지 않는다고 확인했다.
 - 근거: [상세 아키텍처](../references/PaperBird-Architecture-v0.1.md) §4·11·14·15, [환경과 담당](../aws-environment.md), [비용·쿼터](../aws-cost-quotas.md), [버전·용량](../platform-versions.md), [변경 리뷰](../change-review.md)
 - 선행 상태: #38·#39·#42의 문서가 PR 리뷰 중이고 #41의 상세 비용·쿼터 산정은 열린 상태로 추적한다. 4주 AWS 기본 예산은 $500이며 추가 $50+α는 협의 가능하다. OpenAI 임베딩 약 $30은 별도다.
 
@@ -14,7 +15,7 @@ PaperBird는 현재 `prod` 환경 하나를 사용하며 AWS 계정 참조명은
 
 | 대상 | 선언·변경 담당 | 적용 주체 | 수명과 검토 사항 |
 | --- | --- | --- | --- |
-| state backend·최초 실행 기반 | 인프라 담당, bootstrap Terraform | 최초 bootstrap 절차, 이후 승인된 CodeBuild | state와 잠금을 보존하며 일반 cluster 삭제 대상에서 제외한다. 최초 원격 이관·보호와 복구 절차는 T1~T3에서 검증한다. |
+| state backend | 인프라 담당자가 S3 버킷 최초 수동 생성 | 인프라 담당자가 초기 구성, 이후 state 접근은 승인된 실행 경로 | 별도 bootstrap root와 그 state는 없다. state와 잠금을 보존하며 일반 cluster 삭제 대상에서 제외한다. 버킷 보호와 원격 초기화·복구 절차는 T1~T3에서 검증한다. |
 | VPC·subnet·ECR·영구 IAM·CodeBuild·Step Functions | 인프라 담당, foundation Terraform | 승인된 CodeBuild Terraform | 클러스터 종료 후에도 유지할 자원을 명시한다. NAT·endpoint 등 유지 자원의 비용을 #41에서 계산한다. |
 | RDS·데이터 S3·백업 | 인프라 담당, 후속 data Terraform | 승인된 CodeBuild Terraform | 업무 데이터와 복구 지점은 클러스터와 별도 수명이다. 삭제·복구 정책과 서비스 소유 데이터는 해당 후속 이슈에서 정한다. |
 | EKS·관리형 노드·EKS 관리형 애드온·접근 연결 | 인프라 담당, cluster Terraform | 승인된 CodeBuild Terraform | 클러스터 재생성 대상이다. 영구 IAM 역할과 새 클러스터의 Access Entry·Pod Identity association을 구분한다. |
@@ -25,7 +26,7 @@ PaperBird는 현재 `prod` 환경 하나를 사용하며 AWS 계정 참조명은
 
 ## 변경 경로
 
-1. Terraform 변경은 PR로 검토하고 CodeBuild에서 plan을 생성한다. 승인된 계획을 같은 커밋과 대상 환경에 적용한다. 초기 bootstrap과 VPC 연결 실행의 선행 관계는 T1~T7에서 확정한다.
+1. 인프라 담당자가 state용 버킷을 최초 수동 생성한다. 이후 Terraform 변경은 PR로 검토하고 CodeBuild에서 plan을 생성한다. 승인된 계획을 같은 커밋과 대상 환경에 적용한다. 최초 CodeBuild 실행 환경과 VPC 연결 실행의 선행 관계는 T1~T7에서 확정한다.
 2. GitHub Actions는 각 서비스의 검사와 이미지 게시를 담당한다. GitOps의 검토된 digest 변경을 Argo CD가 동기화하고 응답과 이전 digest 복귀를 검증한다.
 3. 서비스 CI의 `.github/**` 변경은 별도 harness 이슈와 팀장 리뷰 절차를 따른다. `infra/**` 및 GitOps 관리자 경로의 실제 보호는 [리뷰 조사](../change-review.md)와 후속 검증을 따른다.
 4. 현재 유일한 환경은 `prod`다. 작업 계획의 `develop` 기준 개발 승격 문구는 현재 환경과 대조가 필요하며, 브랜치와 실제 운영 배포의 승격 관계는 후속 작업에서 구체화한다.

@@ -393,7 +393,7 @@ Istio Ambient는 서비스 간 mTLS를 제공한다. ztunnel은 L4 수준의 통
 
 예산이 허용하면 웹과 API는 상시 운영한다. GPU는 시간제로 운영한다. 예산이 초과되면 전체 컴퓨팅을 시간제로 바꾸고 EKS 자체를 삭제·재생성하는 대안을 사용한다.
 
-EKS를 삭제하더라도 RDS, S3, 비밀값 원본, 백업과 복구 실행 환경은 유지한다. Terraform state는 foundation, data, cluster로 나눈다. cluster 범위만 삭제하도록 구분한다.
+EKS를 삭제하더라도 RDS, S3, 비밀값 원본, 백업과 복구 실행 환경은 유지한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. Terraform state는 foundation, data, cluster로 나누고 별도 bootstrap state는 두지 않는다. cluster 범위만 삭제하도록 구분한다.
 
 1. 사용자가 Step Functions 실행을 수동으로 시작한다.
 2. 워크플로는 새 요청을 중단하고 진행 중 작업과 데이터 저장을 정리한다.

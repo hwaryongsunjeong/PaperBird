@@ -247,7 +247,7 @@ GPU를 확보하지 못하면 로컬 학습 후 S3 결과 등록, ABSA CPU 추�
 
 ### Terraform 실행
 
-3개 root module과 서로 다른 S3 state key를 사용한다. state bucket·암호화·잠금은 최초 bootstrap하고 일반 삭제 대상에서 제외한다. 잠금 방식은 선택한 Terraform/provider의 지원 방식을 고정한다. CLI workspace 이름만 바꿔 수명이 다른 구성을 같은 코드로 관리하지 않는다.
+`foundation`, `data`, `cluster` 3개 root module과 서로 다른 S3 state key를 사용한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 별도 bootstrap Terraform root와 그 state는 두지 않는다. 버킷·암호화·잠금 설정은 #46에서 확인하고 일반 삭제 대상에서 제외한다. 잠금 방식은 선택한 Terraform/provider의 지원 방식을 고정한다. CLI workspace 이름만 바꿔 수명이 다른 구성을 같은 코드로 관리하지 않는다.
 
 평상시 인프라 변경은 CodeBuild에서 Terraform `plan`을 실행해 검토한다. 승인 후 같은 커밋과 환경에 대해 CodeBuild에서 Terraform `apply`로 해당 계획을 반영한다. 최초에는 원격 state와 최소 CodeBuild 실행 환경을 준비하고, EKS 관리 API에 접근해야 하는 실행은 VPC에 연결한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
 
