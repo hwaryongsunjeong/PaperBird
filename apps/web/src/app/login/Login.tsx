@@ -1,7 +1,7 @@
 'use client';
 import styled from '@emotion/styled';
 import { keyframes } from '@emotion/react';
-import { useState, type FormEvent } from 'react';
+import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormField } from '@/components/FormField';
 import { Button } from '@/components/Button';
@@ -97,11 +97,16 @@ const ErrorText = styled.p`
   margin: 0;
   color: var(--pb-warning);
 `;
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
 export function Login({
   preview,
 }: {
   preview?: 'invalid' | 'loading' | 'server';
 }) {
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const router = useRouter();
   const [errors, setErrors] = useState({
     email: preview === 'invalid' ? '이메일 주소를 확인해 주세요.' : '',
@@ -145,7 +150,7 @@ export function Login({
         <p>작성부터 검토, 매주 금요일 유저 반응 보고까지 한 곳에서 이어져요.</p>
       </Panel>
       <Right>
-        <Form noValidate onSubmit={submit}>
+        <Form method="post" noValidate onSubmit={submit}>
           <header>
             <strong>PaperBird</strong>
             <h1>다시 만나서 반가워요</h1>
@@ -162,6 +167,7 @@ export function Login({
                 id={id}
                 name={id}
                 type={id}
+                disabled={!ready}
                 required
                 autoComplete={id === 'email' ? 'username' : 'current-password'}
                 placeholder={
@@ -185,7 +191,7 @@ export function Login({
               이메일 또는 비밀번호가 맞지 않아요
             </ErrorText>
           )}
-          <Button type="submit" disabled={busy} aria-busy={busy}>
+          <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
             {busy ? (
               <>
                 <Spinner /> 로그인 중
