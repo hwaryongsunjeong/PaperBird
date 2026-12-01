@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
 :root {
+  --pb-illustration-caption: rgb(255 245 235 / 80%);
+  --pb-illustration-paper: #fff5eb;
   --pb-bg-app: #18181b;
   --pb-surface: #ffffff;
   --pb-surface-muted: #f5f5f7;

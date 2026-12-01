@@ -24,7 +24,14 @@ const Panel = styled.aside`
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: var(--pb-brand-soft);
+  background: var(--pb-illustration-paper) url('/images/login.webp') center /
+    cover no-repeat;
+  h2 span,
+  p span {
+    background-color: var(--pb-illustration-caption);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
   padding: var(--pb-size-72);
   h2 {
     font-size: var(--pb-size-32);
@@ -143,11 +150,17 @@ export function Login({
     <Layout>
       <Panel>
         <h2>
-          게임사 보고서,
-          <br />
-          오목이와 함께 써요
+          <span>
+            게임사 보고서,
+            <br />
+            오목이와 함께 써요
+          </span>
         </h2>
-        <p>작성부터 검토, 매주 금요일 유저 반응 보고까지 한 곳에서 이어져요.</p>
+        <p>
+          <span>
+            작성부터 검토, 매주 금요일 유저 반응 보고까지 한 곳에서 이어져요.
+          </span>
+        </p>
       </Panel>
       <Right>
         <Form method="post" noValidate onSubmit={submit}>
