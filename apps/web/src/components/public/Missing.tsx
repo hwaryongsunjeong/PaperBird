@@ -14,8 +14,8 @@ export function Missing() {
       </header>
       <section
         style={{
-          maxWidth: 780,
-          margin: 'clamp(32px,8vh,100px) auto',
+          maxWidth: 792,
+          margin: 'clamp(32px,6vh,64px) auto',
           padding: 16,
           textAlign: 'center',
         }}
@@ -23,15 +23,30 @@ export function Missing() {
         <Image
           src="/images/not-found.webp"
           alt="지도를 들고 있는 오목이와 숫자 404"
-          width={480}
-          height={320}
+          width={760}
+          height={507}
+          sizes="(max-width: 800px) calc(100vw - 32px), 760px"
           style={{ width: '100%', height: 'auto' }}
         />
         <h1>찾으시는 페이지가 접혀서 사라졌어요</h1>
-        <p>주소가 바뀌었거나 삭제된 페이지일 수 있어요.<br />오목이가 지도를 들고 같이 찾아볼게요.</p>
-        <Link className="btn primary" href="/">
-          홈으로 가기
-        </Link> <button onClick={()=>{if(history.length>1) history.back();else router.push('/');}}>이전 페이지</button>
+        <p>
+          주소가 바뀌었거나 삭제된 페이지일 수 있어요.
+          <br />
+          오목이가 지도를 들고 같이 찾아볼게요.
+        </p>
+        <div className="missingActions">
+          <Link className="btn primary" href="/">
+            홈으로 가기
+          </Link>{' '}
+          <button
+            onClick={() => {
+              if (history.length > 1) history.back();
+              else router.push('/');
+            }}
+          >
+            이전 페이지
+          </button>
+        </div>
       </section>
     </Site>
   );

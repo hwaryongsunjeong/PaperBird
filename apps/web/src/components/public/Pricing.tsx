@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
+import { Check, Minus, Plus } from 'lucide-react';
+import '../../styles/pricing.css';
 import { Public } from './PublicLayout';
 
 const features = [
@@ -14,7 +16,7 @@ const features = [
     '이메일 문의 (영업일 3일 이내)',
   ],
   [
-    '전용 리소스로 우선 처리',
+    '전용 리소스로 우선 처리 (트래픽 급증에도 안정)',
     '전용 데이터 저장소로 분리',
     '감사 로그 90일 · IP 허용 목록',
     '스페이스 20개 · 구성원 100명',
@@ -70,9 +72,9 @@ const groups = [
       ['구성원 수', '10명', '100명', '협의'],
       [
         '유저 반응 보고서',
-        '매주 자동 생성',
-        '매주 자동 생성',
-        '매주 자동 생성',
+        '매주 금요일 18:00 자동 생성',
+        '매주 금요일 18:00 자동 생성',
+        '매주 금요일 18:00 자동 생성',
       ],
       ['오목이 사용량', '월 100회', '월 2,000회', '협의'],
     ],
@@ -85,154 +87,280 @@ const groups = [
     ],
   ],
 ] as const;
+const questions = [
+  [
+    '프로로 바꾸면 데이터가 옮겨지나요?',
+    '기존 데이터의 이전 범위와 일정을 전환 전에 안내해 드려요. 프로 문의하기로 요청해 주시면 회사 상황에 맞는 전환 절차를 함께 확인해요.',
+  ],
+  [
+    '베이직에서도 다른 회사에 내 데이터가 보이지 않나요?',
+    '공유 저장소를 사용해도 회사 ID로 데이터를 구분해요. 문서와 구성원 정보는 회사별 권한에 따라 접근할 수 있어요.',
+  ],
+  [
+    '누가 플랜을 바꿀 수 있나요?',
+    '회사 차원의 운영 권한을 가진 담당자가 문의하기로 변경을 요청할 수 있어요. 필요한 절차와 적용 시점은 상담을 통해 안내해 드려요.',
+  ],
+  [
+    '결제는 어떻게 하나요?',
+    '현재는 온라인 결제를 제공하지 않아요. 프로와 엔터프라이즈는 문의하기로 요청해 주시면 이용 조건과 결제 절차를 안내해 드려요.',
+  ],
+  [
+    '연간 결제는 할인이 있나요?',
+    '연간 결제 시 월간 금액에서 20% 할인돼요. 프로는 월 ₩232,000, 연 ₩2,784,000이며 VAT는 별도예요. 금액은 시안용 예시예요.',
+  ],
+];
 export function Pricing() {
-  const [annual, A] = useState(false);
+  const [annual, setAnnual] = useState(false);
   return (
     <Public wide lightFooter>
-      <div className="pb-public-pricing-page">
-        <section className="hero">
-          <div>
-            <small>요금제</small>
-            <h1>
-              우리 팀에 맞는 환경을
-              <br />
-              골라 보세요
-            </h1>
-            <p>공유 환경부터 전용 환경까지, 팀에 맞게 선택해요.</p>
-            <button aria-pressed={!annual} onClick={() => A(false)}>
-              월간
-            </button>
-            <button aria-pressed={annual} onClick={() => A(true)}>
-              연간 · 20% 할인
-            </button>
+      <div className="pb-public-pricing-page pb-pricing">
+        <section className="priceHero">
+          <div className="priceHeroInner">
+            <div>
+              <small>요금제</small>
+              <h1>
+                우리 팀에 맞는 환경을
+                <br />
+                골라 보세요
+              </h1>
+              <p>
+                기본 기능은 모두 같아요. 더 빠른 처리와 더 단단한 보안이 필요할
+                때 프로로 올리면 돼요.
+              </p>
+              <div className="priceBilling" role="group" aria-label="결제 주기">
+                <button
+                  type="button"
+                  aria-pressed={!annual}
+                  onClick={() => setAnnual(false)}
+                >
+                  월 결제
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={annual}
+                  onClick={() => setAnnual(true)}
+                >
+                  연 결제 · 20% 할인
+                </button>
+              </div>
+            </div>
+            <Image
+              src="/images/pricing.webp"
+              width={680}
+              height={383}
+              sizes="(max-width: 900px) calc(100vw - 48px), (max-width: 1350px) 50vw, 680px"
+              alt="요금제 카드를 든 오목이"
+              priority
+            />
           </div>
-          <Image
-            src="/images/pricing.webp"
-            width={640}
-            height={360}
-            alt="요금제 카드를 든 오목이"
-          />
         </section>
-        <div className="body">
-          <div className="cards">
-            {['베이직', '프로', '엔터프라이즈'].map((s, i) => (
+        <div className="priceBody">
+          <div className="pricePlans">
+            {['베이직', '프로', '엔터프라이즈'].map((name, i) => (
               <article
-                key={s}
-                className={'card ' + (i === 1 ? 'featured' : '')}
+                key={name}
+                className={'pricePlan' + (i === 1 ? ' featured' : '')}
               >
-                <small>
-                  {['공유 환경', '추천 · 전용 환경', '맞춤 환경'][i]}
-                </small>
-                <h2>{s}</h2>
-                <h3>
+                {i === 1 && <span className="priceRecommended">추천</span>}
+                <h2>{name}</h2>
+                <p className="pricePlanIntro">
                   {
                     [
-                      '₩0',
-                      annual ? '₩232,000 / 월' : '₩290,000 / 월',
-                      '별도 문의',
-                    ][i]
-                  }
-                </h3>
-                <p>
-                  {
-                    [
-                      '보고서 작성과 팀 협업',
-                      '팀 전용 환경과 확장된 지원',
-                      '조직별 운영·보안 요구 사항 상담',
+                      '작은 팀이 바로 시작하는 공유 환경이에요.',
+                      '더 빠르고 더 단단한 전용 환경이 필요한 팀을 위한 플랜이에요.',
+                      '규모가 크거나 보안 요건이 까다로운 회사를 위한 맞춤 플랜이에요.',
                     ][i]
                   }
                 </p>
+                <div
+                  className="priceAmount"
+                  aria-live={i === 1 ? 'polite' : undefined}
+                >
+                  {i === 0
+                    ? '₩0'
+                    : i === 1
+                      ? annual
+                        ? '₩232,000'
+                        : '₩290,000'
+                      : '문의'}
+                </div>
+                {i === 1 && (
+                  <p className="pricePeriod">
+                    / 월{annual ? ' · 연간 결제' : ''}
+                  </p>
+                )}
+                <p className="priceBasis">
+                  {i === 0
+                    ? '기본 기능을 모두 사용해요'
+                    : i === 1
+                      ? annual
+                        ? '연 ₩2,784,000 · 워크스페이스(회사) 기준'
+                        : '워크스페이스(회사) 기준'
+                      : '요구사항에 맞춰 견적을 드려요'}
+                </p>
                 <Link
-                  className={i === 1 ? 'btn primary' : 'btn'}
-                  href={i ? '/contact' : '/signup'}
+                  className={'priceButton' + (i === 1 ? ' primary' : '')}
+                  href={i ? '/contact?kind=other' : '/signup'}
                 >
                   {['무료로 시작하기', '프로 문의하기', '상담 요청하기'][i]}
                 </Link>
                 <ul>
                   {features[i].map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}>
+                      <Check size={17} aria-hidden />
+                      {item}
+                    </li>
                   ))}
                 </ul>
               </article>
             ))}
           </div>
-          <h2>베이직과 프로는 무엇이 달라요?</h2>
-          <div className="columns" style={{ margin: '20px 0' }}>
-            <article className="card">
-              <h3>공유 환경</h3>
-              <p>공용 인프라에서 회사별 데이터를 구분해요.</p>
-              <div className="storageMap">
-                <span>회사 A</span>
-                <span>회사 B</span>
-                <span>회사 C</span>
-              </div>
-            </article>
-            <article className="card">
-              <h3>전용 환경</h3>
-              <p>팀 전용 리소스로 트래픽을 처리하고 보안을 관리해요.</p>
-              <div className="storageMap">
-                <span>전용 저장소 · 회사 A</span>
-                <span>전용 저장소 · 회사 B</span>
-              </div>
-            </article>
-          </div>
-          <h2>플랜 자세히 비교</h2>
-          <div className="scroll">
-            <table className="planCompare">
-              <thead>
-                <tr>
-                  {['항목', '베이직', '프로', '엔터프라이즈'].map((t) => (
-                    <th key={t}>{t}</th>
+          <p className="priceDisclaimer">
+            금액과 수치는 시안용 예시예요. VAT 별도.
+          </p>
+          <section className="priceSection">
+            <div className="priceSectionHeading">
+              <h2>베이직과 프로는 무엇이 달라요?</h2>
+              <p>
+                핵심은 데이터를 어디에 두고, 얼마나 여유롭게 처리하느냐예요.
+              </p>
+            </div>
+            <div className="priceEnvironments">
+              <article className="priceEnvironment">
+                <h3>베이직 · 공유 환경</h3>
+                <p>
+                  여러 회사가 같은 저장소를 쓰고, 데이터는 회사 ID로 나눠요.
+                </p>
+                <div className="priceStore">
+                  <span>하나의 저장소</span>
+                  <div className="priceCompanies">
+                    {['A', 'B', 'C'].map((company) => (
+                      <span
+                        key={company}
+                        className={'priceCompany ' + company.toLowerCase()}
+                      >
+                        회사 {company}
+                      </span>
+                    ))}
+                  </div>
+                  <small>
+                    모든 요청에 회사 ID를 붙여 내 회사 데이터만 불러와요.
+                  </small>
+                </div>
+              </article>
+              <article className="priceEnvironment">
+                <h3>프로 · 전용 환경</h3>
+                <p>우리 회사만의 저장소와 처리 자원을 써요.</p>
+                <div className="priceDedicatedStores">
+                  {['A', 'B'].map((company) => (
+                    <div className="priceStore" key={company}>
+                      <span>전용 저장소</span>
+                      <div className={'priceCompany ' + company.toLowerCase()}>
+                        회사 {company}
+                      </div>
+                    </div>
                   ))}
-                </tr>
-              </thead>
-              {groups.map(([group, rows]) => (
-                <tbody key={group}>
-                  <tr className="group">
-                    <th colSpan={4}>{group}</th>
+                </div>
+                <small>
+                  회사마다 저장소와 처리 자원이 따로 있어 다른 회사의 트래픽
+                  영향을 받지 않아요.
+                </small>
+              </article>
+            </div>
+          </section>
+          <section className="priceSection">
+            <div className="priceSectionHeading">
+              <h2>플랜 자세히 비교</h2>
+              <p>한눈에 비교해 보세요.</p>
+            </div>
+            <div
+              className="priceTableScroll"
+              role="region"
+              aria-label="플랜 상세 비교표"
+              tabIndex={0}
+            >
+              <table className="planCompare">
+                <colgroup>
+                  <col />
+                  <col />
+                  <col />
+                  <col />
+                </colgroup>
+                <thead>
+                  <tr>
+                    {['기능', '베이직', '프로', '엔터프라이즈'].map((label) => (
+                      <th key={label} scope="col">
+                        {label}
+                      </th>
+                    ))}
                   </tr>
-                  {rows.map(([label, ...values]) => (
-                    <tr key={label}>
-                      <th scope="row">{label}</th>
-                      {values.map((v, i) => (
-                        <td key={i}>{v}</td>
-                      ))}
+                </thead>
+                {groups.map(([group, rows]) => (
+                  <tbody key={group}>
+                    <tr className="group">
+                      <th colSpan={4}>{group}</th>
                     </tr>
-                  ))}
-                </tbody>
+                    {rows.map(([label, ...values]) => (
+                      <tr key={label}>
+                        <th scope="row">
+                          {label}
+                          {label === '응답 속도 목표' && (
+                            <small>예시 문구 · 실제 수치는 운영 후 확정</small>
+                          )}
+                        </th>
+                        {values.map((value, i) => (
+                          <td key={i}>
+                            {value === '✓' ? (
+                              <Check size={18} aria-label="지원" />
+                            ) : value === '–' ? (
+                              <span
+                                className="unavailable"
+                                aria-label="지원하지 않음"
+                              >
+                                –
+                              </span>
+                            ) : (
+                              value
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
+              </table>
+            </div>
+          </section>
+          <section className="priceSection">
+            <div className="priceSectionHeading">
+              <h2>자주 묻는 질문</h2>
+              <p>궁금한 점이 더 있다면 문의해 주세요.</p>
+            </div>
+            <div className="priceQuestions">
+              {questions.map(([question, answer]) => (
+                <details key={question}>
+                  <summary>
+                    {question}
+                    <Plus size={16} className="plus" aria-hidden />
+                    <Minus size={16} className="minus" aria-hidden />
+                  </summary>
+                  <p>{answer}</p>
+                </details>
               ))}
-            </table>
-          </div>
-          <h2>자주 묻는 질문</h2>
-          {[
-            ['무료로 시작할 수 있나요?', '베이직으로 시작할 수 있어요.'],
-            [
-              '연간 요금은 어떻게 계산하나요?',
-              '월간 기준 금액에서 20% 할인해요.',
-            ],
-            [
-              '전용 환경은 무엇인가요?',
-              '팀 전용 리소스를 사용하는 환경이에요.',
-            ],
-            ['플랜은 어떻게 변경하나요?', '문의하기에서 요청해 주세요.'],
-            [
-              '엔터프라이즈 상담이 가능한가요?',
-              '조직의 요구 사항을 문의로 보내 주세요.',
-            ],
-          ].map(([q, a]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-          <section className="callout">
-            <h2>우리 회사에 맞는 플랜이 고민된다면</h2>
+            </div>
+          </section>
+          <section className="priceCallout">
             <div>
-              <Link className="btn primary" href="/contact">
+              <h2>우리 회사에 맞는 플랜이 고민된다면</h2>
+              <p>
+                팀 규모와 보안 요건을 알려 주시면 맞는 플랜을 추천해 드려요.
+              </p>
+            </div>
+            <div>
+              <Link className="priceButton primary" href="/contact?kind=other">
                 문의하기
               </Link>
-              　
-              <Link className="btn" href="/signup">
+              <Link className="priceButton" href="/signup">
                 무료로 시작하기
               </Link>
             </div>
