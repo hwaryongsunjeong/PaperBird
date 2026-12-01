@@ -4,7 +4,7 @@
 
 | Root | 경로 | 책임 |
 | --- | --- | --- |
-| foundation | `infra/terraform/foundation/` | VPC·ECR·영구 IAM 및 CodeBuild 등 클러스터 밖 기반 |
+| foundation | `infra/terraform/foundation/` | VPC·ECR·기타 영구 IAM 등 클러스터 밖 기반. CodeBuild Terraform 실행 기반과 그 역할은 수동 관리 |
 | cluster | `infra/terraform/cluster/` | EKS·노드·관리형 애드온과 클러스터 접근 연결 |
 
 `data`는 RDS·업무 S3·백업 등 영구 데이터 자원을 위한 후속 별도 root와 state 경계로 예약한다. 지금은 경로와 자원을 생성하지 않는다. state는 아키텍처에 따라 `foundation`, `data`, `cluster` 세 개로 분리한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 버킷을 Terraform root에서 생성하지 않으므로 별도의 bootstrap state는 없다. 원격 backend 설정과 버킷 준비·검증은 [원격 state](./terraform-state.md)를 따른다.

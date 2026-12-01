@@ -369,7 +369,7 @@ KServe 컨트롤러의 설치 네임스페이스와 모델 서버가 실행되�
 
 ### 인프라 변경과 서비스 배포
 
-AWS 인프라를 바꿀 때는 CodeBuild에서 Terraform `plan`으로 변경 내용을 확인한다. 계획이 승인되면 CodeBuild에서 `apply`를 실행한다. CodeBuild는 EKS 밖에서 실행한다.
+AWS 인프라를 바꿀 때는 CodeBuild에서 Terraform `plan`으로 변경 내용을 확인한다. 계획이 승인되면 CodeBuild에서 `apply`를 실행한다. CodeBuild는 EKS 밖에서 실행한다. 인프라 담당자가 이 Terraform 실행 기반과 실행 IAM 역할을 수동 관리하고 설정·변경 이력·복구 절차를 기록한다.
 
 서비스 CI는 Web, Identity API, Document API, RAG API, RAG 인덱서, ABSA API처럼 배포 단위별로 정한다. 각 담당자는 테스트·빌드 명령, Dockerfile과 빌드에 필요한 파일 범위, 공유 의존성, ECR 저장소를 확인한다. 조건이 갖춰진 서비스부터 GitHub Actions 워크플로우를 작성한다.
 

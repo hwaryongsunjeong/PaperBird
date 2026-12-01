@@ -42,4 +42,4 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 
 미승인 역할의 접근 거부와 일반 적용 역할의 버킷 삭제 거부는 아직 검증하지 않았다. 후속 역할과 정책을 마련한 뒤 실제 유효 권한을 확인하며, 이슈 #46은 그 결과까지 열린 상태로 유지한다.
 
-같은 날 임시 시험 역할을 생성해 검증을 시도했으나 현재 인증 주체가 AWS 계정 루트여서 STS의 역할 전환이 거부됐다. 시험 역할과 전용 객체는 정리했다. 실제 접근·거부 시험에는 역할을 수임할 수 있는 IAM 사용자 또는 IAM Identity Center 세션이 필요하다. 시험 역할의 결과는 후속 CodeBuild 운영 역할의 유효 권한을 대신 증명하지 않는다. 실제 state 버킷에 삭제 요청을 보내지 않는다. [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)
+같은 날 임시 시험 역할을 생성해 검증을 시도했으나 현재 인증 주체가 AWS 계정 루트여서 직접 STS 역할 전환이 거부됐다. 시험 역할과 전용 객체는 정리했다. 후속 실제 접근·거부 시험은 수동 관리할 CodeBuild 실행 역할을 통해 진행할 수 있다. 임시 역할의 결과는 운영 역할의 유효 권한을 대신 증명하지 않는다. 실제 state 버킷에 삭제 요청을 보내지 않는다. [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html)

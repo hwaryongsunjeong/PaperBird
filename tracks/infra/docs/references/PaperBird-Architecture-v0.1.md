@@ -237,7 +237,7 @@ GPU를 확보하지 못하면 로컬 학습 후 S3 결과 등록, ABSA CPU 추�
 
 | 관리 수단 | 관리 대상 | 별도 관리 대상 |
 | --- | --- | --- |
-| Terraform foundation | VPC·subnet·ECR·Step Functions·CodeBuild·영구 IAM | 개별 image·업무 데이터 |
+| Terraform foundation | VPC·subnet·ECR·Step Functions·그 밖의 영구 IAM | CodeBuild Terraform 실행 기반·그 실행 역할, 개별 image·업무 데이터 |
 | Terraform data | RDS·데이터 S3·Backup vault/policy | 리뷰·문서·모델·로그 객체 |
 | Terraform cluster | EKS·MNG·add-on·클러스터 권한 연결 | 업무 테이블 데이터 |
 | CodeBuild | 검토한 Terraform 변경의 plan·승인된 apply 실행 | 서비스 이미지 빌드·업무 배포 |
@@ -249,7 +249,7 @@ GPU를 확보하지 못하면 로컬 학습 후 S3 결과 등록, ABSA CPU 추�
 
 `foundation`, `data`, `cluster` 3개 root module과 서로 다른 S3 state key를 사용한다. 인프라 담당자가 원격 state용 S3 버킷을 최초 수동 생성한다. 별도 bootstrap Terraform root와 그 state는 두지 않는다. 버킷·암호화·잠금 설정은 #46에서 확인하고 일반 삭제 대상에서 제외한다. 잠금 방식은 선택한 Terraform/provider의 지원 방식을 고정한다. CLI workspace 이름만 바꿔 수명이 다른 구성을 같은 코드로 관리하지 않는다.
 
-평상시 인프라 변경은 CodeBuild에서 Terraform `plan`을 실행해 검토한다. 승인 후 같은 커밋과 환경에 대해 CodeBuild에서 Terraform `apply`로 해당 계획을 반영한다. 최초에는 원격 state와 최소 CodeBuild 실행 환경을 준비하고, EKS 관리 API에 접근해야 하는 실행은 VPC에 연결한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
+평상시 인프라 변경은 CodeBuild에서 Terraform `plan`을 실행해 검토한다. 승인 후 같은 커밋과 환경에 대해 CodeBuild에서 Terraform `apply`로 해당 계획을 반영한다. 인프라 담당자가 원격 state 버킷과 CodeBuild Terraform 실행 기반 및 그 실행 역할을 수동 관리한다. 생성·변경 이력과 복구 절차는 별도로 기록한다. EKS 관리 API에 접근해야 하는 실행은 VPC에 연결한다. CodeBuild 실행 환경은 EKS와 별도로 유지한다. [S12]
 
 영구 IAM role과 클러스터 소속 Pod Identity association·Access Entry를 분리한다. 기존 role을 재사용해도 새 EKS의 association은 다시 만든다. EKS add-on을 Terraform과 Argo CD가 중복 관리하지 않도록 자원별 소유 도구를 목록에 기록한다. [S10]
 
