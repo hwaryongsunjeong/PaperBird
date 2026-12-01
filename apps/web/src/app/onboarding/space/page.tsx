@@ -72,7 +72,8 @@ export default function Page() {
   const [name, setName] = useState('');
   const [link, setLink] = useState('');
   const [color, setColor] = useState<Color>('차콜');
-  const [error, setError] = useState('');
+  const [linkError, setLinkError] = useState('');
+  const [saveError, setSaveError] = useState('');
   return (
     <Onboarding
       caption={
@@ -90,15 +91,16 @@ export default function Page() {
         method="post"
         onSubmit={(event) => {
           event.preventDefault();
+          setSaveError('');
           const id = steamId(link.trim());
           if (link.trim() && !id) {
-            setError('Steam 게임의 상점 링크를 입력해 주세요.');
+            setLinkError('Steam 게임의 상점 링크를 입력해 주세요.');
             return;
           }
           try {
             saveSpace({ name: name.trim(), color, steamAppId: id });
           } catch {
-            setError('스페이스를 저장하지 못했어요. 다시 시도해 주세요.');
+            setSaveError('스페이스를 저장하지 못했어요. 다시 시도해 주세요.');
             return;
           }
           router.push('/');
@@ -143,7 +145,7 @@ export default function Page() {
           id="steam"
           label="Steam 상점 링크 (선택)"
           help="나중에 스페이스 설정에서 연결해도 돼요."
-          error={error}
+          error={linkError}
         >
           <Input
             id="steam"
@@ -151,13 +153,14 @@ export default function Page() {
             value={link}
             onChange={(e) => {
               setLink(e.target.value);
-              setError('');
+              setLinkError('');
             }}
-            aria-invalid={!!error}
+            aria-invalid={!!linkError}
             aria-describedby="steam-message"
             placeholder="https://store.steampowered.com/app/…"
           />
         </FormField>
+        {saveError && <p role="alert">{saveError}</p>}
         <Button type="submit">스페이스 만들기</Button>
         <Skip type="button" onClick={() => router.push('/')}>
           건너뛰기

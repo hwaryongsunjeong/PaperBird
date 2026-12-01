@@ -8,6 +8,7 @@ const Main = styled.main`
   margin: auto;
   padding: var(--pb-size-32);
   section {
+    overflow-wrap: anywhere;
     border: 1px solid var(--pb-border);
     border-radius: var(--pb-size-18);
     padding: var(--pb-size-24);
