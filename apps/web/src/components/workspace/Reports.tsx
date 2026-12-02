@@ -2,7 +2,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  ChevronDown,
+  Search,
+} from 'lucide-react';
 import { useReadReports } from './useReadReports';
 import { ReportExportDialog } from './ReportExportDialog';
 import { Button } from '../ui/button';
@@ -98,7 +104,7 @@ export function Reports({
     [query, setQuery] = useState('');
   const [spaceFilter, setSpaceFilter] = useState('all');
   const [page, setPage] = useState(1);
-  const pageSize = 6;
+  const pageSize = 10;
   const [dialogOpen, setDialogOpen] = useState(params.export === '1');
   const [quoteError, setQuoteError] = useState(false);
   const allRows = [4, 3, 2, 1].flatMap((w, i) => [
@@ -207,7 +213,7 @@ export function Reports({
       base={base}
       sample={!!selected}
     >
-      <div className="pb-reports">
+      <div className={'pb-reports' + (!id ? ' reportListPage' : '')}>
         <nav className="reportBreadcrumb" aria-label="현재 경로">
           {id ? (
             <>
@@ -285,18 +291,6 @@ export function Reports({
                   )}
                 </TabsList>
               </Tabs>
-              <div className="reportSearch">
-                <input
-                  type="search"
-                  aria-label="제목 검색"
-                  placeholder="제목 검색"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setPage(1);
-                  }}
-                />
-              </div>
               <div className="ml-auto flex items-center gap-3">
                 <Link className="reportButton" href={list + '/compare'}>
                   주차 비교
@@ -315,6 +309,19 @@ export function Reports({
                     ).map((value) => ({ value, label: sampleName(value) })),
                   ]}
                 />
+                <div className="reportSearch">
+                  <Search size={15} aria-hidden />
+                  <input
+                    type="search"
+                    aria-label="제목 검색"
+                    placeholder="제목 검색"
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
               </div>
             </div>
             <div

@@ -661,3 +661,14 @@
     scroll-behavior: smooth;
   }
 }
+
+.missingActions > :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.missingPage section > img {
+  max-height: 55dvh;
+  object-fit: contain;
+}

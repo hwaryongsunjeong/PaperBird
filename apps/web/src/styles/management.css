@@ -1247,3 +1247,125 @@
     }
   }
 }
+
+.memberFilterBar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.memberFilterBar > [data-slot='tabs'] {
+  flex: 1;
+}
+.memberViewSwitch {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.memberViewSwitch button[aria-pressed='true'] {
+  background: #f4e7eb;
+  color: #7d2032;
+}
+.memberOrgChart {
+  display: grid;
+  gap: 24px;
+}
+.memberOrgChart section {
+  border: 1px solid #ededf1;
+  border-radius: 18px;
+  padding: 20px;
+}
+.memberOrgChart h2 {
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+.memberOrgChart h2 small {
+  color: #999;
+}
+.memberOrgChart section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.memberOrgChart article {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #f6f6f8;
+  border-radius: 12px;
+  min-width: 0;
+}
+.memberOrgChart article > div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.memberOrgChart b {
+  font-size: 14px;
+}
+.memberOrgChart span,
+.memberOrgChart small {
+  font-size: 12px;
+  color: #71717d;
+  overflow-wrap: anywhere;
+}
+.memberTable[hidden] {
+  display: none !important;
+}
+.memberMore {
+  opacity: 1 !important;
+  visibility: visible !important;
+  position: static !important;
+  transform: none !important;
+  flex: none;
+}
+.memberRowEnd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.removedMembers {
+  margin-top: 24px;
+}
+.removedMembers > div {
+  padding: 20px;
+  background: #f6f6f8;
+  border-radius: 16px;
+  margin-top: 12px;
+}
+.removedMembers p {
+  font-size: 13px;
+  color: #72727d;
+}
+.removedMembers article {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+.removedMembers article > div {
+  flex: 1;
+  min-width: 0;
+}
+.removedMembers small {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #72727d;
+  font-size: 12px;
+}
+.memberFilterBar .tabs {
+  margin: 0;
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .memberFilterBar {
+    align-items: flex-start;
+  }
+  .memberOrgChart section > div {
+    grid-template-columns: 1fr;
+  }
+}

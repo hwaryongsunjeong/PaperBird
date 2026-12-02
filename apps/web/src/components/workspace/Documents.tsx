@@ -251,6 +251,7 @@ function DocumentContent({
       )}
       <div className="split editorSplit">
         <div className="documentStage">
+          {edit && <div id="document-toolbar" />}
           <article className="paper">
             {edit ? (
               <>

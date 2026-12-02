@@ -1,3 +1,4 @@
+import { ShellTooltip } from '../home/ShellTools';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Copy, Star, X } from 'lucide-react';
@@ -6,6 +7,7 @@ import { LibraryDocumentPreview } from './LibraryDocumentPreview';
 import type { TemplateContent } from './customTemplates';
 export function LibraryPreview({
   name,
+  onUse,
   description,
   content,
   template,
@@ -22,6 +24,7 @@ export function LibraryPreview({
   recommended = false,
 }: {
   name: string;
+  onUse?: () => void;
   description: string;
   content: TemplateContent;
   template: boolean;
@@ -58,14 +61,16 @@ export function LibraryPreview({
           {label}
         </span>
         <div>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={name + ' 복제'}
-            onClick={onDuplicate}
-          >
-            <Copy />
-          </Button>
+          <ShellTooltip label="복사하기">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={name + ' 복제'}
+              onClick={onDuplicate}
+            >
+              <Copy />
+            </Button>
+          </ShellTooltip>
           <Button
             variant="ghost"
             size="icon"
@@ -103,7 +108,9 @@ export function LibraryPreview({
           </>
         ) : (
           <Button asChild>
-            <Link href={href}>{template ? '템플릿 사용' : '블록 사용'}</Link>
+            <Link href={href} onClick={onUse}>
+              {template ? '템플릿 사용' : '블록 사용'}
+            </Link>
           </Button>
         )}
         {onEdit && (

@@ -1419,3 +1419,30 @@
     min-width: 620px;
   }
 }
+.pb-reports.reportListPage {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 104px);
+}
+.reportListPage > nav[aria-label='페이지 탐색'],
+.reportListPage > [data-slot='pagination'] {
+  margin-top: auto;
+  padding-top: 24px;
+}
+.reportListFilters .reportSearch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 180px;
+}
+.reportSearch input {
+  min-width: 0;
+}
+.reportListFilters > .ml-auto {
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.reportListPage > .reportTableScroll {
+  flex: 1;
+}

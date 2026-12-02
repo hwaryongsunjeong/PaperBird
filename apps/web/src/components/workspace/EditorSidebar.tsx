@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, type SyntheticEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { blockContent } from './editorContent';
 import Link from 'next/link';
 import {
   Search,
@@ -56,7 +58,6 @@ export function EditorSidebar({
   setTab,
   applyTemplate,
   insertBlock,
-  initialPreview = '',
 }: {
   base: string;
   space: string;
@@ -80,7 +81,16 @@ export function EditorSidebar({
   const starIds = stars.map(templateId);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
-  const [preview, setPreview] = useState(initialPreview);
+  const [preview, setPreview] = useState('');
+  const [anchor, setAnchor] = useState({ left: 0, top: 0 });
+  const showPreview = (id: string, event: SyntheticEvent<HTMLElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setAnchor({
+      left: Math.max(8, rect.left - 324),
+      top: Math.max(8, Math.min(rect.top, window.innerHeight - 340)),
+    });
+    setPreview(id);
+  };
   const [personPicker, setPersonPicker] = useState<'reviewer' | 'cc' | null>(
     null,
   );
@@ -108,12 +118,10 @@ export function EditorSidebar({
   ];
   const matchesFilter = (item: (typeof items)[number], value: string) =>
     value === 'My Templates'
-      ? item.custom ||
-        starIds.includes(item.id) ||
-        (space === 'demo' && item.author === '이승열')
+      ? item.custom || (space === 'demo' && item.author === '이승열')
       : value === 'Popular'
         ? item.uses >= 20
-        : value === '별표 표시'
+        : value === '즐겨찾기'
           ? starIds.includes(item.id)
           : true;
   const filtered = items.filter(
@@ -146,7 +154,7 @@ export function EditorSidebar({
           setPreview('');
         }}
       >
-        <div className="writeSidebarContent">
+        <div className="writeSidebarContent" data-tab={tab}>
           {tab === '문서 정보' ? (
             <>
               <fieldset className="writePriority">
@@ -241,7 +249,7 @@ export function EditorSidebar({
                     role="group"
                     aria-label="템플릿 필터"
                   >
-                    {['My Templates', 'Popular', '별표 표시'].map((value) => (
+                    {['My Templates', '즐겨찾기'].map((value) => (
                       <button
                         type="button"
                         key={value}
@@ -267,7 +275,7 @@ export function EditorSidebar({
                           ].focus();
                         }}
                       >
-                        {value === '별표 표시' && (
+                        {value === '즐겨찾기' && (
                           <Star size={12} fill="#F5B301" color="#F5B301" />
                         )}
                         {value}
@@ -284,7 +292,10 @@ export function EditorSidebar({
                     <strong>{filtered.length}</strong>개의 템플릿을 라벨
                     기준으로 보여주고 있어요.
                   </p>
-                  <div className="writeTemplateGroups">
+                  <div
+                    className="writeTemplateGroups"
+                    onScroll={() => setPreview('')}
+                  >
                     {groups.map((group) => {
                       const entries = filtered.filter(
                         (item) => item.label === group,
@@ -314,9 +325,9 @@ export function EditorSidebar({
                                   ? '매주 금요일에 자동으로 만들어져요'
                                   : undefined
                               }
-                              onMouseEnter={() => setPreview(item.id)}
+                              onMouseEnter={(e) => showPreview(item.id, e)}
                               onMouseLeave={() => setPreview('')}
-                              onFocus={() => setPreview(item.id)}
+                              onFocus={(e) => showPreview(item.id, e)}
                               onBlur={() => setPreview('')}
                               onClick={() => {
                                 setPreview('');
@@ -360,7 +371,10 @@ export function EditorSidebar({
                   <p className="writePanelHint">
                     누르면 커서가 있는 곳에 블록이 들어가요.
                   </p>
-                  <div className="writeBlockChoices">
+                  <div
+                    className="writeBlockChoices"
+                    onScroll={() => setPreview('')}
+                  >
                     {blocks
                       .filter((name) =>
                         [name, blockSamples[blocks.indexOf(name)]]
@@ -375,6 +389,10 @@ export function EditorSidebar({
                           <button
                             type="button"
                             key={name}
+                            onMouseEnter={(e) => showPreview(name, e)}
+                            onMouseLeave={() => setPreview('')}
+                            onFocus={(e) => showPreview(name, e)}
+                            onBlur={() => setPreview('')}
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => insertBlock(name)}
                           >
@@ -404,32 +422,34 @@ export function EditorSidebar({
           )}
         </div>
       </Tabs>
-      {tab === '템플릿' && selectedPreview && (
-        <aside
-          className="writeTemplatePreview"
-          aria-label={selectedPreview.name + ' 미리보기'}
-        >
-          <div>
-            <span
-              className="writeTemplateLabel"
-              style={{
-                color: selectedPreview.color,
-                background: selectedPreview.background,
-              }}
-            >
-              {selectedPreview.label}
-            </span>
+      {preview &&
+        (selectedPreview || tab === '블록') &&
+        createPortal(
+          <aside
+            className="writeTemplatePreview writeHoverPreview"
+            style={{ left: anchor.left, top: anchor.top }}
+            aria-label={preview + ' 미리보기'}
+          >
             <small>미리보기</small>
-          </div>
-          <div className="writePreviewSheet">
-            <TemplateThumbnail
-              name={selectedPreview.name}
-              tone={selectedPreview.color}
-              content={libraryContent(selectedPreview.id, custom)}
-            />
-          </div>
-        </aside>
-      )}
+            <div className="writePreviewSheet">
+              <TemplateThumbnail
+                name={selectedPreview?.name ?? preview}
+                tone={selectedPreview?.color ?? '#7c2032'}
+                content={
+                  tab === '블록'
+                    ? {
+                        body: '',
+                        sections: [
+                          { heading: '', blocks: blockContent(preview) },
+                        ],
+                      }
+                    : libraryContent(selectedPreview!.id, custom)
+                }
+              />
+            </div>
+          </aside>,
+          document.body,
+        )}
       <WorkspaceDialog
         open={personPicker !== null}
         onOpenChange={(open) => {

@@ -31,7 +31,7 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Input } from '../ui/input';
-import { ScrollArea } from '../ui/scroll-area';
+import { ShellTooltip } from '../home/ShellTools';
 import { Separator } from '../ui/separator';
 import {
   DropdownMenu,
@@ -245,7 +245,7 @@ export function Board({ space, base }: { space: string; base: string }) {
           />
         </label>
       </div>
-      <ScrollArea direction="horizontal" className="max-w-full pb-4">
+      <div className="boardScroll">
         <div
           className="boardLanes"
           style={{
@@ -324,21 +324,25 @@ export function Board({ space, base }: { space: string; base: string }) {
                   >
                     {cards.length}
                   </Badge>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="laneCollapse"
-                    aria-label={status + (isCollapsed ? ' 펼치기' : ' 접기')}
-                    onClick={() =>
-                      setCollapsed((current) =>
-                        current.includes(status)
-                          ? current.filter((value) => value !== status)
-                          : [...current, status],
-                      )
-                    }
+                  <ShellTooltip
+                    label={status + (isCollapsed ? ' 펼치기' : ' 접기')}
                   >
-                    {isCollapsed ? <ChevronRight /> : <ChevronLeft />}
-                  </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="laneCollapse"
+                      aria-label={status + (isCollapsed ? ' 펼치기' : ' 접기')}
+                      onClick={() =>
+                        setCollapsed((current) =>
+                          current.includes(status)
+                            ? current.filter((value) => value !== status)
+                            : [...current, status],
+                        )
+                      }
+                    >
+                      {isCollapsed ? <ChevronRight /> : <ChevronLeft />}
+                    </Button>
+                  </ShellTooltip>
                   {!isCollapsed && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -401,21 +405,20 @@ export function Board({ space, base }: { space: string; base: string }) {
                           className="boardDocumentCard gap-3 rounded-[18px] border-0 p-5 shadow-[0_2px_5px_#18181b05]"
                         >
                           <div className="boardCardMeta">
+                            <span
+                              className="boardType"
+                              style={{
+                                color: `var(--pb-${ref?.tone || 'daily'}-fg)`,
+                                background: `var(--pb-${ref?.tone || 'daily'}-bg)`,
+                              }}
+                            >
+                              {ref?.label || seed?.[3] || '문서'}
+                            </span>
                             <span>
                               <i data-priority={docPriority} />
                               {docPriority}
                             </span>
-                            <small>{ref?.hint}</small>
                           </div>
-                          <span
-                            className="boardType"
-                            style={{
-                              color: `var(--pb-${ref?.tone || 'daily'}-fg)`,
-                              background: `var(--pb-${ref?.tone || 'daily'}-bg)`,
-                            }}
-                          >
-                            {ref?.label || seed?.[3] || '문서'}
-                          </span>
                           <div className="boardCardTitle">
                             <Link
                               aria-label={title + ' ' + doc.status}
@@ -519,7 +522,7 @@ export function Board({ space, base }: { space: string; base: string }) {
             );
           })}
         </div>
-      </ScrollArea>
+      </div>
       {move && (
         <MoveDialog space={space} move={move} close={() => setMove(null)} />
       )}

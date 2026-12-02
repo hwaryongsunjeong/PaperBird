@@ -945,3 +945,122 @@
     box-shadow: 0 8px 24px #18181b1f;
   }
 }
+
+.writeHoverPreview {
+  position: fixed !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 312px !important;
+  max-height: 324px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 70;
+}
+.writeFormattingToolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: white;
+}
+.bn-side-menu button {
+  width: 22px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 3px !important;
+}
+.bn-side-menu svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+@media (min-width: 1000px) {
+  .pb-workspace-styles-surface[data-view='문서 작성'] {
+    height: calc(100dvh - 104px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .editorSplit {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .documentStage {
+    min-height: 0;
+    overflow: auto;
+  }
+  .writeSidebar {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .writeSidebar > [data-slot='tabs'] {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .writeSidebar [data-slot='tabs-content'] {
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+  .writeSidebarContent {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .writeSidebarContent[data-tab='문서 정보'] {
+    overflow: auto;
+  }
+  .writeTemplateGroups,
+  .writeBlockChoices {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+  .writeSidebarContent > :not(.writeTemplateGroups):not(.writeBlockChoices) {
+    flex-shrink: 0;
+  }
+}
+
+#document-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background: #f5f5f7;
+  padding: 12px 24px;
+}
+#document-toolbar:empty {
+  display: none;
+}
+#document-toolbar .writeFormattingToolbar {
+  margin: 0;
+  max-width: none;
+  border-radius: 10px;
+}
+
+.writeHoverPreview {
+  background: white;
+  border: 1px solid #e8e8ee;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px #18181b25;
+  padding: 14px;
+}
+.writeHoverPreview > small {
+  display: block;
+  color: #777;
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+.writeHoverPreview .writePreviewSheet {
+  border-radius: 8px;
+  overflow: hidden;
+}
+.writeHoverPreview .authoredThumb {
+  height: 260px;
+  background: #f7f7f9;
+}
+
+.writeSidebar [data-slot='tabs-content'][hidden] {
+  display: none !important;
+}

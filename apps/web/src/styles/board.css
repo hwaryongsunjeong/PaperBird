@@ -256,3 +256,91 @@
     }
   }
 }
+
+.pb-workspace-styles-surface[data-view='보드'] {
+  height: calc(100dvh - 108px);
+  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.boardScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 8px;
+}
+.boardLanes {
+  height: 100%;
+  align-items: stretch;
+}
+.boardLane {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+.boardLaneHeading {
+  position: sticky;
+  top: 0;
+  flex: none;
+  z-index: 2;
+  background: #f5f5f7;
+  margin-bottom: 10px;
+}
+.boardLaneHeading button {
+  background: transparent !important;
+  border: 0;
+  box-shadow: none;
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px;
+}
+.boardCardList {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 3px;
+}
+.boardCardList > * {
+  flex-shrink: 0;
+}
+.boardDocumentCard {
+  padding: 15px;
+  gap: 10px;
+}
+.boardCardTitle > a {
+  font-size: 14px;
+  line-height: 21px;
+}
+.boardCardMeta .boardType {
+  display: inline-flex;
+  padding: 4px 8px;
+}
+.boardCardFooter {
+  padding-top: 10px;
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  .pb-workspace-styles-surface[data-view='보드'] {
+    height: calc(100dvh - 112px);
+  }
+  .boardFilters {
+    gap: 5px;
+  }
+  .boardSearch {
+    width: 100%;
+  }
+}
+
+.pb-workspace-styles-surface[data-view='보드'] > :not(.boardScroll) {
+  flex-shrink: 0;
+}
+
+.pb-workspace-styles-surface[data-view='보드'] {
+  overflow: visible;
+}

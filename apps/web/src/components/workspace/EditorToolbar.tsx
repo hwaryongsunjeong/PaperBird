@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useBlockNoteEditor, useEditorState } from '@blocknote/react';
 import {
+  ListOrdered,
+  Quote,
+  Undo2,
+  Redo2,
   Bold,
   Italic,
   Underline,
@@ -14,7 +19,6 @@ import {
 import { WorkspaceDialog } from './WorkspaceDialog';
 import { Button } from '../ui/button';
 import type { EditorActions } from './RichEditor';
-import { blockContent } from './editorContent';
 
 export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
   const editor = useBlockNoteEditor();
@@ -33,117 +37,174 @@ export function EditorToolbar({ insert }: { insert: EditorActions['insert'] }) {
   });
   const [link, setLink] = useState<{ url: string; text: string } | null>(null);
   const [linkError, setLinkError] = useState('');
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => setTarget(document.getElementById('document-toolbar')), []);
+  const toolbar = (
+    <div
+      className="writeFormattingToolbar"
+      role="toolbar"
+      aria-label="문서 서식"
+    >
+      <select
+        aria-label="본문 유형"
+        value={blockType}
+        onChange={(event) => {
+          const value = event.target.value;
+          editor.updateBlock(
+            editor.getTextCursorPosition().block,
+            value === 'paragraph'
+              ? { type: 'paragraph' }
+              : {
+                  type: 'heading',
+                  props: { level: Number(value) as 1 | 2 | 3 },
+                },
+          );
+          editor.focus();
+        }}
+      >
+        <option value="paragraph">본문</option>
+        <option value="1">제목 1</option>
+        <option value="2">제목 2</option>
+        <option value="3">제목 3</option>
+      </select>
+      <span className="writeToolbarDivider" />
+      {(
+        [
+          ['bold', '굵게', Bold],
+          ['italic', '기울임', Italic],
+          ['underline', '밑줄', Underline],
+          ['strike', '취소선', Strikethrough],
+        ] as const
+      ).map(([style, label, Icon]) => (
+        <button
+          key={style}
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-pressed={!!styles[style]}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            editor.focus();
+            editor.toggleStyles({ [style]: true });
+          }}
+        >
+          <Icon size={15} />
+        </button>
+      ))}
+      <span className="writeToolbarDivider" />
+      <button
+        type="button"
+        aria-label="글머리 목록"
+        title="글머리 목록"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          editor.updateBlock(editor.getTextCursorPosition().block, {
+            type: 'bulletListItem',
+          });
+          editor.focus();
+        }}
+      >
+        <List size={16} />
+      </button>
+      {(
+        [
+          ['numberedListItem', '번호 목록', ListOrdered],
+          ['quote', '인용', Quote],
+        ] as const
+      ).map(([type, label, Icon]) => (
+        <button
+          key={type}
+          type="button"
+          aria-label={label}
+          title={label}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            editor.updateBlock(editor.getTextCursorPosition().block, { type });
+            editor.focus();
+          }}
+        >
+          <Icon size={15} />
+        </button>
+      ))}
+      <button
+        type="button"
+        aria-label="실행 취소"
+        title="실행 취소"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => editor.undo()}
+      >
+        <Undo2 size={15} />
+      </button>
+      <button
+        type="button"
+        aria-label="다시 실행"
+        title="다시 실행"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => editor.redo()}
+      >
+        <Redo2 size={15} />
+      </button>
+      <button
+        type="button"
+        aria-label="체크리스트 삽입"
+        title="체크리스트"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => insert([{ type: 'checkListItem', content: '' }])}
+      >
+        <ListChecks size={16} />
+      </button>
+      <button
+        type="button"
+        aria-label="표 삽입"
+        title="표"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() =>
+          insert([
+            {
+              type: 'table',
+              content: {
+                type: 'tableContent',
+                rows: [
+                  { cells: ['', '', ''] },
+                  { cells: ['', '', ''] },
+                  { cells: ['', '', ''] },
+                ],
+              },
+            },
+          ])
+        }
+      >
+        <Table2 size={15} />
+      </button>
+      <button
+        type="button"
+        aria-label="이미지 삽입"
+        title="이미지"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => insert([{ type: 'image' }])}
+      >
+        <ImageIcon size={15} />
+      </button>
+      <button
+        type="button"
+        aria-label="링크 삽입"
+        title="링크"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          setLinkError('');
+          setLink({
+            url: editor.getSelectedLinkUrl() ?? '',
+            text: editor.getSelectedText(),
+          });
+        }}
+      >
+        <LinkIcon size={15} />
+      </button>
+    </div>
+  );
   return (
     <>
-      <div
-        className="writeFormattingToolbar"
-        role="toolbar"
-        aria-label="문서 서식"
-      >
-        <select
-          aria-label="본문 유형"
-          value={blockType}
-          onChange={(event) => {
-            const value = event.target.value;
-            editor.updateBlock(
-              editor.getTextCursorPosition().block,
-              value === 'paragraph'
-                ? { type: 'paragraph' }
-                : {
-                    type: 'heading',
-                    props: { level: Number(value) as 1 | 2 | 3 },
-                  },
-            );
-            editor.focus();
-          }}
-        >
-          <option value="paragraph">본문</option>
-          <option value="1">제목 1</option>
-          <option value="2">제목 2</option>
-          <option value="3">제목 3</option>
-        </select>
-        <span className="writeToolbarDivider" />
-        {(
-          [
-            ['bold', '굵게', Bold],
-            ['italic', '기울임', Italic],
-            ['underline', '밑줄', Underline],
-            ['strike', '취소선', Strikethrough],
-          ] as const
-        ).map(([style, label, Icon]) => (
-          <button
-            key={style}
-            type="button"
-            aria-label={label}
-            title={label}
-            aria-pressed={!!styles[style]}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              editor.focus();
-              editor.toggleStyles({ [style]: true });
-            }}
-          >
-            <Icon size={15} />
-          </button>
-        ))}
-        <span className="writeToolbarDivider" />
-        <button
-          type="button"
-          aria-label="글머리 목록"
-          title="글머리 목록"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            editor.updateBlock(editor.getTextCursorPosition().block, {
-              type: 'bulletListItem',
-            });
-            editor.focus();
-          }}
-        >
-          <List size={16} />
-        </button>
-        <button
-          type="button"
-          aria-label="체크리스트 삽입"
-          title="체크리스트"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => insert(blockContent('체크리스트'))}
-        >
-          <ListChecks size={16} />
-        </button>
-        <button
-          type="button"
-          aria-label="표 삽입"
-          title="표"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => insert(blockContent('표'))}
-        >
-          <Table2 size={15} />
-        </button>
-        <button
-          type="button"
-          aria-label="이미지 삽입"
-          title="이미지"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => insert([{ type: 'image' }])}
-        >
-          <ImageIcon size={15} />
-        </button>
-        <button
-          type="button"
-          aria-label="링크 삽입"
-          title="링크"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            setLinkError('');
-            setLink({
-              url: editor.getSelectedLinkUrl() ?? '',
-              text: editor.getSelectedText(),
-            });
-          }}
-        >
-          <LinkIcon size={15} />
-        </button>
-      </div>
+      {target ? createPortal(toolbar, target) : toolbar}
       <WorkspaceDialog
         open={link !== null}
         onOpenChange={(open) => {

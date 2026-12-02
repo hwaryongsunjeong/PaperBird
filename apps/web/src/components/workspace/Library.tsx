@@ -3,7 +3,7 @@ import { findIndustryTemplate } from './industryTemplates';
 import { Button } from '../ui/button';
 import { useStored } from './useStored';
 import { GalleryCard } from './GalleryCard';
-import { ArrowRight, Plus, Search } from 'lucide-react';
+import { ArrowRight, Plus, Search, FileText, Blocks } from 'lucide-react';
 import Link from 'next/link';
 import {
   useCallback,
@@ -83,6 +83,10 @@ export function Library({
         ...custom.map((item) => item.id),
       ]
     : [...blocks, ...custom.map((item) => item.id)];
+  const [recentUsed, setRecentUsed] = useStored<string[]>(
+    space + '/recent-' + kind,
+    [],
+  );
   const previewId = chosen || (template ? 'weekly-report' : blocks[0]);
   const chosenCustom = customTemplate(custom, previewId);
   const nameOf = (id: string) =>
@@ -94,15 +98,15 @@ export function Library({
     .replace(/\s*템플릿$/, '')
     .toLocaleLowerCase();
   const inTab = (id: string, selected: string) => {
-    if (selected === 'My Templates' || selected === '별표')
+    if (selected === '즐겨찾기') return starIds.includes(id);
+    if (selected === 'My Templates')
       return (
-        starIds.includes(id) ||
-        (template &&
-          (!!customTemplate(custom, id) ||
-            (space === 'demo' && findTemplate(id)?.author === '이승열')))
+        template &&
+        (!!customTemplate(custom, id) ||
+          (space === 'demo' && findTemplate(id)?.author === '이승열'))
       );
-    if (selected === 'Popular') return (findTemplate(id)?.uses ?? 0) >= 20;
-    if (template && !['All', 'My Templates', 'Popular'].includes(selected))
+
+    if (template && !['All', 'My Templates', '즐겨찾기'].includes(selected))
       return (findIndustryTemplate(id)?.category ?? '공통 업무') === selected;
     return (
       template ||
@@ -231,7 +235,7 @@ export function Library({
     ? [
         'All',
         'My Templates',
-        'Popular',
+        '즐겨찾기',
         '게임 기획',
         '개발·QA',
         '라이브 운영',
@@ -245,7 +249,7 @@ export function Library({
         '표·레이아웃',
         '텍스트',
         '게임 업무',
-        '별표',
+        '즐겨찾기',
       ];
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
@@ -325,7 +329,7 @@ export function Library({
               }}
               label={(value) => (
                 <>
-                  {value === '별표' ? '즐겨찾기' : value}{' '}
+                  {value === '즐겨찾기' ? '즐겨찾기' : value}{' '}
                   <span className="libraryFilterCount">
                     {items.filter((id) => inTab(id, value)).length}
                   </span>
@@ -412,8 +416,54 @@ export function Library({
             </div>
           )}
         </div>
-        {
+        {!chosen ? (
+          <aside className="libraryPreview libraryIntro">
+            <span className="libraryIntroIcon">
+              {template ? <FileText size={26} /> : <Blocks size={26} />}
+            </span>
+            <h2>
+              {template ? '어떤 문서를 만들까요?' : '필요한 블록을 골라보세요'}
+            </h2>
+            <p>
+              왼쪽에서 양식을 선택하면 여기에서 실제 구성을 살펴볼 수 있어요.
+            </p>
+            <ol>
+              <li>업무에 맞는 양식 찾기</li>
+              <li>본문 미리보기로 구성 확인하기</li>
+              <li>사용하거나 복제해서 내 양식 만들기</li>
+            </ol>
+            {recentUsed.some((id) => items.includes(id)) && (
+              <section>
+                <h3>최근 사용한 양식</h3>
+                {recentUsed
+                  .filter((id) => items.includes(id))
+                  .slice(0, 5)
+                  .map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => {
+                        setSearch('');
+                        setQ('');
+                        setTab(template ? 'All' : '전체');
+                        select(id);
+                      }}
+                    >
+                      {nameOf(id)} <span>→</span>
+                    </button>
+                  ))}
+              </section>
+            )}
+          </aside>
+        ) : (
           <LibraryPreview
+            onUse={() =>
+              setRecentUsed((current) =>
+                [previewId, ...current.filter((id) => id !== previewId)].slice(
+                  0,
+                  10,
+                ),
+              )
+            }
             name={nameOf(previewId)}
             label={
               template
@@ -457,7 +507,7 @@ export function Library({
             onEdit={chosenCustom ? () => setDraft(chosenCustom) : undefined}
             onDuplicate={duplicate}
           />
-        }
+        )}
       </div>
     </Workspace>
   );

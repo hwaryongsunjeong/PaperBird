@@ -2,20 +2,19 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Brand } from '../AuthLayout';
 import { Site } from './PublicLayout';
 export function Missing() {
   const router = useRouter();
   return (
     <Site className="missingPage">
-      <header>
-        <Brand />
-        <Link href="/login">로그인</Link>
-      </header>
       <section
         style={{
           maxWidth: 792,
-          margin: 'clamp(32px,6vh,64px) auto',
+          minHeight: '100dvh',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          margin: 'auto',
           padding: 16,
           textAlign: 'center',
         }}

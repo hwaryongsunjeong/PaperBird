@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { Info, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Network, List, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { Button } from '../ui/button';
 import {
   DropdownMenu,
@@ -88,77 +88,6 @@ const seed = names.map((name, i) => ({
   ][i],
 }));
 
-function RoleInfo() {
-  const [open, setOpen] = useState(false),
-    [pinned, setPinned] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setPinned(false);
-      }
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        ref.current?.querySelector('button')?.focus();
-        setOpen(false);
-        setPinned(false);
-      }
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [open]);
-  return (
-    <div
-      className="memberRoleInfo"
-      ref={ref}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => !pinned && setOpen(false)}
-    >
-      <button
-        aria-label="역할 안내"
-        aria-expanded={open}
-        aria-describedby={open ? 'member-role-help' : undefined}
-        onFocus={() => setOpen(true)}
-        onBlur={(e) => {
-          if (
-            !pinned &&
-            !e.currentTarget.parentElement?.contains(e.relatedTarget)
-          )
-            setOpen(false);
-        }}
-        onClick={() => {
-          setPinned(!pinned);
-          setOpen(!pinned);
-        }}
-      >
-        <Info size={18} />
-      </button>
-      {open && (
-        <div id="member-role-help" role="tooltip" className="memberRoleHelp">
-          <b>역할별 권한</b>
-          <p>
-            <strong>임원 · 관리자</strong> 구성원 초대와 스페이스 설정을
-            관리해요.
-          </p>
-          <p>
-            <strong>팀장</strong> 팀의 문서를 검토하고 확정해요.
-          </p>
-          <p>
-            <strong>직원</strong> 문서를 작성하고 검토를 요청해요.
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function Members({
   base,
   space,
@@ -169,6 +98,37 @@ export function Members({
   invite?: boolean;
 }) {
   const [members, setMembers] = useStored(base + '/members', seed);
+  const [removed] = useStored<
+    { member: (typeof seed)[number]; removedAt: number }[]
+  >(base + '/removed-members', []);
+  const [view, setView] = useState<'chart' | 'list'>('chart');
+  const [showRemoved, setShowRemoved] = useState(false);
+  const recoverable = removed.filter(
+    (entry) => Date.now() - entry.removedAt < 30 * 86400000,
+  );
+  const changeMembership = (next: typeof seed, archive: typeof removed) => {
+    const memberKey = 'pb-ui-' + base + '/members',
+      archiveKey = 'pb-ui-' + base + '/removed-members';
+    let oldMembers: string | null = null,
+      oldArchive: string | null = null;
+    try {
+      oldMembers = sessionStorage.getItem(memberKey);
+      oldArchive = sessionStorage.getItem(archiveKey);
+      sessionStorage.setItem(archiveKey, JSON.stringify(archive));
+      sessionStorage.setItem(memberKey, JSON.stringify(next));
+      window.dispatchEvent(new Event('pb-storage'));
+      return true;
+    } catch {
+      try {
+        if (oldMembers === null) sessionStorage.removeItem(memberKey);
+        else sessionStorage.setItem(memberKey, oldMembers);
+        if (oldArchive === null) sessionStorage.removeItem(archiveKey);
+        else sessionStorage.setItem(archiveKey, oldArchive);
+      } catch {}
+      M('변경을 저장하지 못했어요. 다시 시도해 주세요.');
+      return false;
+    }
+  };
   const [roleFilter, setRoleFilter] = useState('전체'),
     [q, Q] = useState(''),
     [msg, M] = useState('');
@@ -188,7 +148,6 @@ export function Members({
   );
   return (
     <Workspace title="구성원" space={space}>
-      <RoleInfo />
       <p className="memberSubtitle">
         {sampleName(space)} 스페이스에 있는 사람들이에요
       </p>
@@ -207,22 +166,83 @@ export function Members({
           초대하기
         </Button>
       </div>
-      <Tabs
-        items={roles}
-        value={roleFilter}
-        onChange={setRoleFilter}
-        label={(role) => (
-          <>
-            {role}
-            <span className="memberFilterCount">
-              {role === '전체'
-                ? members.length
-                : members.filter((m) => m.role === role).length}
-            </span>
-          </>
-        )}
-      />
-      <div className="scroll memberTable">
+      <div className="memberFilterBar">
+        <Tabs
+          items={roles}
+          value={roleFilter}
+          onChange={setRoleFilter}
+          label={(role) => (
+            <>
+              {role}
+              <span className="memberFilterCount">
+                {role === '전체'
+                  ? members.length
+                  : members.filter((m) => m.role === role).length}
+              </span>
+            </>
+          )}
+        />
+        <div
+          className="memberViewSwitch"
+          role="group"
+          aria-label="구성원 보기 방식"
+        >
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="조직도 보기"
+            aria-pressed={view === 'chart'}
+            onClick={() => setView('chart')}
+          >
+            <Network size={18} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="리스트 보기"
+            aria-pressed={view === 'list'}
+            onClick={() => setView('list')}
+          >
+            <List size={18} />
+          </Button>
+        </div>
+      </div>
+      {view === 'chart' && (
+        <div className="memberOrgChart">
+          {roles
+            .slice(1)
+            .filter((role) => filtered.some((m) => m.role === role))
+            .map((role) => (
+              <section key={role}>
+                <h2>
+                  {role}
+                  <small>
+                    {filtered.filter((m) => m.role === role).length}
+                  </small>
+                </h2>
+                <div>
+                  {filtered
+                    .filter((m) => m.role === role)
+                    .map((m) => (
+                      <article key={m.email}>
+                        <UserAvatar name={m.name} />
+                        <div>
+                          <b>{m.name}</b>
+                          <span>
+                            {jobs[seed.findIndex((s) => s.email === m.email)] ||
+                              '직무 미등록'}
+                          </span>
+                          <small>{m.email}</small>
+                        </div>
+                      </article>
+                    ))}
+                </div>
+              </section>
+            ))}
+          {!filtered.length && <p>검색 조건에 맞는 구성원이 없어요.</p>}
+        </div>
+      )}
+      <div className="scroll memberTable" hidden={view !== 'list'}>
         <table>
           <colgroup>
             {['30.3%', '8.7%', '19.3%', '9.2%', '25.5%', '7%'].map((width) => (
@@ -339,6 +359,62 @@ export function Members({
           </tbody>
         </table>
       </div>
+      <section className="removedMembers">
+        <Button
+          variant="outline"
+          onClick={() => setShowRemoved(!showRemoved)}
+          aria-expanded={showRemoved}
+        >
+          제거한 구성원 · {recoverable.length}
+        </Button>
+        {showRemoved && (
+          <div>
+            <p>
+              제거한 날부터 30일 이내에 이전 역할로 복구할 수 있어요. 현재는 이
+              브라우저의 프리뷰에 적용됩니다.
+            </p>
+            {recoverable.map((entry) => (
+              <article key={entry.member.email}>
+                <UserAvatar name={entry.member.name} />
+                <div>
+                  <b>{entry.member.name}</b>
+                  <small>
+                    {entry.member.email} ·{' '}
+                    {Math.max(
+                      0,
+                      30 -
+                        Math.floor((Date.now() - entry.removedAt) / 86400000),
+                    )}
+                    일 남음
+                  </small>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    if (
+                      changeMembership(
+                        [
+                          ...members.filter(
+                            (m) => m.email !== entry.member.email,
+                          ),
+                          entry.member,
+                        ],
+                        removed.filter(
+                          (e) => e.member.email !== entry.member.email,
+                        ),
+                      )
+                    )
+                      M('구성원을 복구했어요.');
+                  }}
+                >
+                  복구
+                </Button>
+              </article>
+            ))}
+            {!recoverable.length && <p>복구할 구성원이 없어요.</p>}
+          </div>
+        )}
+      </section>
       {msg && (
         <p role="status" className="managementToast">
           {msg}
@@ -361,6 +437,7 @@ export function Members({
         onOpenChange={(open) => !open && setRemoving(null)}
       >
         <p>{removing?.name} 님을 이 스페이스에서 제거할까요?</p>
+        <p>제거한 구성원은 30일 이내에 복구할 수 있어요.</p>
         <div className="actions">
           <Button variant="outline" onClick={() => setRemoving(null)}>
             취소
@@ -369,12 +446,16 @@ export function Members({
             onClick={() => {
               if (
                 removing &&
-                setMembers((current) =>
-                  current.filter((m) => m.email !== removing.email),
+                changeMembership(
+                  members.filter((m) => m.email !== removing.email),
+                  [
+                    ...removed.filter((e) => e.member.email !== removing.email),
+                    { member: removing, removedAt: Date.now() },
+                  ],
                 )
               ) {
                 setRemoving(null);
-                M('스페이스에서 제거했어요.');
+                M('제거했어요. 30일 이내에 복구할 수 있어요.');
               }
             }}
           >
