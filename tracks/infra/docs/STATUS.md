@@ -43,4 +43,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - 담당자 결정에 따라 현재 IAM 사용자 네 명의 CodeBuild plan·apply 로그 읽기를 허용했다. 향후 추가 사용자는 별도 제한한다. 운영 buildspec의 plan 결과 본문 출력을 확인했다. 기존 두 버킷의 plans/ 객체 버전은 모두 삭제했다.
 - CodeBuild apply 시험용 EC2의 생성·종료를 확인했으며 자원·state·임시 IAM 권한을 정리했다. 시험 전용 Terraform 선언을 제거한다. 실행 상세는 #49와 인프라 콘솔 문서 PR을 따른다.
 - state key를 `foundation/terraform.tfstate`, `cluster/terraform.tfstate`로 단순화하는 변경을 준비했다. 실제 foundation state는 기존 `prod/` 경로에 있으며 새·기존 경로의 역할 권한 및 삭제 거부를 준비했다. 격리 state의 S3 복사와 새 backend 초기화는 성공했지만 운영 이관은 하지 않았다.
-- 두 CodeBuild 프로젝트에 `TF_ROOT=example`, `TF_VAR_example=example`을, apply 프로젝트에 `PLAN_KEY=example`을 추가했다. `TF_VAR_example`은 선언되지 않아 Terraform이 무시하는 예시다. apply에 `PLAN_KEY` 하나만 입력하는 buildspec은 개발·검증 중이며 운영 기본 설정은 아직 이전 방식이다.
+- 두 CodeBuild 프로젝트에 `TF_ROOT=foundation`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을, apply 프로젝트에 `PLAN_KEY=example`을 추가했다. `TF_VAR_example`은 선언되지 않아 Terraform이 무시하는 예시다. apply에 `TF_ROOT`와 UUID 또는 tfplan 파일명 `PLAN_KEY`만 입력하도록 buildspec을 변경하고 모의시험했다. 전체 S3 key 입력의 실제 무변경 apply는 성공했으나, 최종 파일명 입력 변경은 담당자 요청대로 AWS에서 추가 시험하지 않았다. 운영 기본 설정은 아직 이전 방식이다.

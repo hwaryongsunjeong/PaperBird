@@ -11,24 +11,23 @@ phases:
         umask 077
 
         # 1. CodeBuild 프로젝트에 고정한 계정·버킷과 자동 소스 정보를 검증한다.
-        : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}" "${PLAN_BUCKET:?}" "${CODEBUILD_BUILD_ID:?}"
+        : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${TF_ROOT:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}" "${PLAN_BUCKET:?}" "${CODEBUILD_BUILD_ID:?}"
         APPROVED_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
         [[ "$APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid commit' >&2; exit 1; }
         [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo 'Invalid account' >&2; exit 1; }
         [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo 'Plan and state buckets must differ' >&2; exit 1; }
         [[ "$CODEBUILD_BUILD_ID" =~ ^[a-zA-Z0-9_-]+:[0-9a-f-]{36}$ ]] || { echo 'Invalid build ID' >&2; exit 1; }
-        # 2. plan은 root를 선택하고, apply는 PLAN_KEY 하나에서 root와 plan 식별자를 얻는다.
+        # 2. 두 프로젝트 모두 TF_ROOT로 root를 선택한다. apply의 PLAN_KEY는 UUID 또는 파일명만 받는다.
+        case "$TF_ROOT" in foundation|cluster) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
         case "${CODEBUILD_BUILD_ID%%:*}" in
           paperbird-terraform-plan)
             action=plan
-            : "${TF_ROOT:?}"
-            case "$TF_ROOT" in foundation|cluster) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
             ;;
           paperbird-terraform-apply)
             action=apply
             : "${PLAN_KEY:?}"
-            [[ "$PLAN_KEY" =~ ^(foundation|cluster)/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tfplan$ ]] || { echo 'Invalid plan key' >&2; exit 1; }
-            export TF_ROOT="${PLAN_KEY%%/*}"
+            [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || { echo 'Invalid plan filename' >&2; exit 1; }
+            export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
             ;;
           *) echo 'Unexpected CodeBuild project' >&2; exit 1 ;;
         esac
@@ -71,14 +70,14 @@ phases:
         }
 
         # 5. 한 번의 GET으로 저장 plan과 해당 버전의 메타데이터를 함께 받는다.
-        # 사람은 key만 선택하고, 소스·계정·root·생성 빌드·해시는 실행기가 검증한다.
+        # 사람이 선택한 TF_ROOT와 파일명으로 S3 key를 조합하고, 소스·계정·생성 빌드·해시는 실행기가 검증한다.
         if [[ "$action" == apply ]]; then
-          aws s3api get-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$PLAN_KEY" "$execution_dir/plan.tfplan" >"$work_dir/download.json"
+          plan_key="$TF_ROOT/$PLAN_KEY"
+          aws s3api get-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$plan_key" "$execution_dir/plan.tfplan" >"$work_dir/download.json"
           plan_version=$(python3 - "$work_dir/download.json" "$execution_dir/plan.tfplan" <<'PYTHON'
         import hashlib, json, os, pathlib, re, sys
         response = json.loads(pathlib.Path(sys.argv[1]).read_text())
-        key = os.environ["PLAN_KEY"]
-        plan_id = key.rsplit("/", 1)[1].removesuffix(".tfplan")
+        plan_id = os.environ["PLAN_KEY"].removesuffix(".tfplan")
         metadata = response.get("Metadata", {})
         expected = {"commit": os.environ["CODEBUILD_RESOLVED_SOURCE_VERSION"], "root": os.environ["TF_ROOT"], "account": os.environ["EXPECTED_ACCOUNT_ID"], "state-bucket": os.environ["STATE_BUCKET"], "plan-build-id": "paperbird-terraform-plan:" + plan_id, "terraform": "1.17.2", "platform": "linux_amd64"}
         version = response.get("VersionId")
@@ -115,4 +114,4 @@ phases:
         plan_key="$TF_ROOT/${CODEBUILD_BUILD_ID##*:}.tfplan"
         version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$plan_key" --if-none-match '*' --body "$execution_dir/plan.tfplan" --server-side-encryption AES256 --metadata "sha256=$plan_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT,account=$EXPECTED_ACCOUNT_ID,state-bucket=$STATE_BUCKET,plan-build-id=$CODEBUILD_BUILD_ID,terraform=1.17.2,platform=linux_amd64" --query VersionId --output text)
         [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo 'Plan version missing' >&2; exit 1; }
-        printf 'commit=%s root=%s PLAN_KEY=%s plan_version=%s plan_sha256=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$plan_key" "$version" "$plan_sha"
+        printf 'commit=%s root=%s PLAN_KEY=%s plan_version=%s plan_sha256=%s s3_key=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "${CODEBUILD_BUILD_ID##*:}.tfplan" "$version" "$plan_sha" "$plan_key"

@@ -38,7 +38,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 ## 1. 준비물과 역할
 
-두 CodeBuild 프로젝트에 `TF_ROOT=example`, `TF_VAR_example=example`을 미리 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. 모두 실행 방법을 보여 주는 자리표시자다. plan 실행 시 `TF_ROOT`를 실제 root로 바꿔야 하며, apply는 이후 저장 plan key 하나로 식별하도록 변경 중이다. `TF_VAR_example`에 해당하는 Terraform 입력 변수는 현재 없으므로 Terraform은 이를 무시한다. 실제 입력 변수가 추가되면 그 변수명과 값으로 별도 설정해야 한다. 운영 buildspec은 아직 기존 네 개의 plan 식별 입력을 요구한다.
+두 CodeBuild 프로젝트에 `TF_ROOT=foundation`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. cluster 작업에는 `TF_ROOT`를 `cluster`로 바꾼다. `TF_VAR_example`은 자리표시자로, 일치하는 Terraform 변수가 없어 무시된다. 현재 환경은 하나이며 별도의 환경 선택값을 입력하지 않는다. 리전 변경은 환경변수뿐 아니라 backend·검증·state 및 AWS 리소스 이관을 함께 검토해야 한다. 운영 buildspec은 아직 이전 네 개의 plan 식별 입력을 요구한다.
 
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
 2. 수동 생성한 Terraform state 버킷의 이름과 상태를 확인한다. 버전 관리, SSE-S3 암호화와 퍼블릭 액세스 차단이 필요하다. state·잠금과 결과물 보호 설정은 [Terraform 원격 state](./terraform-state.md)를 따른다.
@@ -121,7 +121,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/foundation/*` 및 `cluster/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용한다. 새 `foundation/` 경로에서 plan 역할의 읽기 거부와 apply 역할의 버전 읽기 허용도 실제 요청으로 확인했다. `foundation/`과 `cluster/`에 각각 현재 버전 15일 만료와 비최신 버전 1일 삭제, 빈 삭제 마커 정리 규칙을 적용했다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
 
-저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. 변경 중인 apply 빌드는 사람이 `PLAN_KEY` 하나만 입력하면 key에서 root와 빌드 ID를 추출하고, 다운로드한 객체의 버전·해시·대상 정보를 자동 검증한다. 운영 buildspec은 아직 이전 입력 방식을 사용한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 담당자가 직접 시작한 apply 빌드 `e71be8c9-6f1e-4b5e-a50b-13ec0722ea12`에서 별도 CodeBuild 환경으로 해당 plan과 provider를 재현해 적용했고, 빌드 로그의 추가·변경·삭제 0개와 state의 관리 리소스 0개를 확인했다. 임시 buildspec 버전은 삭제했다. 무변경 plan에 대한 시험이며 리소스 변경 plan과 stale plan의 실제 거부는 미검증이다. PR #106 병합 후 두 프로젝트의 운영 기본 설정에 반영했다.
+저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. 변경 중인 apply 빌드는 프로젝트의 `TF_ROOT`와 사람이 입력한 `PLAN_KEY` 파일명으로 S3 key를 구성하고, 객체 버전·해시·대상 정보를 자동 검증한다. `PLAN_KEY`에는 UUID 또는 `UUID.tfplan`을 입력한다. 운영 buildspec은 아직 이전 입력 방식을 사용한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 이전 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 담당자가 직접 시작한 apply 빌드 `e71be8c9-6f1e-4b5e-a50b-13ec0722ea12`에서 별도 CodeBuild 환경으로 해당 plan과 provider를 재현해 적용했고, 빌드 로그의 추가·변경·삭제 0개와 state의 관리 리소스 0개를 확인했다. 임시 buildspec 버전은 삭제했다. 무변경 plan에 대한 시험이며 리소스 변경 plan과 stale plan의 실제 거부는 미검증이다. PR #106 병합 후 두 프로젝트의 운영 기본 설정에 반영했다.
 
 ## 2. GitHub 연결 만들기
 
@@ -293,7 +293,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 1. GitHub의 `develop` 최신 커밋 전체 SHA를 확인한다. CodeBuild의 **paperbird-terraform-plan → Start build with overrides**를 선택하고 Source version을 `develop` 또는 해당 최신 SHA로 지정한다. CodeBuild가 받은 SHA가 실행 시점의 `develop` HEAD와 다르면 실패한다.
 2. 환경 변수 override에 `TF_ROOT=foundation`을 넣고 **Start build**를 선택한다. `STATE_BUCKET`, `EXPECTED_ACCOUNT_ID`는 프로젝트에 설정된 값을 사용한다. buildspec 자체나 서비스 역할은 override하지 않는다.
-3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 새 buildspec에서는 **Build logs**에 plan 본문과 `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`이 출력된다. plan 본문을 검토하고 세 식별자를 기록한다. 현재 운영 buildspec에서 plan 본문 출력을 확인했다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
+3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 변경 중인 buildspec에서는 **Build logs**에 plan 본문과 복사할 `PLAN_KEY` 파일명이 출력된다. plan 본문을 검토한 뒤 이 파일명을 기록한다. 현재 운영 buildspec은 네 개의 plan 식별 입력을 출력한다. 현재 운영 buildspec에서 plan 본문 출력을 확인했다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
 4. 저장 plan은 `paperbird-tfplan-prod`의 `foundation/<빌드 UUID>.tfplan`에 암호화 저장된다. plan에는 민감한 값이 포함될 수 있어 루트와 apply 역할만 객체를 읽는다. 현재 버전 만료 기준은 15일이다. 이전 `plans/` 객체 버전은 담당자 승인으로 삭제했다.
 5. `foundation`을 확인한 뒤 같은 절차로 `TF_ROOT=cluster`를 지정한다. `develop`이 바뀌었다면 최신 SHA로 두 plan을 다시 만든다. plan은 apply가 아니며 AWS 리소스를 생성하지 않는다.
 
@@ -407,7 +407,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 1. 같은 SHA와 root, 입력값으로 실행한 plan을 루트 계정으로 확인하고 필요한 권한과 대상 계정·리전을 확인한다.
 2. **CodeBuild → Build projects → `paperbird-terraform-apply` → Start build with overrides**를 연다. Source version에 확인한 전체 SHA를 입력한다.
-3. 현재 운영 buildspec에서는 `TF_ROOT`, `EXPECTED_COMMIT`, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`이 필요하다. 변경 중인 buildspec이 반영되면 `PLAN_KEY`만 검토한 plan의 전체 key로 바꾼다. 예: `cluster/<빌드 UUID>.tfplan`. key에서 root를 자동 추출하므로 apply에서 `TF_ROOT=example`을 바꿀 필요가 없다. plan 생성 시에는 `TF_ROOT`를 실제 root로 바꾼다.
+3. 현재 운영 buildspec에서는 `TF_ROOT`, `EXPECTED_COMMIT`, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`이 필요하다. 변경 중인 buildspec이 반영되면 `TF_ROOT`를 plan의 root로, `PLAN_KEY`를 plan 로그의 UUID 또는 `UUID.tfplan` 파일명으로 지정한다. `TF_ROOT` 기본값은 `foundation`이며 cluster 작업에서만 변경한다. 나머지 네 값은 사용자가 입력하지 않는다.
 4. **Start build**를 누르면 지정된 저장 plan을 검증해 적용한다. Build details의 상태·SHA와 Build logs의 적용 결과를 확인한다. 진단 사본은 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`에 저장한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
 
 `foundation` 변경을 먼저 plan·apply하고 완료와 실제 결과를 확인한 다음 `cluster`를 진행한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. 두 root는 서로 다른 state이므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
@@ -415,3 +415,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 apply 실패 또는 결과 저장 실패 시 재실행 전 AWS 실자원과 state를 대조한다. 일부 자원이 생성됐거나 state가 갱신됐을 수 있으므로 기존 plan의 결과를 그대로 가정하지 않고 새로운 plan을 확인한다. plan과 apply 사이에 `develop`이 바뀌면 새 SHA로 다시 plan한다.
 
 CodeBuild가 실패하면 빌드 단계와 로그의 오류를 확인한다. Terraform init·plan·show 상세 오류가 있다면 루트로 S3의 `plan-diagnostics/<root>/<빌드 UUID>/`를 확인한다. 계정 불일치, `develop` SHA 변경, 권한 거부를 구분해 원인을 고친 뒤 새 plan을 실행한다. 잠금 충돌이나 실패한 apply 후에는 기존 plan을 반복 적용하지 않고 상태를 확인하고 새 plan을 검토한다. 민감한 plan·진단 내용은 PR이나 공개 로그에 붙이지 않는다.
+
+## 단일 key 입력 검증
+
+이전 제안의 전체 S3 key 입력은 담당자가 콘솔에서 시작한 apply 빌드 `8d7dc991-6716-4213-bdd1-f993b74a3c34`로 무변경 적용을 확인했다. 이후 담당자 요청에 따라 `TF_ROOT`와 파일명만 입력하는 방식으로 변경했으며, 두 root와 UUID·확장자 유무 및 잘못된 입력·해시 거부는 로컬 모의시험으로 확인했다. 이 마지막 입력 변경은 담당자 요청대로 추가 AWS 빌드 시험을 하지 않았다. 새 buildspec 및 backend 경로는 아직 배포 전이다.
