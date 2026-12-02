@@ -138,10 +138,10 @@ export function AppFrame({
   const compact = preferredCompact ?? narrow;
   const [opened, setOpened] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [groups, setGroups] = useStored<Record<string, boolean>>(
-    'sidebar-groups',
-    { 문서: true, 멤버: true },
-  );
+  const [profile] = useStored('profile', {
+    name: '이승열',
+    email: 'seungyeol@raongames.io',
+  });
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
   const [menuPath, setMenuPath] = useState(path);
   if (menuPath !== path) {
@@ -220,7 +220,7 @@ export function AppFrame({
       ? ['templates', 'blocks', 'reports', 'docs'].some((part) =>
           path.startsWith(base + '/' + part),
         )
-      : path.startsWith(base + '/members');
+      : path.startsWith(base + '/members') || path === base + '/settings';
   }
   return (
     <>
@@ -292,17 +292,8 @@ export function AppFrame({
               className="pb-shell-menu spaceMenu"
               side={compact ? 'right' : 'bottom'}
               align="start"
-              sideOffset={8}
+              sideOffset={16}
             >
-              {sample && (
-                <>
-                  <DropdownMenuLabel>
-                    라온게임즈 <Check size={14} aria-label="현재 회사" />
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <DropdownMenuLabel>내 스페이스</DropdownMenuLabel>
               {availableSpaces.map((space, i) => (
                 <DropdownMenuItem key={space.name} asChild>
                   <Link
@@ -325,15 +316,14 @@ export function AppFrame({
                   </Link>
                 </DropdownMenuItem>
               ))}
-              {!availableSpaces.length && (
-                <DropdownMenuItem asChild>
-                  <Link href="/onboarding/space">스페이스 만들기</Link>
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem asChild className="addSpaceItem">
+                <Link href="/onboarding/space">+ 스페이스 추가하기</Link>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <div className="sidebarSeparator" role="separator" />
           <nav aria-label="홈 메뉴">
-            <ShellTooltip label="홈">
+            <ShellTooltip label="홈" disabled={!compact} side="right">
               <Link
                 href={homeUrl}
                 aria-label="홈"
@@ -344,7 +334,7 @@ export function AppFrame({
                 <span className="wide">홈</span>
               </Link>
             </ShellTooltip>
-            <ShellTooltip label="보드">
+            <ShellTooltip label="보드" disabled={!compact} side="right">
               <Link
                 href={base + '/board'}
                 aria-label="보드"
@@ -366,7 +356,7 @@ export function AppFrame({
             ].map(([label, ...items]) => {
               const Icon = label === '문서' ? File : Users;
               const active = groupActive(label);
-              const expanded = groupToggles[label] ?? (active || groups[label]);
+              const expanded = groupToggles[label] ?? active;
               const links = items.map((item) => (
                 <Link
                   key={item}
@@ -426,10 +416,6 @@ export function AppFrame({
                         ...current,
                         [label]: !expanded,
                       }));
-                      setGroups((current) => ({
-                        ...current,
-                        [label]: !expanded,
-                      }));
                     }}
                   >
                     <Icon size={18} />
@@ -450,7 +436,7 @@ export function AppFrame({
                 </div>
               );
             })}
-            <ShellTooltip label="설정">
+            <ShellTooltip label="설정" disabled={!compact} side="right">
               <Link
                 href={base + '/settings'}
                 aria-label="설정"
@@ -472,31 +458,43 @@ export function AppFrame({
                 type="button"
                 aria-label="내 계정 메뉴"
               >
-                <UserAvatar name="이승열" size="profile" online />
+                <UserAvatar
+                  name={profile.name || '이승열'}
+                  size="profile"
+                  online
+                />
                 <span className="wide">
-                  <b>{sample ? '이승열' : '내 정보'}</b>
-                  {sample && <small>seungyeol@raongames.io</small>}
+                  <b>{profile.name || '이승열'}</b>
+                  <small>{profile.email || 'seungyeol@raongames.io'}</small>
                 </span>
-                {sample && <span className="roleTag wide">임원</span>}
+                <span className="roleTag">임원</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              className="pb-shell-menu profileMenu"
-              side={compact ? 'right' : 'top'}
+              className="pb-shell-menu profileMenu min-w-[220px] rounded-xl border-[#454149] bg-[#2b282f] p-1.5 text-[#f4f1f4]"
+              side="right"
               align="start"
-              sideOffset={8}
+              sideOffset={16}
             >
               {[
                 ['프로필', '/me'],
                 ['계정 설정', '/me'],
                 ['계정 전환', '/login'],
               ].map(([label, href]) => (
-                <DropdownMenuItem key={label} asChild>
+                <DropdownMenuItem
+                  key={label}
+                  asChild
+                  className="focus:bg-[#423a45] focus:text-white"
+                >
                   <Link href={href}>{label}</Link>
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" asChild>
+              <DropdownMenuItem
+                variant="destructive"
+                asChild
+                className="text-red-300 data-[variant=destructive]:text-red-300 focus:bg-[#423a45]"
+              >
                 <Link href="/login">로그아웃</Link>
               </DropdownMenuItem>
             </DropdownMenuContent>

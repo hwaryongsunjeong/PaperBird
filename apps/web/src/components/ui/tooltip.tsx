@@ -17,7 +17,7 @@ export function Tooltip({
 export const TooltipTrigger = Primitive.Trigger;
 export function TooltipContent({
   className,
-  sideOffset = 8,
+  sideOffset = 16,
   ...props
 }: React.ComponentProps<typeof Primitive.Content>) {
   return (
@@ -25,7 +25,7 @@ export function TooltipContent({
       <Primitive.Content
         sideOffset={sideOffset}
         className={cn(
-          'z-[100] max-w-64 rounded-lg bg-[#18181B] px-3 py-2 text-xs leading-relaxed text-white shadow-sm animate-in fade-in-0 duration-100',
+          'z-[100] max-w-64 rounded-lg border border-[#454149] bg-[#2B282F] px-3 py-2 text-xs font-medium leading-relaxed text-[#F4F1F4] shadow-md animate-in fade-in-0 duration-100',
           className,
         )}
         {...props}
