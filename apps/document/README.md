@@ -1,5 +1,54 @@
-# Document
+# Document API
 
-풀스택이 담당하는 NestJS API다. 템플릿, 문서, 칸반, 검토·승인, 문서 권한, 자동 작성과 알림을 맡는다. MySQL `document` 스키마와 S3 확정 문서 스냅샷을 소유한다. 검색과 출처 열람에 필요한 문서 권한을 최종 판단한다.
+NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 및 감사 이력을 소유한다. Identity 테이블을 직접 읽거나 교차 스키마 FK/JOIN을 사용하지 않는다. Identity의 사용자용 조회 API에 요청 세션을 전달해 현재 사용자와 구성원 사실을 확인하고, Document에서 문서 권한을 결정한다. Identity 장애 시 권한을 추정하지 않고 503을 반환한다.
 
-현재는 README만 있다. 서비스 경계는 [SPEC](../../docs/SPEC.md)을 따른다.
+실행은 [Identity 로컬 런처](../identity/README.md)를 따른다. 개별 실행은 `DOCUMENT_DB_HOST/PORT/NAME/USER/PASSWORD`, `IDENTITY_URL`, `WEB_ORIGIN`, 선택적인 `DOCUMENT_DB_CA`를 실행 환경에 제공하고 `pnpm --filter @paperbird/document migrate`, `seed`, `start` 순서로 진행한다.
+
+## 공통
+
+아래 접두사는 `/v1/spaces/:spaceId`. GET은 현재 스페이스 접근 권한을 요구한다. POST/PATCH/DELETE는 추가로 Origin과 세션에 연결된 CSRF 토큰을 확인한다. 목록은 `{items,nextCursor}`이고 `cursor`, `limit`(1–100, 기본 30), `q`, 카탈로그의 `category`를 받는다.
+
+내용은 `{schemaVersion:1,blocks:[...]}` 형식의 BlockNote JSON이다. 본문 문자열은 서버가 해당 JSON에서 파생하며 별도 클라이언트 body를 받지 않는다. 최대 800KB, 2,000개 최상위 블록, 블록 깊이 10 및 전체 값 깊이/개수 제한을 적용한다. 지원 블록 유형을 제한하고 링크·미디어 URL은 HTTP/HTTPS만 허용한다. 서버가 URL을 가져오거나 임의 HTML을 실행하지 않는다.
+
+## 카탈로그
+
+`/templates`, `/blocks`: GET 목록 / POST 작성.
+`/templates/:id`, `/blocks/:id`: GET 상세 / PATCH 수정 / DELETE 삭제.
+
+작성: `{name,description?,category,content,reportType?,requiredFields?}`. requiredFields는 `title/body/reviewerId`. 수정은 변경 필드와 `version`을, 삭제는 `{version}`을 보낸다. 회사 양식만 수정할 수 있고 작성자 또는 관리자에게 허용한다. 시스템 양식은 읽기 전용이다. 작업과 감사 이력은 같은 트랜잭션에 저장한다.
+
+`catalog.json`은 PaperBird가 작성한 프론트 양식을 구조화한 시드다. `pnpm --filter @paperbird/document catalog:generate`로 갱신할 수 있다. 선택 가능한 템플릿 54개·블록 43개를 포함한다. 자동 생성 전용 유저 반응 보고서는 제외한다. 시드는 안정된 ID를 사용하고 기존 항목을 덮어쓰지 않는다. 시드 수정은 별도 데이터 마이그레이션으로 적용해야 한다.
+
+## 문서
+
+| 경로 | 메서드 | 입력 |
+|---|---|---|
+| `/documents` | GET | 현재 사용자가 작성자·리뷰어·참조자인 문서 목록 |
+| 동일 | POST | `{title?,content?,templateId?,reviewerId?,referenceIds?,parentId?}` |
+| `/documents/:id` | GET | 본문·상태·버전·작성자·리뷰어·참조자 |
+| 동일 | PATCH | `{version,title?,content?,reviewerId?,referenceIds?,parentId?}` |
+| 동일 | DELETE | `{version}` |
+| `/documents/:id/review-request` | POST | `{version}` |
+| `/documents/:id/approve` | POST | `{version}` |
+| `/documents/:id/reject` | POST | `{version,reason}` |
+| `/documents/:id/comments` | GET / POST | 목록 / `{body,parentId?}` |
+| `/documents/:id/history` | GET | 검토 상태 전이·사유 이력 |
+
+- 관리자 전용 계정은 문서를 작성하거나 본문을 열람하지 않는다. 임원 프리뷰의 관리 권한을 실제 서버에 적용하지 않는다.
+- 읽기는 작성자·지정 리뷰어·참조자에게 허용한다. 확정 문서도 회사 전체에 자동 공개하지 않는다. 별도 공개 범위 정책 승인 전 보수적으로 동일 ACL을 유지한다.
+- 작성자만 초안/반려 상태에서 편집한다. 생성자만 초안을 삭제한다. 부모 문서는 같은 스페이스의 접근 가능한 문서여야 하며 순환 연결을 거부한다.
+- 리뷰어는 현재 같은 스페이스의 활성 팀장 1명이며 작성자 자신을 지정할 수 없다. 요청 시 다시 현재 역할을 확인한다. 확정·반려는 지정된 현재 팀장만 가능하다.
+- 상태: `draft → review → approved/rejected`, `rejected → review`. 재요청 시 현재 반려 사유만 비우고 검토 이력은 보존한다.
+- 조회 후 변경 시 받은 `version`을 필수로 보내며 행 잠금과 버전 비교로 충돌을 409 처리한다. 무조건 덮어쓰기 옵션은 없다.
+- 댓글은 문서 접근 권한을 요구하고 작성자는 기존 댓글에 답글만 남길 수 있다. 답글 대상도 같은 문서에 속해야 한다.
+- 확정 SQL 상태와 검토 이력까지 구현했다. **S3 확정 스냅샷, Outbox/SNS·SQS 발행, RAG 공개, ABSA 연동은 아직 구현하지 않았다.** API의 approved가 검색 인덱싱·외부 전달 완료를 의미하지 않는다.
+
+오류 형식과 CSRF 부트스트랩은 Identity README를 따른다. 별도 내부 권한 API를 새로 공개하지 않았다. 현 단계 Identity 통신은 승인된 사용자용 API를 재사용한다.
+
+## 웹 연결
+
+`http://localhost:3960/workspace`는 서버 계정에 연결된 별도 진입점이다. 회사 가입·로그인·스페이스 생성·초대 수락·양식 선택·문서 작성/명시적 저장·리뷰어/참조자 지정·검토·댓글을 연결한다. 기존 `/spaces/demo/**`는 시안 프리뷰 그대로이며 브라우저 문서를 자동 업로드하지 않는다. 기존의 모든 프리뷰 화면을 서버로 전환한 상태는 아니다. 사용자 양식 CRUD는 API에서 제공하며 기존 갤러리의 브라우저 양식과 자동 동기화하지 않는다.
+
+테스트·린트·독립 코드 리뷰는 팀장 요청으로 실행하지 않았다. 실행용 컴파일과 마이그레이션·시드 적용만 수행했다.
+
+공개 계약: [OpenAPI v1](../../contracts/openapi/document.v1.json).
