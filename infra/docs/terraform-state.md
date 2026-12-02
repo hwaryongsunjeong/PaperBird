@@ -88,9 +88,9 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 
 ### 격리된 이전 버전 복구 시험 (#47)
 
-버전 관리가 활성화된 state 버킷에서 실제 root와 다른 무작위 `verification/state-recovery/` 경로를 사용했다. 민감 정보와 실자원 주소가 없는 합성 state의 serial 1·2를 차례로 저장하고, 첫 버전을 같은 격리 key의 새 현재 버전으로 복사했다. 복사 결과가 serial 1과 동일한 것을 확인하고 이 시험에서 생성한 세 버전을 삭제했다. 이 결과는 S3 객체 버전 복구를 확인한 것이며 **복구된 state로 Terraform을 초기화하거나 실제 자원과 정합성을 확인한 결과는 아니다.**
+버전 관리가 활성화된 state 버킷에서 실제 root와 다른 무작위 `verification/state-recovery/` 경로를 사용했다. 민감 정보와 실자원 주소가 없는 합성 state의 serial 1·2를 차례로 저장하고, 첫 버전을 같은 격리 key의 새 현재 버전으로 복사했다. 복사 결과가 serial 1과 동일한 것을 확인하고 이 시험에서 생성한 세 버전을 삭제했다. 이후 별도의 무작위 격리 key에서 같은 방법으로 이전 합성 state를 복원하고, 해당 key만 접근하는 임시 IAM 정책과 일회성 CodeBuild buildspec으로 Terraform 1.17.2 backend 초기화와 state 읽기(serial 1)를 확인했다. 빌드 `606d6000-8337-444b-8c1e-3373125e5ed2` 성공 후 임시 IAM 정책과 시험 객체 세 버전을 삭제했다. **이 시험은 실제 운영 state 복구나 실제 자원과의 정합성을 확인한 결과는 아니다.**
 
-실제 복구 전에는 해당 root의 작업을 중지하고 잠금 소유자·현재 버전·복구할 버전과 AWS 실자원을 확인한다. S3 콘솔의 버킷에서 **객체 → 해당 state → 버전**으로 버전 ID와 시각을 확인할 수 있다. S3 콘솔에서 현재 버전을 영구 삭제하면 이전 버전이 현재 버전이 되지만 기존 버전을 되돌릴 수 없게 삭제하므로 실제 복구 절차로 임의 실행하지 않는다. AWS는 이전 버전을 보존하면서 같은 key의 새 현재 버전으로 복사하는 기능을 CLI·SDK에서 제공한다. 복구 후 초기화·plan과 실제 자원 대조 절차는 검증이 더 필요하다. [S3 이전 버전 복원](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
+실제 복구 전에는 해당 root의 작업을 중지하고 잠금 소유자·현재 버전·복구할 버전과 AWS 실자원을 확인한다. S3 콘솔의 버킷에서 **객체 → 해당 state → 버전**으로 버전 ID와 시각을 확인할 수 있다. S3 콘솔에서 현재 버전을 영구 삭제하면 이전 버전이 현재 버전이 되지만 기존 버전을 되돌릴 수 없게 삭제하므로 실제 복구 절차로 임의 실행하지 않는다. AWS는 이전 버전을 보존하면서 같은 key의 새 현재 버전으로 복사하는 기능을 CLI·SDK에서 제공한다. 운영 state의 복구 후 plan과 실제 자원 대조는 별도 검증이 필요하다. [S3 이전 버전 복원](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
 
 `terraform_remote_state`로 root output만 읽더라도 backend 접근 권한이 있으면 state 전체를 직접 읽을 수 있다. 따라서 비민감 VPC ID 등의 전달만을 목적으로 별도 주체에 전체 state 읽기 권한을 주지 않는다. 구체적인 전달 경로는 실제 자원과 소비 주체가 정해질 때 검증한다. [Terraform 원격 state 접근](https://developer.hashicorp.com/terraform/language/state/remote-state-data)
 
