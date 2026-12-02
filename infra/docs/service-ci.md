@@ -44,3 +44,7 @@
 ## GitHub Actions 적용 전 상태 (2026-12-02)
 
 웹은 위 검사를 첫 적용 후보로 한다. `.github/workflows/**`는 공통 하네스이므로 승인된 별도 이슈 #43에서 팀장 리뷰를 받는다. #43의 선행 이슈인 #40은 이 문서 리뷰 및 완료 판정 전까지 열린 상태다. 이미지 게시에는 웹 Dockerfile과 ECR 대상이 없으며, GitHub OIDC 역할 #57은 #52·#53 등의 선행 조건을 충족한 후 실제 게시 대상에 맞게 검증한다. Terraform 실행은 계속 CodeBuild를 사용한다.
+
+## 웹 컨테이너와 이미지 게시
+
+웹 Dockerfile은 `apps/web/Dockerfile`, 빌드 컨텍스트는 저장소 루트다. lockfile 기반 의존성 다운로드 계층과 빌드·실행 계층을 분리한다. `.github/workflows/web.yml`은 `apps/web/**` 변경에만 실행한다. PR 빌드는 `web-pr`과 `web-publish` 캐시를 읽고 `web-pr`에만 쓴다. develop 게시 빌드는 `web-publish` 캐시만 사용한다. PR job에는 AWS 권한이 없다.
