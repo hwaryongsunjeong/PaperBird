@@ -5,6 +5,7 @@
 - 변경: 2026-12-01 인프라 담당자가 CodeBuild Terraform 실행 기반과 그 실행 역할의 수동 관리 전환을 승인했다. 이 기반을 foundation Terraform의 소유에서 제외한다.
 - 변경: 인프라 담당자가 CodeBuild를 Terraform plan·apply 실행 방식으로 확정했다. 담당자가 콘솔에서 같은 `develop` 커밋의 plan을 확인하고 apply를 수동 시작한다. 확인용 plan은 apply에 전달하지 않으며 apply는 새 plan을 계산한다. plan과 진단 파일은 루트만 읽는다. 이 변경의 실제 실행 경로와 역할 권한은 #49에서 구현·검증한다.
 - 변경: 인프라 담당자가 검토한 저장 plan을 S3에서 apply 빌드로 전달하고, state와 plan에 각각 별도 버킷을 수동 생성하기로 결정했다. plan 파일은 루트와 CodeBuild apply 역할이 읽고, 진단 파일은 루트만 읽는다. 기존 운영 설정은 아직 이전 방식이며 #49에서 구현·검증한 뒤 전환한다.
+- 변경: 인프라 담당자는 plan·apply 결과를 CodeBuild 빌드 로그에서 확인하고, 현재 IAM 사용자 네 명에게 그 로그의 읽기를 허용하기로 했다. 향후 IAM 사용자는 생성 시 로그 접근을 별도로 제한한다. S3의 plan·진단 객체 접근 정책은 별개다.
 - 근거: [상세 아키텍처](../references/PaperBird-Architecture-v0.1.md) §4·11·14·15, [환경과 담당](../aws-environment.md), [비용·쿼터](../aws-cost-quotas.md), [버전·용량](../platform-versions.md), [변경 리뷰](../change-review.md)
 - 선행 상태: #38·#39·#42의 문서가 PR 리뷰 중이고 #41의 상세 비용·쿼터 산정은 열린 상태로 추적한다. 4주 AWS 기본 예산은 $500이며 추가 $50+α는 협의 가능하다. OpenAI 임베딩 약 $30은 별도다.
 

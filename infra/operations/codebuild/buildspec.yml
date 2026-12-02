@@ -52,6 +52,7 @@ phases:
         terraform="$work_dir/bin/terraform"
         save_failure() {
           local stage="$1" key="plan-diagnostics/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/$1.log" version
+          cat "$work_dir/$stage.log" >&2
           if version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/$stage.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text); then
             if [[ -n "$version" && "$version" != None && "$version" != null ]]; then
               printf 'Terraform %s failed; diagnostic_key=%s version=%s\n' "$stage" "$key" "$version" >&2
@@ -91,6 +92,7 @@ phases:
         PY
           [[ -d "$root" && -d "$TF_DATA_DIR" ]] || { echo 'Plan execution files missing' >&2; exit 1; }
           "$terraform" -chdir="$root" apply -no-color "$execution_dir/plan.tfplan" >"$work_dir/apply.log" 2>&1 || save_failure apply
+          cat "$work_dir/apply.log"
           key="plan-diagnostics/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/apply.log"
           version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/apply.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
           [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo 'Apply log version missing; check state before retrying' >&2; exit 1; }
@@ -103,6 +105,7 @@ phases:
         "$terraform" -chdir="$root" init -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]" >"$work_dir/init.log" 2>&1 || save_failure init
         "$terraform" -chdir="$root" plan -no-color -out="$execution_dir/plan.tfplan" >"$work_dir/plan.log" 2>&1 || save_failure plan
         "$terraform" -chdir="$root" show -no-color "$execution_dir/plan.tfplan" >"$work_dir/plan.txt" 2>"$work_dir/show.log" || save_failure show
+        cat "$work_dir/plan.txt"
         plan_sha=$(sha256sum "$execution_dir/plan.tfplan" | cut -d ' ' -f 1)
         python3 - "$execution_dir/manifest.json" "$plan_sha" "$execution_dir" <<'PY'
         import json, os, pathlib, sys

@@ -2,6 +2,8 @@
 
 > 별도 plan 버킷과 읽기 권한은 적용됐고 저장 plan의 일회성 수동 apply를 검증했다. 아래의 기존 기본 실행 절차는 아직 새 방식으로 전환되지 않았다. #49와 PR 병합 이후 CodeBuild 기본 설정을 전환한다.
 
+> 빌드 로그 결정: 현재 IAM 사용자 네 명과 루트가 CodeBuild plan·apply 로그를 읽을 수 있다. `paperbird-usergroup`의 기존 `ReadOnlyAccess`에 대한 로그 차단 정책을 제거했고 네 사용자의 읽기 허용을 IAM 시뮬레이션으로 확인했다. 새 IAM 사용자가 생기면 Terraform 로그 접근은 별도로 제한한다. 새 buildspec의 결과 출력은 아직 운영 프로젝트에 적용하지 않았다.
+
 이 문서는 인프라 담당자가 AWS 콘솔에서 GitHub 연결, IAM 역할, CodeBuild 프로젝트를 직접 만들고 수동 실행하는 절차다. Terraform state 버킷은 담당자가 수동 생성하고, Terraform 자체는 `foundation`·`cluster` root를 사용한다. 실제 리소스에 대한 `apply`는 사람이 수동으로 승인·실행하며 이 문서의 CodeBuild plan이 자동 실행하지 않는다.
 
 ## 현재 상태와 전환 상태
@@ -45,7 +47,7 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 1. **S3 → 버킷 → 버킷 만들기**에서 범용 버킷을 선택하고 도쿄(`ap-northeast-1`) 리전과 선택한 이름을 지정한다.
 2. **퍼블릭 액세스 차단** 네 항목과 **버킷 버전 관리**를 활성화하고 기본 암호화는 **SSE-S3**로 설정한 뒤 생성한다.
 3. 생성 직후부터 접근 정책, 15일 수명 주기 및 CodeBuild 역할 권한이 설정·검증될 때까지 plan 파일을 저장하지 않는다. plan 빌드는 쓰기, apply 빌드는 승인된 버전 읽기가 필요하고 사람의 읽기는 루트에 한정한다. 구체 정책과 실행 연결은 #49에서 구현·검증한다. 버킷 정책의 명시적 거부가 남아 있으면 역할에 읽기 허용만 추가해도 접근할 수 없다.
-4. 기존 `paperbird-tfstate-prod`의 `plans/` 객체는 즉시 삭제하거나 복사하지 않는다. 기존 객체의 보존 및 정리는 별도로 확인한다.
+4. 담당자의 승인으로 기존 `paperbird-tfstate-prod`와 `paperbird-tfplan-prod`의 `plans/` 아래 과거 객체 버전을 모두 삭제했다. `plan-diagnostics/`와 실제 Terraform state는 삭제하지 않았다.
 
 담당자가 `paperbird-tfplan-prod`를 수동 생성했고 도쿄 리전, 버전 관리, SSE-S3, 네 가지 퍼블릭 액세스 차단을 확인했다. 아래 버킷 정책, plan 역할의 `plan-bucket-write`, apply 역할의 `plan-bucket-read`, `plans/` 수명 주기 규칙을 적용했다. 퍼블릭 정책 판정은 false다. 임시 객체와 일회성 CodeBuild 실행으로 plan 역할의 버전 읽기 거부와 apply 역할의 지정 버전 읽기 성공을 확인했고, 임시 권한과 객체 버전은 삭제했다. 기존 운영 프로젝트는 아직 새 buildspec을 사용하지 않는다.
 
@@ -250,7 +252,7 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 
 1. GitHub의 `develop` 최신 커밋 전체 SHA를 확인한다. CodeBuild의 **paperbird-terraform-plan → Start build with overrides**를 선택하고 Source version을 `develop` 또는 해당 최신 SHA로 지정한다. CodeBuild가 받은 SHA가 실행 시점의 `develop` HEAD와 다르면 실패한다.
 2. 환경 변수 override에 `TF_ROOT=foundation`을 넣고 **Start build**를 선택한다. `STATE_BUCKET`, `EXPECTED_ACCOUNT_ID`는 프로젝트에 설정된 값을 사용한다. buildspec 자체나 서비스 역할은 override하지 않는다.
-3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. Build logs에는 plan SHA-256, S3 객체 key 및 버전만 기록하며 plan 본문은 출력하지 않는다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
+3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 현재 운영 buildspec의 Build logs에는 plan SHA-256, S3 객체 key 및 버전만 기록하며 plan 본문은 출력하지 않는다. PR의 새 buildspec은 plan 본문을 출력하도록 변경했으며 운영 반영 전이다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
 4. 루트 계정으로 **S3 → state 버킷 → `plans/foundation/<빌드 UUID>/plan.txt`**를 열어 변경 내용을 검토한다. 동일한 경로의 `plan.tfplan`은 원본 plan이며 plan 본문을 포함하므로 루트 외 사용자는 읽을 수 없다. 두 파일과 실패 진단 파일의 만료 기준은 15일이다. 버전 관리의 실제 삭제 시점은 [원격 state 문서](./terraform-state.md)를 따른다.
 5. `foundation`을 확인한 뒤 같은 절차로 `TF_ROOT=cluster`를 지정한다. `develop`이 바뀌었다면 최신 SHA로 두 plan을 다시 만든다. plan은 apply가 아니며 AWS 리소스를 생성하지 않는다.
 
