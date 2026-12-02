@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steam 리뷰 ML 학습 가이드</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    /* ── palette & tokens ── */
+    :root {
+      --bg: #f8f9fb;
+      --surface: #ffffff;
+      --text: #1a1d23;
+      --text-sub: #5a6170;
+      --accent: #2563eb;
+      --accent-light: #dbeafe;
+      --positive: #16a34a;
+      --negative: #dc2626;
+      --border: #e2e5eb;
+      --code-bg: #f1f3f7;
+      --font-body: 'Noto Sans KR', system-ui, sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1117;
+        --surface: #1a1d26;
+        --text: #e4e7ed;
+        --text-sub: #8b92a3;
+        --accent: #60a5fa;
+        --accent-light: #1e3a5f;
+        --positive: #4ade80;
+        --negative: #f87171;
+        --border: #2a2e38;
+        --code-bg: #22252f;
+        color-scheme: dark;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1117;
+      --surface: #1a1d26;
+      --text: #e4e7ed;
+      --text-sub: #8b92a3;
+      --accent: #60a5fa;
+      --accent-light: #1e3a5f;
+      --positive: #4ade80;
+      --negative: #f87171;
+      --border: #2a2e38;
+      --code-bg: #22252f;
+      color-scheme: dark;
+    }
+
+    /* ── base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.7;
+      padding: 0 16px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 48px 0 80px; }
+
+    /* ── typography ── */
+    h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; text-wrap: balance; }
+    h2 { font-size: 1.4rem; font-weight: 700; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--accent); text-wrap: balance; }
+    h3 { font-size: 1.1rem; font-weight: 600; margin: 28px 0 10px; color: var(--accent); }
+    p { margin-bottom: 14px; }
+    .subtitle { color: var(--text-sub); font-size: 1.05rem; margin-bottom: 32px; }
+
+    /* ── roadmap ── */
+    .roadmap { display: flex; flex-direction: column; gap: 0; margin: 32px 0; }
+    .step {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 16px;
+      position: relative;
+    }
+    .step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 27px;
+      top: 56px;
+      bottom: -1px;
+      width: 2px;
+      background: var(--border);
+    }
+    .step-num {
+      width: 56px; height: 56px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.2rem;
+      position: relative;
+      z-index: 1;
+    }
+    .step-body { padding: 8px 0 32px; }
+    .step-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 4px; }
+    .step-desc { color: var(--text-sub); font-size: 0.95rem; }
+    .step-file {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      background: var(--code-bg);
+      padding: 3px 10px;
+      border-radius: 4px;
+      color: var(--accent);
+    }
+    .step-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 100px;
+      background: var(--accent-light);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ── concept cards ── */
+    .concepts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 20px 0; }
+    .concept {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .concept-label { font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; }
+    .concept-text { font-size: 0.9rem; color: var(--text-sub); line-height: 1.6; }
+
+    /* ── code block ── */
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      overflow-x: auto;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      margin: 14px 0 20px;
+    }
+    code {
+      font-family: var(--font-code);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    pre code { background: none; padding: 0; }
+
+    /* ── comparison table ── */
+    .cmp-table { width: 100%; border-collapse: collapse; margin: 16px 0 24px; font-size: 0.9rem; }
+    .cmp-table th, .cmp-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    .cmp-table th { font-weight: 600; background: var(--code-bg); position: sticky; top: 0; }
+    .cmp-table td:first-child { font-weight: 600; white-space: nowrap; }
+
+    /* ── callout ── */
+    .callout {
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 14px 18px;
+      margin: 16px 0 20px;
+      font-size: 0.93rem;
+    }
+    .callout strong { display: block; margin-bottom: 2px; }
+
+    /* ── flow diagram ── */
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0 24px;
+      font-size: 0.88rem;
+    }
+    .flow-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      text-align: center;
+      min-width: 100px;
+    }
+    .flow-arrow { color: var(--text-sub); font-size: 1.2rem; }
+
+    /* ── nav ── */
+    nav { margin: 32px 0; }
+    nav a {
+      color: var(--accent);
+      text-decoration: none;
+      display: block;
+      padding: 4px 0;
+      font-size: 0.95rem;
+    }
+    nav a:hover { text-decoration: underline; }
+
+    /* ── footer ── */
+    footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--text-sub); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Steam 리뷰 데이터로 배우는 머신러닝</h1>
+  <p class="subtitle">PaperBird 프로젝트 — 수집한 게임 리뷰 46,000건으로 감성 분석 ML 파이프라인을 직접 만들어봅니다.</p>
+
+  <nav>
+    <strong>목차</strong>
+    <a href="#overview">전체 로드맵</a>
+    <a href="#data">우리 데이터 구조</a>
+    <a href="#step1">Step 1 — 탐색적 데이터 분석 (EDA)</a>
+    <a href="#step2">Step 2 — 텍스트 전처리</a>
+    <a href="#step3">Step 3 — 전통 머신러닝</a>
+    <a href="#step4">Step 4 — 딥러닝 (LSTM)</a>
+    <a href="#step5">Step 5 — Transformer (BERT)</a>
+    <a href="#step6">Step 6 — ABSA 파이프라인</a>
+    <a href="#sentiment">감성 분류 — 한국어 + 문장 단위</a>
+    <a href="#compare">모델 비교표</a>
+    <a href="#glossary">용어 사전</a>
+  </nav>
+
+  <!-- ===== OVERVIEW ===== -->
+  <h2 id="overview">전체 로드맵</h2>
+  <p>6단계를 순서대로 밟으면 "데이터 이해 → 전처리 → 모델 학습 → 실전 파이프라인"까지 한 흐름으로 경험합니다.</p>
+
+  <div class="roadmap">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">탐색적 데이터 분석 (EDA)</div>
+        <div class="step-desc">데이터의 크기, 분포, 결측치, 텍스트 길이를 파악합니다. 모든 ML은 여기서 시작합니다.</div>
+        <span class="step-file">step1_eda.py</span>
+        <div class="step-tags"><span class="tag">pandas</span><span class="tag">matplotlib</span><span class="tag">seaborn</span></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">텍스트 전처리</div>
+        <div class="step-desc">노이즈 제거 → 토큰화 → 불용어 제거 → 표제어 추출 → TF-IDF 벡터화. 텍스트를 숫자로 바꿉니다.</div>
+        <span class="step-file">step2_preprocessing.py</span>
+        <div class="step-tags"><span class="tag">NLTK</span><span class="tag">TF-IDF</span><span class="tag">토큰화</span></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">전통 머신러닝</div>
+        <div class="step-desc">Logistic Regression, SVM, Random Forest, Gradient Boosting 4가지 모델을 비교합니다.</div>
+        <span class="step-file">step3_traditional_ml.py</span>
+        <div class="step-tags"><span class="tag">scikit-learn</span><span class="tag">분류</span><span class="tag">교차검증</span></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <div class="step-title">딥러닝 (LSTM)</div>
+        <div class="step-desc">Word Embedding + 양방향 LSTM으로 단어 순서와 의미를 반영한 감성 분류를 학습합니다.</div>
+        <span class="step-file">step4_deep_learning.py</span>
+        <div class="step-tags"><span class="tag">PyTorch</span><span class="tag">LSTM</span><span class="tag">Embedding</span></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">5</div>
+      <div class="step-body">
+        <div class="step-title">Transformer (BERT)</div>
+        <div class="step-desc">사전학습된 BERT를 Fine-tuning해서 최고 성능을 달성합니다.</div>
+        <span class="step-file">step5_transformer.py</span>
+        <div class="step-tags"><span class="tag">Hugging Face</span><span class="tag">Fine-tuning</span><span class="tag">DistilBERT</span></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">6</div>
+      <div class="step-body">
+        <div class="step-title">ABSA 파이프라인</div>
+        <div class="step-desc">리뷰의 각 관점(그래픽, 스토리, 가격 등)별로 감성을 분리해서 분석합니다.</div>
+        <span class="step-file">step6_absa_pipeline.py</span>
+        <div class="step-tags"><span class="tag">ABSA</span><span class="tag">관점 추출</span><span class="tag">규칙 기반</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DATA ===== -->
+  <h2 id="data">우리 데이터 구조</h2>
+  <p>Steam API로 수집한 게임 리뷰 데이터입니다. 약 29,000건의 영어 리뷰와 5,000건의 한국어 리뷰가 있습니다.</p>
+
+  <h3>주요 컬럼</h3>
+  <table class="cmp-table">
+    <thead><tr><th>컬럼</th><th>타입</th><th>설명</th><th>ML 역할</th></tr></thead>
+    <tbody>
+      <tr><td>review_text</td><td>텍스트</td><td>리뷰 본문</td><td>입력 (X)</td></tr>
+      <tr><td>voted_up</td><td>bool</td><td>추천 여부</td><td>타겟 (y)</td></tr>
+      <tr><td>language</td><td>문자열</td><td>리뷰 언어</td><td>필터링</td></tr>
+      <tr><td>playtime_at_review</td><td>정수</td><td>리뷰 시점 플레이타임(분)</td><td>수치 피처</td></tr>
+      <tr><td>votes_up</td><td>정수</td><td>유용해요 수</td><td>수치 피처</td></tr>
+      <tr><td>app_id</td><td>정수</td><td>게임 ID</td><td>그룹핑</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>클래스 불균형 주의</strong>
+    추천 97.2% vs 비추천 2.8% (34:1 비율). 아무것도 안 하고 "전부 추천"이라 예측해도 97% 정확도가 나옵니다.
+    그래서 Accuracy보다 <strong>F1-Score</strong>를 보고, <code>class_weight="balanced"</code>를 꼭 설정합니다.
+  </div>
+
+  <!-- ===== STEP 1 ===== -->
+  <h2 id="step1">Step 1 — 탐색적 데이터 분석 (EDA)</h2>
+  <p>"데이터를 모르면 모델도 모른다." ML에서 가장 먼저 할 일은 데이터를 눈으로 확인하는 것입니다.</p>
+
+  <h3>왜 EDA를 하는가?</h3>
+  <div class="concepts">
+    <div class="concept">
+      <div class="concept-label">결측치 확인</div>
+      <div class="concept-text">빈 값이 있으면 모델 학습이 실패하거나 편향된 결과가 나옵니다. 미리 발견해서 삭제하거나 대체합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">클래스 분포 확인</div>
+      <div class="concept-text">추천/비추천 비율이 극단적이면 모델이 다수 클래스만 예측합니다. 불균형 처리 전략이 필요합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">텍스트 길이 분석</div>
+      <div class="concept-text">너무 짧은 리뷰는 정보 부족, 너무 긴 리뷰는 계산 낭비. 적절한 길이 범위를 찾습니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">상관관계 파악</div>
+      <div class="concept-text">어떤 수치 피처가 타겟과 관련이 있는지 미리 확인하면 모델 설계에 도움이 됩니다.</div>
+    </div>
+  </div>
+
+  <h3>핵심 코드</h3>
+<pre><code># 데이터 로드
+df = pd.read_csv("reviews_all.csv", encoding="utf-8-sig")
+
+# 기본 정보 — 행/열 수, 타입, 결측치
+df.shape        # (29244, 23)
+df.info()       # 각 컬럼의 타입, non-null 개수
+df.isnull().sum()  # 컬럼별 결측치 개수
+
+# 타겟 분포 — 클래스 불균형 체크
+df["voted_up"].value_counts(normalize=True)
+# True: 0.972, False: 0.028
+
+# 텍스트 길이 — 모델 입력 길이 결정에 활용
+df["word_count"] = df["review_text"].str.split().str.len()
+df["word_count"].describe()  # 중앙값 7단어, 평균 22단어
+
+# 상관관계 — 타겟과 관련된 피처 찾기
+df[numeric_cols].corr()["voted_up"].sort_values()</code></pre>
+
+  <div class="callout">
+    <strong>발견한 사실</strong>
+    비추천 리뷰가 추천 리뷰보다 평균 3배 더 깁니다 (61단어 vs 21단어). 사람들은 불만을 더 자세히 적는 경향이 있습니다.
+  </div>
+
+  <!-- ===== STEP 2 ===== -->
+  <h2 id="step2">Step 2 — 텍스트 전처리</h2>
+  <p>"Garbage In, Garbage Out." ML은 숫자만 이해하므로 텍스트를 정제한 뒤 숫자 벡터로 변환해야 합니다.</p>
+
+  <h3>전처리 파이프라인</h3>
+  <div class="flow">
+    <div class="flow-box">원본 텍스트</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">노이즈 제거</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">소문자 변환</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">토큰화</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">불용어 제거</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">표제어 추출</div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">TF-IDF</div>
+  </div>
+
+  <div class="concepts">
+    <div class="concept">
+      <div class="concept-label">토큰화 (Tokenization)</div>
+      <div class="concept-text">"this game is great" → ["this", "game", "is", "great"]. 문장을 단어 단위로 쪼갭니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">불용어 제거 (Stopwords)</div>
+      <div class="concept-text">"the", "a", "is" 같은 의미 없는 고빈도 단어를 제거해서 중요한 단어에 집중합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">표제어 추출 (Lemmatization)</div>
+      <div class="concept-text">"playing" → "play", "games" → "game". 단어를 사전 기본형으로 통일합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">TF-IDF 벡터화</div>
+      <div class="concept-text">TF(해당 문서 빈도) × IDF(전체 문서 희소성). 특정 문서에서만 중요한 단어일수록 높은 값을 가집니다.</div>
+    </div>
+  </div>
+
+  <h3>TF-IDF가 뭔가요?</h3>
+<pre><code># TF: "fun"이 이 리뷰에서 3번 등장 → TF 높음
+# IDF: "fun"이 전체 리뷰 10%에만 등장 → IDF 높음
+# TF-IDF = TF × IDF → 이 리뷰에서 "fun"은 중요!
+
+# "the"는 모든 리뷰에 등장 → IDF 매우 낮음 → TF-IDF 낮음
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+tfidf = TfidfVectorizer(
+    max_features=10000,   # 상위 10,000 단어만
+    min_df=5,             # 최소 5개 문서에 나와야 포함
+    max_df=0.95,          # 95% 이상 문서에 나오면 제외
+    ngram_range=(1, 2),   # "not good" 같은 2단어 조합도 포함
+)
+X = tfidf.fit_transform(texts)  # (29000, 10000) 행렬</code></pre>
+
+  <!-- ===== STEP 3 ===== -->
+  <h2 id="step3">Step 3 — 전통 머신러닝</h2>
+  <p>TF-IDF 벡터를 입력으로 4가지 모델을 비교합니다. 빠르고 해석 가능한 첫 번째 접근법입니다.</p>
+
+  <h3>4가지 모델 비교</h3>
+  <table class="cmp-table">
+    <thead><tr><th>모델</th><th>작동 원리</th><th>장점</th><th>단점</th></tr></thead>
+    <tbody>
+      <tr><td>Logistic Regression</td><td>각 단어에 가중치를 곱해 합산 → 시그모이드로 확률 변환</td><td>빠름, 해석 가능</td><td>비선형 패턴 못 잡음</td></tr>
+      <tr><td>Linear SVM</td><td>클래스 사이 마진을 최대화하는 경계선</td><td>고차원에 강함</td><td>확률 출력 없음</td></tr>
+      <tr><td>Random Forest</td><td>여러 결정 트리의 다수결 투표</td><td>과적합에 강함</td><td>느리고 메모리 많이 사용</td></tr>
+      <tr><td>Gradient Boosting</td><td>약한 모델을 순차적으로 쌓아 보정</td><td>성능 좋음</td><td>학습 느림</td></tr>
+    </tbody>
+  </table>
+
+  <h3>핵심 평가 지표</h3>
+  <div class="concepts">
+    <div class="concept">
+      <div class="concept-label">Accuracy (정확도)</div>
+      <div class="concept-text">전체 중 맞힌 비율. 클래스 불균형 시 의미 없을 수 있음 (97%가 추천이면 "전부 추천" = 97%).</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">Precision (정밀도)</div>
+      <div class="concept-text">"추천이라 예측한 것" 중 실제 추천 비율. 거짓 양성을 줄이고 싶을 때 중요.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">Recall (재현율)</div>
+      <div class="concept-text">"실제 추천" 중 모델이 찾아낸 비율. 놓치는 케이스를 줄이고 싶을 때 중요.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">F1-Score</div>
+      <div class="concept-text">Precision과 Recall의 조화 평균. 불균형 데이터에서 가장 많이 쓰는 종합 지표.</div>
+    </div>
+  </div>
+
+<pre><code># Train/Test 분리 — 시험 문제를 미리 보면 안 됨
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, stratify=y, random_state=42
+)
+
+# 파이프라인 구성 — 전처리 + 모델을 하나로 연결
+pipe = Pipeline([
+    ("tfidf", TfidfVectorizer(max_features=10000)),
+    ("clf", LogisticRegression(class_weight="balanced")),
+])
+pipe.fit(X_train, y_train)
+y_pred = pipe.predict(X_test)
+
+# 평가
+print(classification_report(y_test, y_pred))
+
+# 교차 검증 — "운이 좋았을 뿐"인지 확인
+cv_scores = cross_val_score(pipe, X, y, cv=5, scoring="f1_macro")</code></pre>
+
+  <!-- ===== STEP 4 ===== -->
+  <h2 id="step4">Step 4 — 딥러닝 (LSTM)</h2>
+  <p>TF-IDF는 단어 순서를 무시합니다. "not good"과 "good not"을 구분할 수 없죠. LSTM은 순서를 반영합니다.</p>
+
+  <h3>LSTM 모델 구조</h3>
+  <div class="flow">
+    <div class="flow-box">단어 인덱스<br><small>[42, 23, 108]</small></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">Embedding<br><small>의미 벡터 변환</small></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">BiLSTM<br><small>순서 반영</small></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">Dropout<br><small>과적합 방지</small></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">FC + Sigmoid<br><small>확률 출력</small></div>
+  </div>
+
+  <div class="concepts">
+    <div class="concept">
+      <div class="concept-label">Word Embedding</div>
+      <div class="concept-text">"fun" → [0.2, -0.1, 0.8, ...]. 의미가 비슷한 단어는 가까운 벡터를 가집니다. "great"와 "awesome"이 가까워집니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">LSTM의 게이트</div>
+      <div class="concept-text">Forget Gate(버릴 정보), Input Gate(저장할 정보), Output Gate(출력할 정보). 긴 문장에서도 중요한 정보를 기억합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">양방향 (Bidirectional)</div>
+      <div class="concept-text">앞→뒤, 뒤→앞 양쪽으로 읽어서 양쪽 문맥을 모두 반영합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">과적합 판단법</div>
+      <div class="concept-text">Train Loss↓ + Test Loss↑ = 과적합. 학습 곡선(Learning Curve)을 그려서 확인합니다.</div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 5 ===== -->
+  <h2 id="step5">Step 5 — Transformer (BERT)</h2>
+  <p>BERT는 대규모 텍스트로 "언어를 이해하는 방법"을 미리 학습한 모델입니다. 우리 데이터에 맞게 미세조정(Fine-tuning)합니다.</p>
+
+  <h3>BERT가 LSTM보다 좋은 이유</h3>
+  <table class="cmp-table">
+    <thead><tr><th>비교</th><th>LSTM</th><th>BERT</th></tr></thead>
+    <tbody>
+      <tr><td>문맥 처리</td><td>순방향(+역방향)</td><td>모든 단어 쌍을 동시에 (Self-Attention)</td></tr>
+      <tr><td>사전학습</td><td>없음 (처음부터 학습)</td><td>수십억 단어로 미리 학습</td></tr>
+      <tr><td>미등록 단어</td><td>UNK 처리</td><td>서브워드 토큰화 ("unplayable" → "un" + "play" + "able")</td></tr>
+      <tr><td>필요 데이터</td><td>많이 필요</td><td>적은 데이터로도 높은 성능</td></tr>
+      <tr><td>속도</td><td>빠름</td><td>느림 (GPU 필요)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Fine-tuning이란?</h3>
+<pre><code># 1) 사전학습 모델 가져오기 (이미 "영어를 이해"하는 상태)
+model = AutoModelForSequenceClassification.from_pretrained(
+    "distilbert-base-uncased", num_labels=2
+)
+
+# 2) 학습률을 아주 낮게 설정 (기존 지식을 망치지 않도록)
+optimizer = AdamW(model.parameters(), lr=2e-5)
+
+# 3) 우리 데이터로 2~4 에포크만 학습
+# → 처음부터 학습하면 TPU 수백 대 × 며칠
+# → Fine-tuning은 GPU 1대로 수십 분</code></pre>
+
+  <!-- ===== STEP 6 ===== -->
+  <h2 id="step6">Step 6 — ABSA 파이프라인</h2>
+  <p>지금까지는 리뷰 전체의 감성을 판단했습니다. ABSA는 "어떤 측면에 대해 어떤 감정인지" 분석합니다.</p>
+
+  <h3>ABSA 예시</h3>
+  <div class="callout">
+    <strong>"The graphics are stunning but the gameplay is boring and the price is too expensive."</strong>
+    graphics → 긍정 ✅ &nbsp; gameplay → 부정 ❌ &nbsp; price → 부정 ❌
+  </div>
+
+  <h3>게임 리뷰 7대 관점</h3>
+  <div class="concepts">
+    <div class="concept"><div class="concept-label">gameplay</div><div class="concept-text">전투, 조작, 밸런스, 난이도</div></div>
+    <div class="concept"><div class="concept-label">graphics</div><div class="concept-text">그래픽, 아트 스타일, 애니메이션</div></div>
+    <div class="concept"><div class="concept-label">story</div><div class="concept-text">스토리, 캐릭터, 대사</div></div>
+    <div class="concept"><div class="concept-label">performance</div><div class="concept-text">최적화, 버그, 렉, 크래시</div></div>
+    <div class="concept"><div class="concept-label">price</div><div class="concept-text">가격, 가성비, DLC</div></div>
+    <div class="concept"><div class="concept-label">sound</div><div class="concept-text">음악, 효과음, 성우</div></div>
+    <div class="concept"><div class="concept-label">multiplayer</div><div class="concept-text">멀티플레이, 매치메이킹, 서버</div></div>
+  </div>
+
+  <!-- ===== SENTIMENT ===== -->
+  <h2 id="sentiment">감성 분류 — 한국어 + 문장 단위</h2>
+  <p>영어뿐 아니라 한국어 리뷰도 분석하고, 한 리뷰 안에서 문장별로 긍정/부정을 나눕니다.</p>
+
+  <h3>3가지 감성 분류</h3>
+  <div class="concepts">
+    <div class="concept">
+      <div class="concept-label">1. 한국어 리뷰 처리</div>
+      <div class="concept-text">다국어 BERT(nlptown/bert-base-multilingual)를 사용하면 한국어 형태소 분석기 없이도 감성 분류가 가능합니다. 1~5점으로 판별합니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">2. 텍스트 자체 감성</div>
+      <div class="concept-text">voted_up(추천 버튼)과 별개로 텍스트의 어조를 분석합니다. "추천인데 부정적 텍스트" 같은 불일치 케이스를 발견할 수 있습니다.</div>
+    </div>
+    <div class="concept">
+      <div class="concept-label">3. 문장 단위 세분화</div>
+      <div class="concept-text">"그래픽은 좋은데 버그가 많다" → 문장1: 긍정, 문장2: 부정. 혼합 감성 리뷰를 탐지합니다.</div>
+    </div>
+  </div>
+
+<pre><code># 다국어 감성 모델 — 영어, 한국어 모두 처리
+from transformers import pipeline
+sentiment = pipeline(
+    "sentiment-analysis",
+    model="nlptown/bert-base-multilingual-uncased-sentiment"
+)
+
+# 한국어 리뷰 분석
+sentiment("재밌는 게임인데 버그가 너무 많아요")
+# → {"label": "3 stars", "score": 0.45}
+
+# 문장 단위 분리 후 각각 분석
+sentences = re.split(r'[.!?\n]+', review_text)
+for sent in sentences:
+    result = sentiment(sent)  # 문장별 감성</code></pre>
+
+  <!-- ===== COMPARE ===== -->
+  <h2 id="compare">모델 비교표</h2>
+  <table class="cmp-table">
+    <thead><tr><th>단계</th><th>모델</th><th>입력</th><th>장점</th><th>단점</th><th>적합한 상황</th></tr></thead>
+    <tbody>
+      <tr><td>Step 3</td><td>TF-IDF + LR</td><td>단어 빈도 벡터</td><td>빠르고 해석 가능</td><td>순서 무시</td><td>빠른 베이스라인, 프로토타입</td></tr>
+      <tr><td>Step 3</td><td>TF-IDF + SVM</td><td>단어 빈도 벡터</td><td>고차원에 강함</td><td>순서 무시</td><td>텍스트 분류 전통적 최강</td></tr>
+      <tr><td>Step 4</td><td>LSTM</td><td>단어 임베딩 시퀀스</td><td>순서 반영</td><td>직접 학습 필요</td><td>중간 규모 데이터</td></tr>
+      <tr><td>Step 5</td><td>BERT</td><td>서브워드 토큰</td><td>최고 성능</td><td>GPU 필요, 느림</td><td>성능이 최우선일 때</td></tr>
+      <tr><td>Step 6</td><td>ABSA (규칙)</td><td>키워드 사전</td><td>투명하고 빠름</td><td>사전 구축 필요</td><td>도메인 특화 분석</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>실무 순서</strong>
+    1) TF-IDF + LR로 베이스라인 → 2) 성능 부족하면 BERT → 3) 관점별 분석이 필요하면 ABSA. 항상 간단한 모델부터 시작하세요.
+  </div>
+
+  <!-- ===== GLOSSARY ===== -->
+  <h2 id="glossary">용어 사전</h2>
+  <table class="cmp-table">
+    <thead><tr><th>용어</th><th>설명</th></tr></thead>
+    <tbody>
+      <tr><td>EDA</td><td>Exploratory Data Analysis. 데이터를 시각화하고 통계로 이해하는 과정.</td></tr>
+      <tr><td>TF-IDF</td><td>Term Frequency × Inverse Document Frequency. 텍스트를 숫자 벡터로 변환하는 방법.</td></tr>
+      <tr><td>토큰화</td><td>텍스트를 단어(토큰) 단위로 쪼개는 작업.</td></tr>
+      <tr><td>불용어</td><td>"the", "a" 같은 의미 없는 고빈도 단어.</td></tr>
+      <tr><td>Embedding</td><td>단어를 의미 공간의 밀집 벡터로 변환. 비슷한 단어는 가까운 벡터.</td></tr>
+      <tr><td>Fine-tuning</td><td>사전학습 모델을 특정 데이터에 맞게 약간만 재학습.</td></tr>
+      <tr><td>ABSA</td><td>Aspect-Based Sentiment Analysis. 텍스트의 각 관점별 감성을 분리 분석.</td></tr>
+      <tr><td>Epoch</td><td>전체 학습 데이터를 한 번 다 본 단위.</td></tr>
+      <tr><td>과적합</td><td>학습 데이터에만 잘 맞고 새 데이터에서 성능이 떨어지는 현상.</td></tr>
+      <tr><td>교차 검증</td><td>데이터를 K등분하여 돌아가며 테스트해서 모델의 안정성을 확인.</td></tr>
+      <tr><td>Batch Size</td><td>한 번에 모델에 넣는 데이터 수. 메모리와 학습 안정성에 영향.</td></tr>
+      <tr><td>Learning Rate</td><td>가중치를 얼마나 크게 조정할지. 너무 크면 발산, 너무 작으면 학습 느림.</td></tr>
+    </tbody>
+  </table>
+
+  <footer>
+    PaperBird &mdash; Steam 리뷰 ML 학습 가이드 &middot; DataCrawlingScrapingML
+  </footer>
+</div>
+</body>
+</html>
