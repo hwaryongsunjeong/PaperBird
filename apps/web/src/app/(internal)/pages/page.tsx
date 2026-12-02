@@ -20,7 +20,8 @@ export default function Directory() {
         </p>
         <p>
           시안·동작 재대조 {Object.keys(captures).length}개 · 각 행에서 원본과
-          실제 화면을 비교할 수 있어요.
+          실제 화면을 비교할 수 있어요. 캡처 기준일은 2026-12-01이며 이후 변경은
+          아직 반영되지 않았어요.
         </p>
       </header>
       <input

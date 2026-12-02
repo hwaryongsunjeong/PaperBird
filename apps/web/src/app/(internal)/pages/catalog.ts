@@ -1,4 +1,5 @@
 export const pages = [
+  ['서버 연결', '회사·문서 워크스페이스', '/workspace'],
   ['협업', '홈', '/'],
   ['협업', '홈 · 시안 데이터', '/preview/home'],
   ['협업', '문서 보드', '/spaces/demo/board'],
@@ -100,7 +101,7 @@ const verifiedPages = [
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected',
 ] as const;
-export const implemented = new Set<string>(verifiedPages);
+export const implemented = new Set<string>([...verifiedPages, '/workspace']);
 export const responsive = new Set<string>(verifiedPages);
 
 export const references: Record<string, string> = {
