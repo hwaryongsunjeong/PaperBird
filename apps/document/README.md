@@ -52,3 +52,9 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 테스트·린트·독립 코드 리뷰는 팀장 요청으로 실행하지 않았다. 실행용 컴파일과 마이그레이션·시드 적용만 수행했다.
 
 공개 계약: [OpenAPI v1](../../contracts/openapi/document.v1.json).
+
+## 기본 양식 갱신
+
+`pnpm --filter @paperbird/document catalog:generate`로 웹과 같은 원본에서 기본 카탈로그를 생성합니다. 기본 `seed`는 기존 항목을 유지합니다. `pnpm --filter @paperbird/document seed --refresh-system`은 시스템 소유의 기본 항목 중 본문이 달라진 항목만 갱신하고 버전을 올립니다. 사용자 양식·복제본·작성한 문서는 변경하지 않습니다.
+
+로컬 런처를 다시 시작할 때 `node apps/identity/scripts/local-services.mjs --refresh-system-catalog`로 동일한 갱신을 적용할 수 있습니다. 기존 서비스가 실행 중이면 먼저 해당 런처를 종료해야 합니다. 이미지 양식의 `/images/forms/*.svg`는 웹이 제공하는 교체용 예시 도식입니다.

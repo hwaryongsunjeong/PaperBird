@@ -1,3 +1,4 @@
+import { authoredBlocks } from './authoredBlocks';
 import type { EditorBlock } from './editorSchema';
 export const reusableBlocks: {
   name: string;
@@ -236,71 +237,5 @@ export const reusableBlocks: {
   },
 ];
 export function reusableBlockContent(name: string): EditorBlock[] | undefined {
-  const item = reusableBlocks.find((block) => block.name === name);
-  if (!item) return;
-  const paragraph = (content: string): EditorBlock => ({
-    type: 'paragraph',
-    content,
-  });
-  const heading: EditorBlock = {
-    type: 'heading',
-    props: { level: 3 },
-    content: name,
-  };
-  if (item.kind === 'checklist')
-    return [
-      heading,
-      ...item.fields.map((content) => ({
-        type: 'checkListItem' as const,
-        props: { checked: false },
-        content,
-      })),
-    ];
-  if (item.kind === 'columns')
-    return [
-      heading,
-      {
-        type: 'pbColumns',
-        children: item.fields.map((field) => ({
-          type: 'pbColumn',
-          children: [
-            { type: 'heading', props: { level: 3 }, content: field },
-            paragraph('내용과 근거를 입력하세요.'),
-          ],
-        })),
-      },
-    ];
-  if (item.kind === 'panel')
-    return [
-      {
-        type: 'pbPanel',
-        props: { tone: 'info' },
-        children: [
-          heading,
-          ...item.fields.map((field) =>
-            paragraph(field + ': 내용을 입력하세요.'),
-          ),
-        ],
-      },
-    ];
-  if (item.kind === 'quote')
-    return [
-      heading,
-      { type: 'quote', content: '관찰한 발언을 입력하세요.' },
-      paragraph('출처·맥락·관찰 날짜를 기록하세요.'),
-    ];
-  return [
-    heading,
-    {
-      type: 'table',
-      content: {
-        type: 'tableContent',
-        rows: [
-          { cells: item.fields },
-          { cells: item.fields.map((field) => field + ' 입력') },
-          { cells: item.fields.map(() => '') },
-        ],
-      },
-    },
-  ];
+  return authoredBlocks[name]?.();
 }

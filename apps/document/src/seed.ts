@@ -51,8 +51,31 @@ async function main() {
             JSON.stringify(content(item.content)),
           ],
         );
+      // Explicit refresh only touches built-in entries; user copies and documents stay intact.
+      if (process.argv.includes('--refresh-system')) {
+        for (const [kind, entries] of Object.entries(data)) {
+          const isTemplate = kind === 'templates';
+          const tableName = isTemplate ? 'templates' : 'reusable_blocks';
+          for (const item of entries) {
+            const body = JSON.stringify(content(item.content));
+            await write(
+              tx,
+              `UPDATE ${tableName} SET content_json=CAST(? AS JSON), version=version+1 WHERE id=? AND company_id IS NULL AND author_id IS NULL ${isTemplate ? "AND scope='system'" : ''} AND content_json<>CAST(? AS JSON)`,
+              [
+                body,
+                stable((isTemplate ? 'template/' : 'block/') + item.key),
+                body,
+              ],
+            );
+          }
+        }
+      }
     });
-    console.log('PaperBird catalog seeded; existing entries preserved');
+    console.log(
+      process.argv.includes('--refresh-system')
+        ? 'Built-in catalog refreshed; user content preserved'
+        : 'PaperBird catalog seeded; existing entries preserved',
+    );
   } finally {
     await db.end();
   }

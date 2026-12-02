@@ -41,7 +41,14 @@ async function available(port) {
 }
 async function run(service, script, env) {
   await new Promise((resolve, reject) => {
-    const child = spawn('pnpm', ['--filter', '@paperbird/' + service, script], {
+    const args = ['--filter', '@paperbird/' + service, script];
+    if (
+      service === 'document' &&
+      script === 'seed' &&
+      process.argv.includes('--refresh-system-catalog')
+    )
+      args.push('--refresh-system');
+    const child = spawn('pnpm', args, {
       cwd: repo,
       env: { ...process.env, ...env },
       stdio: 'inherit',

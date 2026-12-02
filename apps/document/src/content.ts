@@ -60,6 +60,7 @@ export function content(value: unknown): Content {
           v
         ) {
           const cleaned = v.trim();
+          if (/^\/images\/forms\/[a-z-]+\.svg$/.test(cleaned)) continue;
           if (/[\u0000-\u0020]/.test(cleaned) || !/^https?:\/\//i.test(cleaned))
             fail(
               400,

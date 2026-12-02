@@ -1,3 +1,4 @@
+import { authoredTemplates } from './authoredTemplates';
 import { reusableBlockContent } from './reusableBlocks';
 import { industryContent } from './industryContent';
 import { findTemplate } from './templateCatalog';
@@ -237,6 +238,8 @@ export function documentContent(blocks: PartialBlock[]) {
 
 export function templateDocument(name: string) {
   return documentContent(
-    industryContent(name) ?? legacyBlocks(templateContent(name)),
+    industryContent(name) ??
+      authoredTemplates[findTemplate(name)?.id ?? name]?.() ??
+      legacyBlocks(templateContent(name)),
   );
 }

@@ -59,7 +59,7 @@ export function GalleryCard({
         aria-pressed={selected}
       >
         <div className="preview" aria-hidden>
-          {content && (template || index >= 12) ? (
+          {content ? (
             <TemplateThumbnail content={content} name={name} tone={tone} />
           ) : index === 4 ? (
             <div className="blockLabels">

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Copy, Star, X } from 'lucide-react';
 import { Button } from '../ui/button';
-import { DynamicEditor } from './DynamicEditor';
+import { LibraryDocumentPreview } from './LibraryDocumentPreview';
 import type { TemplateContent } from './customTemplates';
 export function LibraryPreview({
   name,
@@ -114,14 +114,7 @@ export function LibraryPreview({
       </div>
       <small className="libraryPreviewCaption">미리보기</small>
       <div className="libraryPreviewBody">
-        <div className="libraryPaper">
-          <h3>{name}</h3>
-          <DynamicEditor
-            key={name}
-            body={content.body}
-            sections={content.sections}
-          />
-        </div>
+        <LibraryDocumentPreview name={name} content={content} />
       </div>
     </aside>
   );
