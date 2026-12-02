@@ -38,6 +38,8 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 ## 1. 준비물과 역할
 
+두 CodeBuild 프로젝트에 `TF_ROOT=example`, `TF_VAR_example=example`을 미리 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. 모두 실행 방법을 보여 주는 자리표시자다. plan 실행 시 `TF_ROOT`를 실제 root로 바꿔야 하며, apply는 이후 저장 plan key 하나로 식별하도록 변경 중이다. `TF_VAR_example`에 해당하는 Terraform 입력 변수는 현재 없으므로 Terraform은 이를 무시한다. 실제 입력 변수가 추가되면 그 변수명과 값으로 별도 설정해야 한다. 운영 buildspec은 아직 기존 네 개의 plan 식별 입력을 요구한다.
+
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
 2. 수동 생성한 Terraform state 버킷의 이름과 상태를 확인한다. 버전 관리, SSE-S3 암호화와 퍼블릭 액세스 차단이 필요하다. state·잠금과 결과물 보호 설정은 [Terraform 원격 state](./terraform-state.md)를 따른다.
 3. GitHub 조직에서 `hwaryongsunjeong/PaperBird` 저장소에 GitHub 앱을 설치·승인할 수 있는 권한을 준비한다. GitHub 계정 또는 조직의 승인 절차가 필요한 경우 해당 권한자가 진행한다.
@@ -55,7 +57,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 일회성 plan buildspec override로 별도 버킷에 foundation 무변경 plan 번들을 생성했다 (빌드 `fdcfc1d1-4f28-4402-8d01-6a152655a0c2`). 번들의 SSE-S3 암호화·객체 버전을 확인했고 크기는 약 169MB였다. 인프라 담당자가 콘솔에서 일회성 override로 apply 빌드 `30410cbc-1b1d-4484-a08b-9bc928642084`를 직접 시작했다. 빌드가 위 plan 빌드와 S3 객체 버전을 확인해 다른 CodeBuild 실행 환경에서 저장 plan을 적용했고, 추가·변경·삭제 0개와 foundation state의 관리 리소스 0개를 확인했다. 시험용 buildspec S3 객체 버전은 삭제했다. 이것은 무변경 plan을 대상으로 한 검증이며 실제 자원 변경 plan이나 stale plan의 실제 거부는 아직 검증하지 않았다.
 
-다음은 적용한 새 버킷 정책의 재구성 예제다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다.
+다음은 새 버킷 정책의 전환 목표 예제다. `DenyPlanOverwriteWithoutCondition`은 단일 key로 검토한 plan이 바뀌지 않도록 하는 추가 정책이며 운영 적용 전이다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다.
 
 ```json
 {
@@ -66,12 +68,19 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       "Effect": "Deny",
       "Principal": "*",
       "Action": "s3:*",
-      "Resource": ["arn:aws:s3:::<PLAN_BUCKET>", "arn:aws:s3:::<PLAN_BUCKET>/*"],
-      "Condition": {"ArnNotEquals": {"aws:PrincipalArn": [
-        "arn:aws:iam::<ACCOUNT_ID>:root",
-        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-plan",
-        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
-      ]}}
+      "Resource": [
+        "arn:aws:s3:::<PLAN_BUCKET>",
+        "arn:aws:s3:::<PLAN_BUCKET>/*"
+      ],
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::<ACCOUNT_ID>:root",
+            "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-plan",
+            "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
+          ]
+        }
+      }
     },
     {
       "Sid": "DenyReadsExceptRootAndApply",
@@ -79,10 +88,32 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       "Principal": "*",
       "Action": "s3:GetObject*",
       "Resource": "arn:aws:s3:::<PLAN_BUCKET>/*",
-      "Condition": {"ArnNotEquals": {"aws:PrincipalArn": [
-        "arn:aws:iam::<ACCOUNT_ID>:root",
-        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
-      ]}}
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::<ACCOUNT_ID>:root",
+            "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyPlanOverwriteWithoutCondition",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:PutObject",
+      "Resource": [
+        "arn:aws:s3:::<PLAN_BUCKET>/foundation/*.tfplan",
+        "arn:aws:s3:::<PLAN_BUCKET>/cluster/*.tfplan"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-plan"
+        },
+        "Null": {
+          "s3:if-none-match": "true"
+        }
+      }
     }
   ]
 }
@@ -90,7 +121,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/foundation/*` 및 `cluster/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용한다. 새 `foundation/` 경로에서 plan 역할의 읽기 거부와 apply 역할의 버전 읽기 허용도 실제 요청으로 확인했다. `foundation/`과 `cluster/`에 각각 현재 버전 15일 만료와 비최신 버전 1일 삭제, 빈 삭제 마커 정리 규칙을 적용했다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
 
-저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. apply 빌드는 같은 SHA와 root, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`, `EXPECTED_COMMIT`을 입력받아 지정된 객체 버전·해시·대상 정보를 검증한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 담당자가 직접 시작한 apply 빌드 `e71be8c9-6f1e-4b5e-a50b-13ec0722ea12`에서 별도 CodeBuild 환경으로 해당 plan과 provider를 재현해 적용했고, 빌드 로그의 추가·변경·삭제 0개와 state의 관리 리소스 0개를 확인했다. 임시 buildspec 버전은 삭제했다. 무변경 plan에 대한 시험이며 리소스 변경 plan과 stale plan의 실제 거부는 미검증이다. PR #106 병합 후 두 프로젝트의 운영 기본 설정에 반영했다.
+저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. 변경 중인 apply 빌드는 사람이 `PLAN_KEY` 하나만 입력하면 key에서 root와 빌드 ID를 추출하고, 다운로드한 객체의 버전·해시·대상 정보를 자동 검증한다. 운영 buildspec은 아직 이전 입력 방식을 사용한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 담당자가 직접 시작한 apply 빌드 `e71be8c9-6f1e-4b5e-a50b-13ec0722ea12`에서 별도 CodeBuild 환경으로 해당 plan과 provider를 재현해 적용했고, 빌드 로그의 추가·변경·삭제 0개와 state의 관리 리소스 0개를 확인했다. 임시 buildspec 버전은 삭제했다. 무변경 plan에 대한 시험이며 리소스 변경 plan과 stale plan의 실제 거부는 미검증이다. PR #106 병합 후 두 프로젝트의 운영 기본 설정에 반영했다.
 
 ## 2. GitHub 연결 만들기
 
@@ -127,7 +158,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 }
 ```
 
-3. **Permissions → Add permissions → Create inline policy → JSON**에서 아래 정책을 입력한다. `<ACCOUNT_ID>`와 `<STATE_BUCKET>`을 바꾼 뒤 정책 이름을 `state-and-logs`로 저장한다. state의 읽기·쓰기와 잠금 파일의 생성·조회·삭제만 허용하며, 버킷과 state 객체 삭제는 명시적으로 거부한다. 로그는 이 프로젝트의 로그 그룹으로 제한하고 `plans/`와 `plan-diagnostics/`는 쓰기만 허용한다. `verification/`은 최초 격리 시험에 사용한 범위다. 실제 AWS 인프라가 추가되면 plan 조회에 필요한 리소스별 읽기 권한을 별도로 검토해야 한다.
+3. **Permissions → Add permissions → Create inline policy → JSON**에서 아래 정책을 입력한다. `<ACCOUNT_ID>`와 `<STATE_BUCKET>`을 바꾼 뒤 정책 이름을 `state-and-logs`로 저장한다. state의 읽기·쓰기와 잠금 파일의 생성·조회·삭제만 허용하며, 버킷과 state 객체 삭제는 명시적으로 거부한다. 로그는 이 프로젝트의 로그 그룹으로 제한하고 기존 진단 경로에 쓰기만 허용한다. 이관 준비를 위해 이전 `prod/`와 새 root 경로의 state 권한이 모두 포함돼 있다. `verification/`은 최초 격리 시험에 사용한 범위다. 실제 AWS 인프라가 추가되면 plan 조회에 필요한 리소스별 읽기 권한을 별도로 검토해야 한다.
 
 ```json
 {
@@ -143,7 +174,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
           "s3:prefix": [
             "prod/foundation/*",
             "prod/cluster/*",
-            "verification/codebuild-runner/*"
+            "verification/codebuild-runner/*",
+            "foundation/*",
+            "cluster/*"
           ]
         }
       }
@@ -157,7 +190,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       ],
       "Resource": [
         "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate"
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
     },
     {
@@ -171,7 +206,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       "Resource": [
         "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate.tflock",
-        "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock"
+        "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock",
+        "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate.tflock",
+        "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate.tflock"
       ]
     },
     {
@@ -191,7 +228,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       ],
       "Resource": [
         "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate"
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
     },
     {
@@ -277,7 +316,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
           "s3:prefix": [
             "prod/foundation/*",
             "prod/cluster/*",
-            "verification/codebuild-runner/*"
+            "verification/codebuild-runner/*",
+            "foundation/*",
+            "cluster/*"
           ]
         }
       }
@@ -291,7 +332,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       ],
       "Resource": [
         "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate"
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
     },
     {
@@ -305,7 +348,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       "Resource": [
         "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate.tflock",
-        "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock"
+        "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock",
+        "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate.tflock",
+        "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate.tflock"
       ]
     },
     {
@@ -325,7 +370,9 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       ],
       "Resource": [
         "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate"
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
     },
     {
@@ -350,11 +397,17 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 ## 7. apply와 실패 처리
 
+### 비용 절감용 클러스터 종료·복구 설계
+
+아키텍처의 우선안은 웹·API 상시, GPU 시간제다. 예산 초과 시 전체 컴퓨팅을 시간제로 전환하면서 EKS를 삭제할 수 있다. RDS·업무 S3·백업·Parameter Store·원격 state·CodeBuild 복구 기반은 유지한다. 초기 종료·복구 흐름은 사람이 Step Functions를 수동 시작하는 설계이며 예약 실행은 초기 범위 밖이다. [아키텍처 종료·복구](../../tracks/infra/docs/references/PaperBird-Architecture-v0.1.md)
+
+클러스터 종료는 단순히 전체 Terraform을 `destroy`하는 작업이 아니다. 신규 작업 통제, 큐·데이터 flush, T0 및 필요한 백업·볼륨 보존, GitOps·로드밸런서 정리와 백업 성공 확인을 선행하고, 조건이 충족되면 **cluster state 범위의 삭제 plan**을 생성해 담당자가 확인·수동 적용하는 경로를 설계한다. foundation이나 향후 data state에 대한 삭제 plan을 비용 절감용으로 간주하지 않는다. 복구 시 영구 자원과 백업을 확인하고 cluster 재생성, 저장 볼륨 재연결 또는 복원, 플랫폼·서비스 복구와 검증 후 트래픽을 연다. 아직 cluster 삭제 실행 경로·안전 조건·Step Functions 연동은 구현하거나 실제 시험하지 않았다.
+
 새 buildspec에서는 담당자가 같은 `develop` SHA에서 생성해 확인한 저장 plan을 수동 apply한다. CodeBuild에서 사람이 실행 버튼을 누르더라도 실제 Terraform 실행 주체는 프로젝트의 서비스 역할이다. 저장 plan을 인자로 사용하면 Terraform이 별도의 재계산이나 승인 질문 없이 해당 plan을 적용한다. state가 변경돼 plan을 사용할 수 없으면 새로 plan한다. 실제 리소스 변경 권한은 해당 자원에 맞게 준비해야 한다. 현재 운영 프로젝트는 저장 plan buildspec과 plan 버킷을 사용한다. [Terraform apply](https://developer.hashicorp.com/terraform/cli/commands/apply)
 
 1. 같은 SHA와 root, 입력값으로 실행한 plan을 루트 계정으로 확인하고 필요한 권한과 대상 계정·리전을 확인한다.
 2. **CodeBuild → Build projects → `paperbird-terraform-apply` → Start build with overrides**를 연다. Source version에 확인한 전체 SHA를 입력한다.
-3. 환경 변수에 `TF_ROOT`, `EXPECTED_COMMIT`, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`을 입력한다. 마지막 세 값은 검토한 plan 빌드 로그에서 확인한다. `PLAN_BUCKET`은 프로젝트에 설정한다.
+3. 현재 운영 buildspec에서는 `TF_ROOT`, `EXPECTED_COMMIT`, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`이 필요하다. 변경 중인 buildspec이 반영되면 `PLAN_KEY`만 검토한 plan의 전체 key로 바꾼다. 예: `cluster/<빌드 UUID>.tfplan`. key에서 root를 자동 추출하므로 apply에서 `TF_ROOT=example`을 바꿀 필요가 없다. plan 생성 시에는 `TF_ROOT`를 실제 root로 바꾼다.
 4. **Start build**를 누르면 지정된 저장 plan을 검증해 적용한다. Build details의 상태·SHA와 Build logs의 적용 결과를 확인한다. 진단 사본은 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`에 저장한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
 
 `foundation` 변경을 먼저 plan·apply하고 완료와 실제 결과를 확인한 다음 `cluster`를 진행한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. 두 root는 서로 다른 state이므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
