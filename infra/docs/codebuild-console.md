@@ -26,7 +26,7 @@
 
 PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 buildspec 경로로 두 프로젝트를 전환했다. 그 SHA로 foundation·cluster plan이 각각 성공했다.
 
-시험용 EC2는 도쿄 기본 VPC, `t3.nano`, Amazon Linux, 퍼블릭 IP 없음으로 승인됐다. 시험 입력 `TF_VAR_codebuild_validation_ec2`는 기본값이 `false`다. 생성 plan은 EC2 한 개 추가를 표시했다. 생성 apply는 EC2를 만들었으나 `ec2:DescribeInstanceTypes` 권한 누락으로 실패했고, 해당 EC2는 state에 tainted로 기록됐다. 누락된 조회 권한을 보완하고 입력을 `false`로 변경해 종료 plan에서 해당 EC2 한 개만 삭제되는 것을 확인한 뒤 apply를 실행했다. 종료 apply는 성공했으며 EC2 `terminated`, state에서 제거, 루트 EBS 볼륨 삭제를 확인했다. 시험용 EC2 IAM 정책은 두 역할에서 제거했고, apply 결과를 저장하는 `apply-diagnostics-write` S3 쓰기 정책만 남겼다. 생성 apply 자체는 실패했으므로 성공 검증으로 간주하지 않는다. 시험 전용 Terraform 코드는 검증 후 제거한다.
+시험용 EC2는 도쿄 기본 VPC, `t3.nano`, Amazon Linux, 퍼블릭 IP 없음으로 승인됐다. 시험 입력 `TF_VAR_codebuild_validation_ec2`는 기본값이 `false`다. 생성 plan은 EC2 한 개 추가를 표시했다. 생성 apply는 EC2를 만들었으나 `ec2:DescribeInstanceTypes` 권한 누락으로 실패했고, 해당 EC2는 state에 tainted로 기록됐다. 누락된 조회 권한을 보완하고 입력을 `false`로 변경해 종료 plan에서 해당 EC2 한 개만 삭제되는 것을 확인한 뒤 apply를 실행했다. 종료 apply는 성공했으며 EC2 `terminated`, state에서 제거, 루트 EBS 볼륨 삭제를 확인했다. 시험용 EC2 IAM 정책은 두 역할에서 제거했고, apply 결과를 저장하는 `apply-diagnostics-write` S3 쓰기 정책만 남겼다. 이후 같은 설정으로 재시험해 생성 apply 빌드 `05d17db3-b8e9-4751-af36-2bf28314b510`과 종료 apply 빌드 `7c554552-a296-426d-831c-34934a7a9910`이 모두 성공했다. 재시험 EC2의 종료, state에서 제거, EBS 볼륨 삭제 및 임시 IAM 정책 제거를 확인했다. 시험 전용 Terraform 코드는 별도 정리 PR로 제거한다.
 
 ## 1. 준비물과 역할
 

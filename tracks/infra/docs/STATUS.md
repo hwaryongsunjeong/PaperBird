@@ -18,7 +18,7 @@
 - #48은 [CodeBuild Terraform 실행 기반](../../../infra/operations/codebuild/terraform-runner/README.md)의 수용 기준 검증 후 완료했다. PR #93 병합 후 `develop` SHA로 실제 `foundation`·`cluster` plan을 실행해 암호화·해시와 생성·수정·삭제 대상 0개를 확인했다. 두 역할 모두 인프라 적용 권한은 없으며 담당자가 시작하는 CodeBuild 수동 apply는 #49에서 구현·검증한다. VPC·private EKS 경로는 K1/K2/K4에서 검증한다.
 - 인프라 담당자는 `develop`의 동일 커밋으로 plan을 확인하고 apply를 수동 실행하기로 했다. 확인용 plan은 apply에 전달하지 않고, apply 시점에 새 plan을 계산한다. 따라서 앞서 확인한 plan과 실제 변경 내용이 달라질 수 있다. plan·진단 파일은 루트만 읽고 15일 만료 기준을 적용한다. 버킷 정책과 결과물 prefix의 S3 수명 주기를 적용했으며, 실제 수동 실행 경로와 권한은 #49에서 정하고 검증한다. 기존 IAM 사용자 권한은 변경하지 않았다.
 - [인프라 교훈](./lessons/)에 회사·워크스페이스 경계, 아키텍처 대조, 승인·가정 기록과 이슈 완료 판정의 교훈을 정리했다.
-- Terraform root와 원격 state backend가 준비됐다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우는 구현 전이다. 실제 root의 apply와 성능 실측은 하지 않았다.
+- Terraform root와 원격 state backend가 준비됐다. foundation에서 시험용 EC2의 생성·종료 apply를 확인하고 자원 및 임시 권한을 정리했다. 시험 코드는 별도 정리 PR에서 제거한다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우 및 성능 실측은 진행 전이다.
 
 ## 다음 작업
 
