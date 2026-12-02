@@ -34,3 +34,5 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - [상세 아키텍처](./references/PaperBird-Architecture-v0.1.md) — AWS·EKS, 서비스 경계, GitOps, 운영·복구의 설계 근거.
 
 두 문서는 설계 초안이다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md)을 따른다. [작업 계획](./platform-plan.md)의 개발 환경 전제와 후속으로 분류한 범위는 두 아키텍처 문서와 작업마다 대조하며, 각 작업의 선행 조건·승인·완료 증거를 확인한다.
+
+- CodeBuild apply 시험용 EC2의 생성·종료를 확인했으며 자원·state·임시 IAM 권한을 정리했다. 시험 전용 Terraform 선언을 제거한다. 실행 상세는 #49와 인프라 콘솔 문서 PR을 따른다.
