@@ -47,3 +47,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - #40: 풀스택이 사용하는 Node.js `26.13.1`과 pnpm `10.33.2`로 격리 checkout의 웹 format·lint·typecheck·test·build를 모두 확인했다. GitHub Actions 적용은 별도 하네스 이슈 #43의 선행 조건과 팀장 리뷰를 따른다. 웹 Dockerfile·ECR 대상과 나머지 서비스 입력은 후속 준비 사항이다.
 - #53: 담당자는 웹 ECR 이름 `paperbird/web`, 이미지 자동 삭제 없음, CI/CD 완료 후 보안 스캔 검토를 결정했다. foundation Terraform 선언을 준비했으며 AWS 적용과 게시 권한 검증은 아직 남았다. 웹 이미지는 ARM을 목표로 한다.
 - #57: 담당자 승인으로 #52의 클러스터 IAM보다 웹 GitHub OIDC 역할을 먼저 진행한다. `develop` subject, 웹 ECR 게시 권한 및 ECR URL·역할 ARN output을 준비했다. 적용과 GitHub 토큰·게시 거부 검증은 아직 남았다.
+- 웹 CI/CD: 담당자 요청에 따라 workflow와 인프라 Dockerfile을 함께 준비했다. Node 26.13.1 멀티스테이지 빌드와 develop에 웹 변경이 반영될 때의 검사·ARM ECR 게시를 구성한다. PR에서는 실행하지 않는다. GitHub Actions 실제 실행과 ECR 게시·OIDC 접근 거부 검증은 PR에서 확인해야 한다.
