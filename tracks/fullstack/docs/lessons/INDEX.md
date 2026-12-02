@@ -15,3 +15,5 @@
 - [플로팅 UI는 기존 페이지와 스타일 범위를 공유하지 않는다](2026-12-02-css-scope-and-viewport.md) — L0
 - [반응형 주축 변경과 지연 이미지의 크기를 명시한다](2026-12-02-flex-axis-and-image-dimensions.md) — L0
 - [조회 실패와 사용자 입력 상태를 분리한다](2026-12-02-query-refresh-and-drafts.md) — L3
+
+- [인증 제한은 주체별 실패와 전체 요청을 분리한다](2026-12-03-auth-limiter-scope.md) — L3
