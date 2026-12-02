@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { Login } from './Login';
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/login',
+}));
 it('서버 HTML에서 자격 증명 입력과 제출을 비활성화하고 POST를 지정한다', () => {
   const html = renderToStaticMarkup(<Login />);
   expect(html.match(/<form\b[^>]*>/)?.[0]).toContain('method="post"');

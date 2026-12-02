@@ -1,4 +1,4 @@
-import { Members } from '@/components/workspace/Members';
+import { Members } from '@/features/members/components/Members';
 import { spaceProps, type SpacePageProps } from '../routeProps';
 export default async function Page(props: SpacePageProps) {
   const { space, base, query } = await spaceProps(props);

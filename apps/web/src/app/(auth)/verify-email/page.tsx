@@ -1,13 +1,13 @@
 'use client';
-import { AccountSteps } from '@/components/AccountSteps';
-import { Button } from '@/components/Button';
+import { AccountSteps } from '@/features/auth/components/AccountSteps';
+import { Button } from '@/components/ui/button';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { Layout, Panel, Right } from '@/components/AuthLayout';
-import { AuthBrand } from '@/components/AuthControls';
-import { useSignupPreview } from '@/components/authPreview';
-import { TextLink } from '@/components/TextLink';
+import { Layout, Panel, Right } from '@/components/common/AuthLayout';
+import { AuthBrand } from '@/features/auth/components/AuthControls';
+import { useSignupPreview } from '@/features/auth/model/authPreview';
+import { TextLink } from '@/components/common/TextLink';
 
 export default function Page() {
   const [seconds, setSeconds] = useState(60);

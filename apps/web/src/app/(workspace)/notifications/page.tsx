@@ -1,1 +1,1 @@
-export { Notifications as default } from '@/components/workspace/Discovery';
+export { Notifications as default } from '@/features/search/components/Discovery';

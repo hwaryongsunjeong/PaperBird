@@ -1,1 +1,1 @@
-export { Missing as default } from '@/components/public/Missing';
+export { Missing as default } from '@/features/marketing/components/Missing';

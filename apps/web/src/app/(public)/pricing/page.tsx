@@ -1,1 +1,1 @@
-export { Pricing as default } from '@/components/public/Pricing';
+export { Pricing as default } from '@/features/marketing/components/Pricing';

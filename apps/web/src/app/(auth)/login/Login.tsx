@@ -1,19 +1,19 @@
 'use client';
-import { Layout, Panel, Right } from '@/components/AuthLayout';
+import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
   AuthBrand,
   AuthToast,
   PasswordInput,
   emailError,
-} from '@/components/AuthControls';
+} from '@/features/auth/components/AuthControls';
 
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { FormField } from '@/components/FormField';
-import { Button } from '@/components/Button';
-import { Input } from '@/components/Input';
-import { Checkbox } from '@/components/Checkbox';
-import { TextLink } from '@/components/TextLink';
+import { FormField } from '@/components/common/FormField';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/common/Checkbox';
+import { TextLink } from '@/components/common/TextLink';
 
 const subscribe = () => () => {};
 const clientReady = () => true;

@@ -1,4 +1,4 @@
-import { CalendarPage } from '@/components/home/CalendarPage';
+import { CalendarPage } from '@/features/home/components/CalendarPage';
 export default async function Page({
   searchParams,
 }: {

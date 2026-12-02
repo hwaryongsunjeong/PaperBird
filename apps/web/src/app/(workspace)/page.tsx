@@ -1,4 +1,4 @@
-import { Dashboard } from '@/components/home/Dashboard';
+import { Dashboard } from '@/features/home/components/Dashboard';
 export default function Home() {
   return <Dashboard />;
 }

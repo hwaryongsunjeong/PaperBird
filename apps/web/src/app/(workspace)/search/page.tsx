@@ -1,4 +1,4 @@
-import { Search } from '@/components/workspace/Discovery';
+import { Search } from '@/features/search/components/Discovery';
 export default async function Page({
   searchParams,
 }: {

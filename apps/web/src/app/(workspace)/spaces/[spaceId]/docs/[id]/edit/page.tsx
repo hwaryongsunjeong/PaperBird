@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { Documents } from '@/components/workspace/Documents';
+import { Documents } from '@/features/documents/components/Documents';
 import { spaceProps, type SpacePageProps } from '../../../routeProps';
 export default async function Page(props: SpacePageProps<{ id: string }>) {
   const { space, base, query, segments } = await spaceProps(props);

@@ -1,4 +1,4 @@
-import { SettingsEntry } from '@/components/connected/SettingsEntry';
+import { SettingsEntry } from '@/features/account/components/SettingsEntry';
 export default async function Page({
   searchParams,
 }: {

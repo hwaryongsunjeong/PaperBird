@@ -1,4 +1,4 @@
-import { Guide } from '@/components/home/Guide';
+import { Guide } from '@/features/home/components/Guide';
 export default function Page() {
   return <Guide />;
 }

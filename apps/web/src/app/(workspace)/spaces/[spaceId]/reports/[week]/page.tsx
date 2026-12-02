@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { Reports } from '@/components/workspace/Reports';
+import { Reports } from '@/features/reports/components/Reports';
 import { spaceProps, type SpacePageProps } from '../../routeProps';
 export default async function Page(props: SpacePageProps<{ week: string }>) {
   const { space, base, query, segments } = await spaceProps(props);

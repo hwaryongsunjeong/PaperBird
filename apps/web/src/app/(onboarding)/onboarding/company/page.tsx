@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { Onboarding } from '../Onboarding';
-import { FormField } from '@/components/FormField';
-import { Input } from '@/components/Input';
-import { Button } from '@/components/Button';
-import { AuthLeaveDialog } from '@/components/AuthControls';
+import { FormField } from '@/components/common/FormField';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { AuthLeaveDialog } from '@/features/auth/components/AuthControls';
 
 export default function Page() {
   const router = useRouter();

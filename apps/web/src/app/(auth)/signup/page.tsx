@@ -1,22 +1,22 @@
 'use client';
-import { AccountSteps } from '@/components/AccountSteps';
+import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { Layout, Panel, Right } from '@/components/AuthLayout';
+import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
   AuthBrand,
   emailError,
   passwordError,
-} from '@/components/AuthControls';
+} from '@/features/auth/components/AuthControls';
 import {
   rememberSignupPreview,
   useSignupPreview,
-} from '@/components/authPreview';
-import { Input } from '@/components/Input';
-import { FormField } from '@/components/FormField';
-import { TextLink } from '@/components/TextLink';
-import { Button } from '@/components/Button';
+} from '@/features/auth/model/authPreview';
+import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/common/FormField';
+import { TextLink } from '@/components/common/TextLink';
+import { Button } from '@/components/ui/button';
 
 const fields = [
   ['name', '이름', '이름을 입력하세요', 'text', 'name'],

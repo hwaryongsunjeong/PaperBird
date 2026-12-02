@@ -1,4 +1,4 @@
-import { Omok } from '@/components/workspace/Omok';
+import { Omok } from '@/features/assistant/components/Omok';
 import { spaceProps, type SpacePageProps } from '../routeProps';
 export default async function Page(props: SpacePageProps) {
   const { space, base, query } = await spaceProps(props);

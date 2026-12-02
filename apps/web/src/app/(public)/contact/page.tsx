@@ -1,4 +1,4 @@
-import { Contact } from '@/components/public/Contact';
+import { Contact } from '@/features/marketing/components/Contact';
 export default async function Page({
   searchParams,
 }: {

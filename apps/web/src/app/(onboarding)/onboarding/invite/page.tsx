@@ -1,12 +1,14 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Onboarding } from '../Onboarding';
 import { Button } from '@/components/ui/button';
 import { OptionSelect } from '@/components/ui/option-select';
-import { save } from '@/components/workspace/fixtures';
-import { readSpace } from '@/components/workspace/spacePreview';
-import { api, type Account } from '@/lib/server-api/client';
+import { save } from '@/features/workspace/model/fixtures';
+import { readSpace } from '@/features/spaces/model/spacePreview';
+import { useSession } from '@/features/auth/api/session';
+import { subscribe } from '@/features/workspace/model/useStored';
+import { api } from '@/lib/api/client';
 type Invitation = { email: string; url: string };
 export default function InvitePage() {
   const router = useRouter();
@@ -16,16 +18,14 @@ export default function InvitePage() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [account, setAccount] = useState<Account | null>(null);
-  const [space, setSpace] = useState<ReturnType<typeof readSpace>>(null);
-  useEffect(() => {
-    setSpace(readSpace());
-    const abort = new AbortController();
-    void api<Account>('identity', '/auth/me', { signal: abort.signal })
-      .then(setAccount)
-      .catch(() => {});
-    return () => abort.abort();
-  }, []);
+  const session = useSession();
+  const account = session.account;
+  const rawSpace = useSyncExternalStore(
+    subscribe,
+    () => JSON.stringify(readSpace()),
+    () => 'null',
+  );
+  const space = JSON.parse(rawSpace) as ReturnType<typeof readSpace>;
   const server = !!(account?.user && space?.companyId);
   return (
     <Onboarding
@@ -77,7 +77,13 @@ export default function InvitePage() {
           className="grid gap-5"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (busy) return;
+            if (busy || session.isPending) return;
+            if (session.isError || (space?.companyId && !account?.user)) {
+              setError(
+                '계정을 확인하지 못했어요. 다시 로그인한 뒤 초대해 주세요.',
+              );
+              return;
+            }
             const list = [
               ...new Set(
                 emails

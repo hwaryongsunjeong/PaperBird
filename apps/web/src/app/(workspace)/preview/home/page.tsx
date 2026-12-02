@@ -1,4 +1,7 @@
-import { Dashboard, type HomeState } from '@/components/home/Dashboard';
+import {
+  Dashboard,
+  type HomeState,
+} from '@/features/home/components/Dashboard';
 export default async function HomePreview({
   searchParams,
 }: {

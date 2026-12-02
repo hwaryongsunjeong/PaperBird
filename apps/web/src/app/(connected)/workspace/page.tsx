@@ -1,4 +1,4 @@
-import { ConnectedWorkspace } from '../../../components/connected/ConnectedWorkspace';
+import { ConnectedWorkspace } from '@/features/workspace/components/ConnectedWorkspace';
 export default function Page() {
   return <ConnectedWorkspace />;
 }

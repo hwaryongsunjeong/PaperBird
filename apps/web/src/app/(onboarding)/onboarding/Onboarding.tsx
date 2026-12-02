@@ -1,9 +1,9 @@
 'use client';
 
 import type { MouseEventHandler, ReactNode } from 'react';
-import { Layout, Panel, Right } from '@/components/AuthLayout';
-import { AuthBrand } from '@/components/AuthControls';
-import { AccountSteps } from '@/components/AccountSteps';
+import { Layout, Panel, Right } from '@/components/common/AuthLayout';
+import { AuthBrand } from '@/features/auth/components/AuthControls';
+import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 export function Onboarding({
   caption,
