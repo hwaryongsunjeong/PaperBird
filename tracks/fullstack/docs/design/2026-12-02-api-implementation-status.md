@@ -41,3 +41,7 @@
 기본 Identity/Document OpenAPI는 `contracts/openapi/`에 있다. 최근 승인된 프로필·스페이스 설정 확장은 해당 서비스 README와 [설계안](2026-12-02-account-space-settings-api.md)에 기록돼 있다. 이번에는 공통 contracts 파일을 수정하지 않았다. 공개 계약과 구현의 동기화가 후속 작업이다.
 
 구현 세부는 [Identity README](../../../../apps/identity/README.md), [Document README](../../../../apps/document/README.md)를 참조한다. 이번 실제 실행 결과와 남은 리뷰 상태는 [검사 기록](../research/2026-12-02-architecture-test-review.md)에 구분했다.
+
+## 2026-12-03 운영 출시 차단
+
+로컬 DB 공유 인증 제한은 구현했으나 프록시 체인에서의 원본 IP 식별은 미검증이다. 모든 이용자가 프록시 IP 한 버킷에 합산될 수 있으므로 [인증 배포 게이트](2026-12-03-auth-production-gates.md)를 출시 전 필수 항목으로 등록했다. 인프라/보안 담당의 실제 경로·위조 헤더 차단·다중 인스턴스 확인 전에는 운영 준비 완료로 판단하지 않는다.
