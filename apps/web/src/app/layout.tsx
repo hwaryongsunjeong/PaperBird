@@ -1,4 +1,5 @@
 import '../styles/tokens.css';
+import '../styles/motion.css';
 import type { ReactNode } from 'react';
 export default function Layout({ children }: { children: ReactNode }) {
   return (

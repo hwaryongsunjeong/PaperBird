@@ -402,3 +402,28 @@ body[data-board-dragging='true'] * {
 .boardCardTitle > button {
   min-height: 30px;
 }
+
+.boardDocumentCard {
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1.45, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+.boardDocumentCard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 24px #21182112;
+}
+.boardDocumentCard a,
+.boardDocumentCard a:hover {
+  text-decoration: none !important;
+}
+.boardDocumentCard[data-dragging='true'] {
+  transform: rotate(1.5deg) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardDocumentCard,
+  .boardDocumentCard:hover {
+    transition: none;
+    transform: none;
+  }
+}
