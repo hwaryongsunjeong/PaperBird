@@ -826,3 +826,28 @@
     text-underline-offset: 3px;
   }
 }
+
+/* 모든 인증 화면에서 활성 단계 숫자는 흰색이다. */
+.pb-components-account-steps-steps li[aria-current='step'] > b {
+  background: var(--pb-brand);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+}
+.pb-workspace-space-color-picker-picker fieldset:disabled > div {
+  opacity: 0.3;
+  filter: grayscale(0.4);
+}
+.pb-workspace-space-color-picker-picker fieldset:disabled input {
+  cursor: not-allowed;
+}
+.pb-workspace-space-color-picker-picker fieldset > small {
+  display: block;
+  color: var(--pb-text-muted);
+  font-size: 12px;
+  margin-top: 10px;
+}
+.pb-workspace-space-color-picker-picker fieldset > div {
+  transition:
+    opacity 0.25s ease,
+    filter 0.25s ease;
+}

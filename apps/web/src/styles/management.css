@@ -1749,3 +1749,348 @@
     display: none;
   }
 }
+
+/* 운영 역할은 한 줄, 업무 역할은 아래의 계층으로 배치한다. */
+.memberOrgBranches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+  max-width: 1200px;
+  margin-inline: auto;
+  align-items: start;
+}
+.memberOrgBranch {
+  width: 100%;
+  min-width: 0;
+}
+.memberOrgBranch[data-role='팀장'],
+.memberOrgBranch[data-role='직원'] {
+  grid-column: 1 / -1;
+}
+.memberOrgBranch[data-role='관리자']::after,
+.memberOrgBranch[data-role='임원']::after {
+  display: none;
+}
+.memberOrgBranch h2 {
+  min-height: 36px;
+  padding: 8px 16px;
+}
+.memberOrgPeople article {
+  padding: 14px;
+  flex: 1 1 210px;
+  max-width: 280px;
+}
+.memberOrgPeople article > small {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .memberOrgBranches {
+    gap: 24px 10px;
+  }
+  .memberOrgBranch h2 {
+    width: 100%;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .memberOrgPeople article {
+    padding: 10px;
+    width: 100%;
+  }
+  .memberOrgIdentity {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .memberOrgIdentity > div {
+    flex: 1 1 60px;
+  }
+  .memberOrgPeople article > small {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+}
+.profileLayout.accountLayout {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+.profileDetails {
+  margin-top: 32px;
+}
+.profileDetailsHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.profileDetailsHeading span {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: var(--pb-text-muted);
+}
+.profileDetailsHeading h2 {
+  font-size: 23px;
+  margin: 8px 0;
+}
+.profileDetailsHeading > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pb-brand);
+  font-size: 12px;
+  text-decoration: none;
+}
+.profileOverview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.profileOverview article {
+  border: 1px solid var(--pb-border);
+  border-radius: 18px;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 10px 14px;
+}
+.profileOverview svg {
+  width: 24px;
+  height: 24px;
+  color: var(--pb-brand);
+  grid-row: span 2;
+}
+.profileOverview b {
+  font-size: 24px;
+}
+.profileOverview span {
+  font-size: 11px;
+  color: var(--pb-text-muted);
+}
+.profileOverview a {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.profileOverview a svg {
+  width: 15px;
+  height: 15px;
+}
+.profileDetailGrid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 24px;
+}
+.profileDetailGrid > form,
+.profileQuickStart,
+.profileRecent {
+  border: 1px solid var(--pb-border);
+  border-radius: 18px;
+  padding: 28px;
+  background: var(--pb-surface);
+}
+.profileDetailGrid h3 {
+  font-size: 17px;
+  margin: 0 0 12px;
+}
+.profileDetailGrid p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--pb-text-muted);
+}
+.profileDetailGrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 22px;
+}
+.profileDetailGrid input,
+.profileDetailGrid select,
+.profileDetailGrid textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--pb-border);
+  border-radius: 10px;
+  padding: 13px;
+  color: var(--pb-text-primary);
+  background: var(--pb-surface);
+  font: inherit;
+  font-weight: 400;
+}
+.profileDetailGrid textarea {
+  min-height: 120px;
+  resize: vertical;
+  line-height: 1.8;
+}
+.profileTimeFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.profileDetailSave {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+.profileDetailSave > span {
+  font-size: 11px;
+  color: var(--pb-text-muted);
+}
+.profileDetailSave button {
+  border: 0;
+  border-radius: 10px;
+  background: var(--pb-brand);
+  color: white;
+  padding: 12px 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.profileDetailSave button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.profileQuickStart {
+  background: var(--pb-brand-soft);
+  margin-bottom: 20px;
+}
+.profileQuickStart > svg {
+  color: var(--pb-brand);
+  margin-bottom: 14px;
+}
+.profileQuickStart a {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--pb-border);
+  padding: 12px 0;
+  font-size: 12px;
+  color: var(--pb-brand);
+  text-decoration: none;
+}
+.profileRecent > a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--pb-border);
+  padding: 14px 0;
+  font-size: 12px;
+  text-decoration: none;
+}
+.profileRecent > a > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.profileRecent small {
+  display: block;
+  margin-top: 5px;
+  color: var(--pb-text-muted);
+  font-size: 10px;
+}
+.profileRecent svg {
+  flex-shrink: 0;
+  color: var(--pb-text-muted);
+}
+@media (max-width: 1000px) {
+  .profileLayout.accountLayout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .profileDetailGrid {
+    grid-template-columns: 1fr;
+  }
+  .profileDetailGrid > aside {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .profileQuickStart {
+    margin: 0;
+  }
+  .profileOverview article {
+    padding: 18px;
+  }
+  .profileOverview b {
+    font-size: 19px;
+  }
+}
+@media (max-width: 650px) {
+  .profileLayout.accountLayout {
+    grid-template-columns: 1fr;
+  }
+  .profileOverview {
+    grid-template-columns: 1fr;
+  }
+  .profileDetailGrid > aside {
+    grid-template-columns: 1fr;
+  }
+  .profileDetailsHeading h2 {
+    font-size: 21px;
+  }
+  .profileDetailGrid > form,
+  .profileQuickStart,
+  .profileRecent {
+    padding: 20px;
+  }
+  .profileTimeFields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+.memberOrgBranch[data-role='팀장'] .memberOrgPeople,
+.memberOrgBranch[data-role='직원'] .memberOrgPeople {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+}
+.memberOrgBranch[data-role='팀장'] .memberOrgPeople {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 880px;
+}
+.memberOrgBranch[data-role='직원'] .memberOrgPeople {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.memberOrgPeople article {
+  max-width: none;
+  width: 100%;
+}
+.memberOrgBranch[data-role='관리자'] .memberOrgPeople,
+.memberOrgBranch[data-role='임원'] .memberOrgPeople {
+  width: 240px;
+  max-width: 100%;
+}
+.accountForm .spaceAvatarPicker {
+  grid-column: 1 / -1;
+  margin-bottom: 12px;
+}
+.spaceAvatarPicker [data-slot='avatar'] {
+  width: 100%;
+  height: 100%;
+  flex: 0 0 100%;
+}
+.spaceAvatarPicker .pb-home-styles-badge {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: inherit;
+}
+@media (max-width: 800px) {
+  .memberOrgBranch[data-role='팀장'] .memberOrgPeople,
+  .memberOrgBranch[data-role='직원'] .memberOrgPeople {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .memberOrgBranch[data-role='팀장'] .memberOrgPeople,
+  .memberOrgBranch[data-role='직원'] .memberOrgPeople {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .memberOrgBranches .memberOrgPeople article {
+    flex: 0 1 auto;
+  }
+}

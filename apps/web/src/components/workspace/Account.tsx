@@ -16,10 +16,12 @@ import {
   deleteSpace,
   type Color,
 } from './spacePreview';
+import { SpaceAvatarPicker } from '../SpaceAvatarPicker';
 import { SpaceColorPicker } from './SpaceColorPicker';
 import { Initial } from '../home/AppFrame';
 import { sampleName } from '../home/sample';
 import { Workspace, Field } from './UI';
+import { ProfileDetails } from './ProfileDetails';
 import { AccountTabs } from './AccountTabs';
 import '@/styles/management.css';
 
@@ -334,75 +336,20 @@ export function Account({
                 }}
               >
                 {(tab === '프로필' || tab === '일반') && (
-                  <section
-                    className={
-                      'accountPhoto ' + (space ? 'spaceSettingsPhoto' : '')
-                    }
-                  >
-                    <h3 className="sr-only">프로필 사진</h3>
-                    <div className="photoActions">
-                      {space ? (
-                        <Initial
-                          name={name}
-                          color={colors[color]}
-                          avatar={currentPhoto}
-                        />
+                  <SpaceAvatarPicker
+                    value={currentPhoto}
+                    onChange={setPhoto}
+                    fallback={
+                      space ? (
+                        <Initial name={name} color={colors[color]} />
                       ) : (
-                        <UserAvatar
-                          name={name}
-                          size="editor"
-                          photo={currentPhoto}
-                        />
-                      )}
-                      <label className="button">
-                        사진 변경
-                        <input
-                          className="sr-only"
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            e.target.value = '';
-                            if (!file) return;
-                            try {
-                              const bitmap = await createImageBitmap(file);
-                              const canvas = document.createElement('canvas');
-                              canvas.width = canvas.height = 128;
-                              const edge = Math.min(
-                                bitmap.width,
-                                bitmap.height,
-                              );
-                              canvas
-                                .getContext('2d')
-                                ?.drawImage(
-                                  bitmap,
-                                  (bitmap.width - edge) / 2,
-                                  (bitmap.height - edge) / 2,
-                                  edge,
-                                  edge,
-                                  0,
-                                  0,
-                                  128,
-                                  128,
-                                );
-                              bitmap.close();
-                              setPhoto(canvas.toDataURL('image/png'));
-                              setSaveError('');
-                            } catch {
-                              setSaveError('이미지를 열지 못했어요.');
-                            }
-                          }}
-                        />
-                      </label>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setPhoto('')}
-                      >
-                        삭제
-                      </Button>
-                    </div>
-                  </section>
+                        <UserAvatar name={name} size="editor" />
+                      )
+                    }
+                    title={
+                      space ? '스페이스 이미지 자르기' : '프로필 이미지 자르기'
+                    }
+                  />
                 )}
                 {tab === '일반' && (
                   <SpaceColorPicker
@@ -410,6 +357,7 @@ export function Account({
                     color={color}
                     onChange={setColor}
                     showIcon={false}
+                    disabled={!!currentPhoto}
                   />
                 )}
                 {tab === '프로필' || tab === '일반' ? (
@@ -676,6 +624,7 @@ export function Account({
           </AccountTabs>
         </div>
       </div>
+      {profile && <ProfileDetails />}
       {msg && (
         <p role="status" className="managementToast">
           {msg}

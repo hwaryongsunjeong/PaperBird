@@ -298,7 +298,7 @@ export function Members({
       {view === 'chart' && (
         <div
           className="memberOrgViewport"
-          aria-label="관리자, 임원, 팀장, 직원 순서의 조직도"
+          aria-label="관리자와 임원, 팀장, 직원 계층의 조직도"
           tabIndex={0}
         >
           <div className="memberOrgChart">
@@ -307,7 +307,11 @@ export function Members({
                 .slice(1)
                 .filter((role) => filtered.some((m) => m.role === role))
                 .map((role) => (
-                  <section className="memberOrgBranch" key={role}>
+                  <section
+                    className="memberOrgBranch"
+                    key={role}
+                    data-role={role}
+                  >
                     <h2>
                       <i data-role={role} />
                       {role}

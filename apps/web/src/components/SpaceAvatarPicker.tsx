@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ImagePlus, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from './ui/button';
 import {
@@ -11,8 +11,12 @@ import {
 export function SpaceAvatarPicker({
   value,
   onChange,
+  fallback,
+  title = '스페이스 이미지 자르기',
 }: {
   value: string;
+  fallback?: ReactNode;
+  title?: string;
   onChange: (value: string) => void;
 }) {
   const [source, setSource] = useState('');
@@ -70,7 +74,7 @@ export function SpaceAvatarPicker({
   return (
     <div className="spaceAvatarPicker">
       <div className="flex items-center gap-4">
-        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border bg-muted">
+        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-[#e4e4e7] bg-muted">
           {value ? (
             <img
               src={value}
@@ -78,11 +82,11 @@ export function SpaceAvatarPicker({
               className="size-full object-cover"
             />
           ) : (
-            <ImagePlus className="text-muted-foreground" />
+            fallback || <ImagePlus className="text-muted-foreground" />
           )}
         </div>
         <label className="cursor-pointer text-sm text-[#7a1f2e]">
-          이미지 업로드
+          {value ? '이미지 변경' : '이미지 업로드'}
           <input
             className="sr-only"
             type="file"
@@ -121,10 +125,10 @@ export function SpaceAvatarPicker({
       {error && <p role="alert">{error}</p>}
       <Dialog open={!!source} onOpenChange={(open) => !open && setSource('')}>
         <DialogContent
-          className="max-h-[90dvh] overflow-auto sm:max-w-[420px]"
+          className="max-h-[90dvh] overflow-auto rounded-3xl border-[#e4e4e7] p-6 shadow-2xl sm:max-w-[420px]"
           onPointerDownOutside={(e) => e.preventDefault()}
         >
-          <DialogTitle>스페이스 이미지 자르기</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             이미지를 움직이고 확대해서 프레임에 맞춰 주세요.
           </DialogDescription>
@@ -180,7 +184,7 @@ export function SpaceAvatarPicker({
                 onChange={(e) =>
                   update(zoom, { ...offset, x: Number(e.target.value) })
                 }
-                className="w-full"
+                className="w-full accent-[#7a1f2e]"
               />
             </label>
             <label className="text-xs">
@@ -194,15 +198,20 @@ export function SpaceAvatarPicker({
                 onChange={(e) =>
                   update(zoom, { ...offset, y: Number(e.target.value) })
                 }
-                className="w-full"
+                className="w-full accent-[#7a1f2e]"
               />
             </label>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setSource('')}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSource('')}
+            >
               취소
             </Button>
             <Button
+              type="button"
               onClick={() => {
                 if (!picture.current || !canvas.current) return;
                 onChange(canvas.current.toDataURL('image/webp', 0.9));

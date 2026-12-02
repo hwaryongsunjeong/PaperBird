@@ -120,7 +120,13 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
         }}
       >
         <SpaceAvatarPicker value={avatar} onChange={setAvatar} />
-        <SpaceColorPicker name={name} color={color} onChange={setColor} />
+        <SpaceColorPicker
+          name={name}
+          color={color}
+          onChange={setColor}
+          disabled={!!avatar}
+          showIcon={!avatar}
+        />
         <FormField id="space" label="스페이스 이름" error={nameError}>
           <Input
             id="space"

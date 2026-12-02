@@ -5,8 +5,10 @@ export function SpaceColorPicker({
   color,
   onChange,
   showIcon = true,
+  disabled = false,
 }: {
   showIcon?: boolean;
+  disabled?: boolean;
   name: string;
   color: Color;
   onChange: (color: Color) => void;
@@ -24,7 +26,7 @@ export function SpaceColorPicker({
             .join('')}
         </span>
       )}
-      <fieldset>
+      <fieldset disabled={disabled} data-image-active={disabled}>
         <legend>아이콘 색</legend>
         <div>
           {(Object.keys(colors) as Color[]).map((c) => (
@@ -40,6 +42,9 @@ export function SpaceColorPicker({
             />
           ))}
         </div>
+        {disabled && (
+          <small>이미지를 삭제하면 아이콘 색을 선택할 수 있어요.</small>
+        )}
       </fieldset>
     </div>
   );
