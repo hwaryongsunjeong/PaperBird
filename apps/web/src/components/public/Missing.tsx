@@ -8,6 +8,7 @@ export function Missing() {
   return (
     <Site className="missingPage">
       <section
+        className="missingScene"
         style={{
           maxWidth: 792,
           minHeight: '100dvh',
@@ -27,6 +28,7 @@ export function Missing() {
           sizes="(max-width: 800px) calc(100vw - 32px), 760px"
           style={{ width: '100%', height: 'auto' }}
         />
+        <span className="missingEyebrow">404 / PAGE NOT FOUND</span>
         <h1>찾으시는 페이지가 접혀서 사라졌어요</h1>
         <p>
           주소가 바뀌었거나 삭제된 페이지일 수 있어요.
@@ -34,7 +36,7 @@ export function Missing() {
           오목이가 지도를 들고 같이 찾아볼게요.
         </p>
         <div className="missingActions">
-          <Link className="btn primary" href="/">
+          <Link className="btn primary" href="/welcome">
             홈으로 가기
           </Link>{' '}
           <button
@@ -46,6 +48,10 @@ export function Missing() {
             이전 페이지
           </button>
         </div>
+        <p className="missingHelp">
+          길을 찾는 데 도움이 필요하다면 <Link href="/guide">사용 가이드</Link>
+          를 확인해 보세요.
+        </p>
       </section>
     </Site>
   );

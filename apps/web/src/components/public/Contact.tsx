@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, LoaderCircle, X } from 'lucide-react';
-import { PolicyHeader } from '../PolicyHeader';
+import { MarketingShell } from './MarketingShell';
 import { WorkspaceDialog } from '../workspace/WorkspaceDialog';
 import { Button } from '../ui/button';
 import '../../styles/contact.css';
@@ -38,9 +38,8 @@ export function Contact({
     if (!error) setFile(next);
   }
   return (
-    <>
-      <PolicyHeader />
-      <main className="pb-contact-page">
+    <MarketingShell>
+      <div className="pb-contact-page">
         <section>
           <h1>문의하기</h1>
           <p>
@@ -224,7 +223,7 @@ export function Contact({
             </fieldset>
           )}
         </form>
-      </main>
+      </div>
       <WorkspaceDialog open={guide} onOpenChange={setGuide} title="사용 가이드">
         <p>화면에서 기능을 직접 확인해 보세요.</p>
         <div className="grid gap-3 mt-5">
@@ -233,6 +232,6 @@ export function Contact({
           <Link href="/spaces/demo/board">문서 검토 흐름 보기</Link>
         </div>
       </WorkspaceDialog>
-    </>
+    </MarketingShell>
   );
 }
