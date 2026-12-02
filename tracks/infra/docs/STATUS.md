@@ -37,4 +37,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 
 - Terraform 구조와 변경관리 정리 후 GitHub Actions 검사 및 이미지 게시 경로를 진행한다. `.github/**`는 별도 harness 이슈와 팀장 리뷰를 따른다.
 - CodeBuild buildspec을 `infra/operations/codebuild/buildspec.yml`로 이동한다. PR 병합 후 plan·apply 프로젝트의 buildspec 경로를 바꾸고 실행 검증해야 한다. 병합 전 AWS 프로젝트는 기존 경로를 유지한다.
-- #47에서 격리된 합성 state의 이전 S3 버전을 복원하고 시험 버전을 정리했다. 별도 격리 key에서 복원 state의 CodeBuild Terraform 초기화·읽기도 검증했다. 비민감 값 전달 경로와 운영 state·실자원 복구는 미검증이다.
+- #47에서 격리된 합성 state의 이전 S3 버전을 복원하고 시험 버전을 정리했다. 별도 격리 key에서 복원 state의 CodeBuild Terraform 초기화·읽기도 검증했다. 비민감 값 전달에는 인프라 담당자가 Parameter Store 방식을 선택했다. 파라미터·권한 구현과 운영 state·실자원 복구는 미검증이다.

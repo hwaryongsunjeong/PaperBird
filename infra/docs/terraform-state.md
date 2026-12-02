@@ -92,7 +92,7 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 
 실제 복구 전에는 해당 root의 작업을 중지하고 잠금 소유자·현재 버전·복구할 버전과 AWS 실자원을 확인한다. S3 콘솔의 버킷에서 **객체 → 해당 state → 버전**으로 버전 ID와 시각을 확인할 수 있다. S3 콘솔에서 현재 버전을 영구 삭제하면 이전 버전이 현재 버전이 되지만 기존 버전을 되돌릴 수 없게 삭제하므로 실제 복구 절차로 임의 실행하지 않는다. AWS는 이전 버전을 보존하면서 같은 key의 새 현재 버전으로 복사하는 기능을 CLI·SDK에서 제공한다. 운영 state의 복구 후 plan과 실제 자원 대조는 별도 검증이 필요하다. [S3 이전 버전 복원](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
 
-`terraform_remote_state`로 root output만 읽더라도 backend 접근 권한이 있으면 state 전체를 직접 읽을 수 있다. 따라서 비민감 VPC ID 등의 전달만을 목적으로 별도 주체에 전체 state 읽기 권한을 주지 않는다. 구체적인 전달 경로는 실제 자원과 소비 주체가 정해질 때 검증한다. [Terraform 원격 state 접근](https://developer.hashicorp.com/terraform/language/state/remote-state-data)
+`terraform_remote_state`로 root output만 읽더라도 backend 접근 권한이 있으면 state 전체를 직접 읽을 수 있다. 따라서 비민감 VPC ID 등의 전달만을 목적으로 별도 주체에 전체 state 읽기 권한을 주지 않는다. 인프라 담당자는 foundation의 VPC ID 등 비민감 값을 SSM Parameter Store에 별도 저장하고 cluster에서 읽는 방식을 선택했다. 비민감 값은 일반 문자열로 분리하고 읽기 주체·경로별 권한을 제한한다. 파라미터 이름, 수명, Terraform 선언과 접근 권한은 실제 자원과 소비 주체를 구현할 때 정하고 적용·검증한다. 아직 파라미터를 생성하지 않았다. [Terraform 원격 state 접근](https://developer.hashicorp.com/terraform/language/state/remote-state-data)
 
 2026-12-01 인프라 담당자가 버킷을 수동 생성했다. 현재 인증 계정의 소유 버킷이며 리전, 버전 관리, SSE-S3 암호화, 퍼블릭 액세스 차단 네 가지 설정을 확인했다. `foundation`과 `cluster` 각각 원격 backend 초기화와 `plan`을 실행했다. 격리된 임시 state에서 동시 `plan`이 잠금 충돌로 거부되고 작업 종료 후 잠금이 해제됨을 확인했으며, 시험용 객체와 버전은 삭제했다. 실제 root에는 `apply`하지 않았다.
 
