@@ -61,7 +61,10 @@ export function content(value: unknown): Content {
         ) {
           const cleaned = v.trim();
           if (/^\/images\/forms\/[a-z-]+\.svg$/.test(cleaned)) continue;
-          if (/[\u0000-\u0020]/.test(cleaned) || !/^https?:\/\//i.test(cleaned))
+          if (
+            [...cleaned].some((char) => char.charCodeAt(0) <= 32) ||
+            !/^https?:\/\//i.test(cleaned)
+          )
             fail(
               400,
               'UNSAFE_URL',

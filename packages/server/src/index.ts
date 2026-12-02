@@ -235,33 +235,29 @@ export class Errors implements ExceptionFilter {
     const res = host.switchToHttp().getResponse<Response>();
     if (error instanceof HttpException) {
       const payload = error.getResponse();
-      res
-        .status(error.getStatus())
-        .json(
-          typeof payload === 'object' && 'code' in payload
-            ? payload
-            : {
-                code: 'HTTP_' + error.getStatus(),
-                message:
-                  typeof payload === 'string'
-                    ? payload
-                    : ((payload as { message?: string }).message ??
-                      '요청을 처리하지 못했습니다.'),
-              },
-        );
+      res.status(error.getStatus()).json(
+        typeof payload === 'object' && 'code' in payload
+          ? payload
+          : {
+              code: 'HTTP_' + error.getStatus(),
+              message:
+                typeof payload === 'string'
+                  ? payload
+                  : ((payload as { message?: string }).message ??
+                    '요청을 처리하지 못했습니다.'),
+            },
+      );
       return;
     }
     const status = (error as { status?: number })?.status;
     if (status === 400 || status === 413) {
-      res
-        .status(status)
-        .json({
-          code: status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON',
-          message:
-            status === 413
-              ? '요청 본문이 너무 큽니다.'
-              : 'JSON 요청 본문이 올바르지 않습니다.',
-        });
+      res.status(status).json({
+        code: status === 413 ? 'PAYLOAD_TOO_LARGE' : 'INVALID_JSON',
+        message:
+          status === 413
+            ? '요청 본문이 너무 큽니다.'
+            : 'JSON 요청 본문이 올바르지 않습니다.',
+      });
       return;
     }
     const code = (error as { code?: string })?.code;

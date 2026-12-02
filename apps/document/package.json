@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed": "node dist/seed.js",
-    "catalog:generate": "node scripts/build-catalog.cjs"
+    "catalog:generate": "node scripts/build-catalog.cjs",
+    "test:integration": "node scripts/check-api-flow.mjs"
   },
   "dependencies": {
     "@paperbird/server": "workspace:*",

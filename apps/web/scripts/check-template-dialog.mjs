@@ -17,10 +17,11 @@ import assert from 'node:assert/strict';
     p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(base + '/spaces/demo/templates');
     await p.getByRole('button', { name: '새 템플릿', exact: true }).click();
-    const dialog = p.getByRole('dialog', { name: '템플릿 편집' });
+    const dialog = p
+      .getByRole('dialog')
+      .filter({ has: p.locator('.templateComposer') });
     const name = dialog.getByRole('textbox', {
-      name: '템플릿 이름',
-      exact: true,
+      name: /^양식 이름/,
     });
     const body = dialog.getByRole('textbox', {
       name: '문서 본문',
@@ -68,7 +69,10 @@ import assert from 'node:assert/strict';
     // An empty image block has its own insertion button after dismissing the panel.
     await dialog.getByText('이미지 추가', { exact: true }).click();
     await url.fill('https://example.com/protected-image.png');
-    await p.getByRole('button', { name: '이미지 삽입', exact: true }).click();
+    await p
+      .locator('.bn-panel')
+      .getByRole('button', { name: '이미지 삽입', exact: true })
+      .click();
     await p.locator('.bn-panel').waitFor({ state: 'hidden' });
     assert.equal(
       await dialog.isVisible(),
@@ -104,8 +108,12 @@ import assert from 'node:assert/strict';
     await name.fill('링크 저장 보호');
     await body.fill('링크로 만들 텍스트');
     await body.press('ControlOrMeta+A');
-    await body.press('ControlOrMeta+k');
-    const linkUrl = p.locator('input[name="url"]');
+    await dialog
+      .getByRole('button', { name: '링크 삽입', exact: true })
+      .click();
+    const linkUrl = p
+      .getByRole('dialog', { name: '링크 삽입', exact: true })
+      .getByLabel('링크 주소');
     await linkUrl.fill('https://example.com/preserved-link');
     await linkUrl.press('Enter');
     assert.equal(
