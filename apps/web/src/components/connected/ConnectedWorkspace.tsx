@@ -107,9 +107,15 @@ export function ConnectedWorkspace() {
         >
           PaperBird
         </Link>
-        <span className="text-sm">
+        <Link
+          href="/me"
+          onClick={(e) => {
+            if (!canLeave()) e.preventDefault();
+          }}
+          className="text-sm hover:underline"
+        >
           {account.user.name} · {company?.name}
-        </span>
+        </Link>
         <Button
           variant="ghost"
           disabled={busy}
@@ -146,6 +152,17 @@ export function ConnectedWorkspace() {
               <span className="truncate">{s.name}</span>
             </Button>
           ))}
+          {space && (
+            <Link
+              href={'/spaces/' + space.id + '/settings'}
+              onClick={(e) => {
+                if (!canLeave()) e.preventDefault();
+              }}
+              className="block rounded-lg border border-border px-3 py-2 text-sm hover:bg-background"
+            >
+              스페이스 설정
+            </Link>
+          )}
           {company?.role === 'admin' && (
             <form
               className="space-y-3 rounded-xl border bg-white p-4"

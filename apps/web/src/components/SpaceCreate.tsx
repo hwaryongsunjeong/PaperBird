@@ -4,6 +4,7 @@ import { api, type Account } from '@/lib/server-api/client';
 import { useRouter } from 'next/navigation';
 
 import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
+import { spaceColors } from './connected/settingsModel';
 import { SpaceAvatarPicker } from './SpaceAvatarPicker';
 import { FormField } from '@/components/FormField';
 import { Button } from '@/components/Button';
@@ -23,14 +24,20 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
   const [avatar, setAvatar] = useState('');
   const [account, setAccount] = useState<Account | null>(null);
   const [busy, setBusy] = useState(false);
+  const [accountError, setAccountError] = useState('');
+  const [attempt, retry] = useState(0);
+  const submitting = useRef(false);
   const savedId = useRef<string | null>(null);
   useEffect(() => {
     const abort = new AbortController();
+    setAccountError('');
     void api<Account>('identity', '/auth/me', { signal: abort.signal })
       .then(setAccount)
-      .catch(() => {});
+      .catch((e: Error) => {
+        if (!abort.signal.aborted) setAccountError(e.message);
+      });
     return () => abort.abort();
-  }, []);
+  }, [attempt]);
   const [link, setLink] = useState('');
   const [color, setColor] = useState<Color>('차콜');
   const [linkError, setLinkError] = useState('');
@@ -59,7 +66,7 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
         noValidate
         onSubmit={async (event) => {
           event.preventDefault();
-          if (busy) return;
+          if (submitting.current || !account) return;
           setSaveError('');
           if (!name.trim()) {
             setNameError('스페이스 이름을 입력해 주세요.');
@@ -76,7 +83,13 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
             document.getElementById('steam')?.focus();
             return;
           }
-          if (readSpaces().some((space) => space.name === name.trim())) {
+          if (
+            !account.user &&
+            readSpaces().some(
+              (space) =>
+                space.name === name.trim() && space.id !== savedId.current,
+            )
+          ) {
             setNameError('같은 이름의 스페이스가 있어요.');
             return;
           }
@@ -84,6 +97,11 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
           const company = account?.companies?.find(
             (company) => company.role === 'admin',
           );
+          if (account.user && !company) {
+            setSaveError('스페이스 생성은 회사 관리자만 할 수 있어요.');
+            return;
+          }
+          submitting.current = true;
           setBusy(true);
           try {
             if (company && !savedId.current) {
@@ -93,10 +111,30 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
                 {
                   method: 'POST',
                   csrf: account?.csrfToken,
-                  body: { name: name.trim(), gameId: id },
+                  body: {
+                    name: name.trim(),
+                    gameId: id,
+                    color: spaceColors[color],
+                  },
                 },
               );
               savedId.current = created.id;
+            }
+            if (company && savedId.current) {
+              await api(
+                'identity',
+                '/spaces/' + savedId.current + '/settings',
+                {
+                  method: 'PATCH',
+                  csrf: account.csrfToken,
+                  body: {
+                    name: name.trim(),
+                    gameId: id,
+                    avatar,
+                    color: spaceColors[color],
+                  },
+                },
+              );
             }
             const spaceId =
               savedId.current ||
@@ -111,73 +149,95 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
               id: spaceId,
               companyId: company?.id,
             });
-          } catch {
-            setBusy(false);
-            setSaveError('스페이스를 저장하지 못했어요. 다시 시도해 주세요.');
+          } catch (e) {
+            setSaveError(
+              e instanceof Error
+                ? e.message
+                : '스페이스를 저장하지 못했어요. 다시 시도해 주세요.',
+            );
             return;
+          } finally {
+            submitting.current = false;
+            setBusy(false);
           }
           router.push('/onboarding/invite');
         }}
       >
-        <SpaceAvatarPicker value={avatar} onChange={setAvatar} />
-        <SpaceColorPicker
-          name={name}
-          color={color}
-          onChange={setColor}
-          disabled={!!avatar}
-          showIcon={!avatar}
-        />
-        <FormField id="space" label="스페이스 이름" error={nameError}>
-          <Input
-            id="space"
-            name="space"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setNameError('');
-            }}
-            onBlur={() =>
-              setNameError(name.trim() ? '' : '스페이스 이름을 입력해 주세요.')
-            }
-            aria-invalid={!!nameError}
-            aria-describedby={nameError ? 'space-message' : undefined}
-            required
-            pattern=".*\S.*"
-            placeholder="테트리스RPG"
+        <fieldset disabled={busy} className="contents">
+          <SpaceAvatarPicker value={avatar} onChange={setAvatar} />
+          <SpaceColorPicker
+            name={name}
+            color={color}
+            onChange={setColor}
+            disabled={!!avatar}
+            showIcon={!avatar}
           />
-        </FormField>
-        <FormField
-          id="steam"
-          label="게임 또는 Steam 상점 링크 (선택)"
-          help="나중에 스페이스 설정에서 연결해도 돼요."
-          error={linkError}
-        >
-          <AuthGamePicker
-            value={link}
-            selected={selected}
-            onSelect={(game) => {
-              setSelected(game);
-              setLinkError('');
-            }}
-            onChange={(value) => {
-              setLink(value);
-              setLinkError('');
-            }}
-            onBlur={() => setLinkError(validateGame())}
-            invalid={!!linkError}
-          />
-        </FormField>
-        {saveError && <p role="alert">{saveError}</p>}
-        <Button type="submit" disabled={busy}>
-          {busy ? '스페이스를 만들고 있어요…' : '스페이스 만들기'}
-        </Button>
-        <button
-          className="pb-space-page-skip"
-          type="button"
-          onClick={() => router.push('/')}
-        >
-          {first ? '건너뛰기' : '취소'}
-        </button>
+          <FormField id="space" label="스페이스 이름" error={nameError}>
+            <Input
+              id="space"
+              name="space"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameError('');
+              }}
+              onBlur={() =>
+                setNameError(
+                  name.trim() ? '' : '스페이스 이름을 입력해 주세요.',
+                )
+              }
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? 'space-message' : undefined}
+              required
+              pattern=".*\S.*"
+              placeholder="테트리스RPG"
+            />
+          </FormField>
+          <FormField
+            id="steam"
+            label="게임 또는 Steam 상점 링크 (선택)"
+            help="나중에 스페이스 설정에서 연결해도 돼요."
+            error={linkError}
+          >
+            <AuthGamePicker
+              value={link}
+              selected={selected}
+              onSelect={(game) => {
+                setSelected(game);
+                setLinkError('');
+              }}
+              onChange={(value) => {
+                setLink(value);
+                setLinkError('');
+              }}
+              onBlur={() => setLinkError(validateGame())}
+              invalid={!!linkError}
+            />
+          </FormField>
+          {saveError && <p role="alert">{saveError}</p>}
+          {accountError && (
+            <div role="alert">
+              <p>{accountError}</p>
+              <button type="button" onClick={() => retry((n) => n + 1)}>
+                다시 연결
+              </button>
+            </div>
+          )}
+          <Button type="submit" disabled={busy || !account || !!accountError}>
+            {busy
+              ? '스페이스를 만들고 있어요…'
+              : !account && !accountError
+                ? '계정을 확인하고 있어요…'
+                : '스페이스 만들기'}
+          </Button>
+          <button
+            className="pb-space-page-skip"
+            type="button"
+            onClick={() => router.push('/')}
+          >
+            {first ? '건너뛰기' : '취소'}
+          </button>
+        </fieldset>
       </form>
     </Onboarding>
   );
