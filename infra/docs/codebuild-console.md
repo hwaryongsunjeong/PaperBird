@@ -1,5 +1,7 @@
 # AWS 콘솔에서 Terraform 실행 환경 구성하기
 
+> 변경 예정: 인프라 담당자는 별도 plan 빌드에서 검토한 저장 plan을 S3를 통해 apply에 전달하고, plan 파일은 루트와 apply 역할이 읽기로 결정했다. 아래 실행 절차와 현재 AWS 설정은 아직 이전 방식이며 #49에서 구현·검증 후 갱신한다.
+
 이 문서는 인프라 담당자가 AWS 콘솔에서 GitHub 연결, IAM 역할, CodeBuild 프로젝트를 직접 만들고 수동 실행하는 절차다. Terraform state 버킷은 담당자가 수동 생성하고, Terraform 자체는 `foundation`·`cluster` root를 사용한다. 실제 리소스에 대한 `apply`는 사람이 수동으로 승인·실행하며 이 문서의 CodeBuild plan이 자동 실행하지 않는다.
 
 ## 현재 상태와 전환 상태

@@ -4,6 +4,7 @@
 - 정정: 2026-12-01 인프라 담당 사용자가 원격 state용 S3 버킷은 최초 수동 생성하고 별도 Terraform bootstrap root를 두지 않는다고 확인했다.
 - 변경: 2026-12-01 인프라 담당자가 CodeBuild Terraform 실행 기반과 그 실행 역할의 수동 관리 전환을 승인했다. 이 기반을 foundation Terraform의 소유에서 제외한다.
 - 변경: 인프라 담당자가 CodeBuild를 Terraform plan·apply 실행 방식으로 확정했다. 담당자가 콘솔에서 같은 `develop` 커밋의 plan을 확인하고 apply를 수동 시작한다. 확인용 plan은 apply에 전달하지 않으며 apply는 새 plan을 계산한다. plan과 진단 파일은 루트만 읽는다. 이 변경의 실제 실행 경로와 역할 권한은 #49에서 구현·검증한다.
+- 변경: 인프라 담당자가 검토한 저장 plan을 S3에서 apply 빌드로 전달하도록 결정했다. plan 파일은 루트와 CodeBuild apply 역할이 읽고, 진단 파일은 루트만 읽는다. 기존 운영 설정은 아직 이전 방식이며 #49에서 구현·검증한 뒤 전환한다.
 - 근거: [상세 아키텍처](../references/PaperBird-Architecture-v0.1.md) §4·11·14·15, [환경과 담당](../aws-environment.md), [비용·쿼터](../aws-cost-quotas.md), [버전·용량](../platform-versions.md), [변경 리뷰](../change-review.md)
 - 선행 상태: #38·#39·#42의 문서가 PR 리뷰 중이고 #41의 상세 비용·쿼터 산정은 열린 상태로 추적한다. 4주 AWS 기본 예산은 $500이며 추가 $50+α는 협의 가능하다. OpenAI 임베딩 약 $30은 별도다.
 
@@ -29,7 +30,7 @@ PaperBird는 현재 `prod` 환경 하나를 사용하며 AWS 계정 참조명은
 
 ## 변경 경로
 
-1. 인프라 담당자가 state용 버킷과 CodeBuild Terraform 실행 기반·실행 역할을 수동 관리한다. Terraform 변경은 PR로 검토하고 `develop`의 커밋으로 CodeBuild에서 plan을 생성한다. 루트가 결과를 확인한 뒤 같은 커밋으로 CodeBuild apply를 수동 시작한다. apply는 새 plan을 계산하므로 확인한 결과와 실제 변경이 다를 수 있으며, 실행 경로와 권한·검증은 #49에서 마련한다.
+1. 인프라 담당자가 state용 버킷과 CodeBuild Terraform 실행 기반·실행 역할을 수동 관리한다. Terraform 변경은 PR로 검토하고 `develop`의 커밋으로 CodeBuild에서 plan을 생성한다. 목표는 루트가 결과를 확인한 뒤 해당 저장 plan을 CodeBuild apply에서 수동 적용하는 것이다. 저장 plan 전달과 권한은 #49에서 구현·검증하며, 전환 전 운영 설정은 새 plan을 계산한다.
 2. GitHub Actions는 각 서비스의 검사와 이미지 게시를 담당한다. GitOps의 검토된 digest 변경을 Argo CD가 동기화하고 응답과 이전 digest 복귀를 검증한다.
 3. 서비스 CI의 `.github/**` 변경은 별도 harness 이슈와 팀장 리뷰 절차를 따른다. `infra/**` 및 GitOps 관리자 경로의 실제 보호는 [리뷰 조사](../change-review.md)와 후속 검증을 따른다.
 4. 현재 유일한 환경은 `prod`다. 작업 계획의 `develop` 기준 개발 승격 문구는 현재 환경과 대조가 필요하며, 브랜치와 실제 운영 배포의 승격 관계는 후속 작업에서 구체화한다.
