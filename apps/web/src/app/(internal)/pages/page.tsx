@@ -19,10 +19,10 @@ export default function Directory() {
           확인 {responsive.size}개
         </p>
         <p>
-          시안·동작 재대조 {Object.keys(captures).length}개 · 각 행에서 원본과
-          실제 화면을 비교할 수 있어요. 홈 3가지 상태·템플릿·보드는 2026-12-02
-          시안과 캡처로 갱신했어요. 다른 화면의 캡처 날짜는 대조 창에서 확인해
-          주세요.
+          시안·화면 대조 {Object.keys(captures).length}개 · 각 행에서 원본과
+          실제 화면을 비교할 수 있어요. 작업 화면 41개 항목의 PC·모바일 캡처를
+          2026-12-02에 갱신했어요. 최신 수정 요청은 원본 시안보다 우선하며, 각
+          캡처 날짜는 대조 창에서 확인할 수 있어요.
         </p>
       </header>
       <input
