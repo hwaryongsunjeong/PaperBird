@@ -86,6 +86,14 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 
 ## 검증 상태
 
+### 격리된 이전 버전 복구 시험 (#47)
+
+버전 관리가 활성화된 state 버킷에서 실제 root와 다른 무작위 `verification/state-recovery/` 경로를 사용했다. 민감 정보와 실자원 주소가 없는 합성 state의 serial 1·2를 차례로 저장하고, 첫 버전을 같은 격리 key의 새 현재 버전으로 복사했다. 복사 결과가 serial 1과 동일한 것을 확인하고 이 시험에서 생성한 세 버전을 삭제했다. 이 결과는 S3 객체 버전 복구를 확인한 것이며 **복구된 state로 Terraform을 초기화하거나 실제 자원과 정합성을 확인한 결과는 아니다.**
+
+실제 복구 전에는 해당 root의 작업을 중지하고 잠금 소유자·현재 버전·복구할 버전과 AWS 실자원을 확인한다. S3 콘솔의 버킷에서 **객체 → 해당 state → 버전**으로 버전 ID와 시각을 확인할 수 있다. S3 콘솔에서 현재 버전을 영구 삭제하면 이전 버전이 현재 버전이 되지만 기존 버전을 되돌릴 수 없게 삭제하므로 실제 복구 절차로 임의 실행하지 않는다. AWS는 이전 버전을 보존하면서 같은 key의 새 현재 버전으로 복사하는 기능을 CLI·SDK에서 제공한다. 복구 후 초기화·plan과 실제 자원 대조 절차는 검증이 더 필요하다. [S3 이전 버전 복원](https://docs.aws.amazon.com/AmazonS3/latest/userguide/RestoringPreviousVersions.html)
+
+`terraform_remote_state`로 root output만 읽더라도 backend 접근 권한이 있으면 state 전체를 직접 읽을 수 있다. 따라서 비민감 VPC ID 등의 전달만을 목적으로 별도 주체에 전체 state 읽기 권한을 주지 않는다. 구체적인 전달 경로는 실제 자원과 소비 주체가 정해질 때 검증한다. [Terraform 원격 state 접근](https://developer.hashicorp.com/terraform/language/state/remote-state-data)
+
 2026-12-01 인프라 담당자가 버킷을 수동 생성했다. 현재 인증 계정의 소유 버킷이며 리전, 버전 관리, SSE-S3 암호화, 퍼블릭 액세스 차단 네 가지 설정을 확인했다. `foundation`과 `cluster` 각각 원격 backend 초기화와 `plan`을 실행했다. 격리된 임시 state에서 동시 `plan`이 잠금 충돌로 거부되고 작업 종료 후 잠금이 해제됨을 확인했으며, 시험용 객체와 버전은 삭제했다. 실제 root에는 `apply`하지 않았다.
 
 이후 CodeBuild 실행 역할과 버킷 정책을 마련해 미승인 역할의 접근 거부와 적용 역할의 버킷 삭제 거부를 아래와 같이 검증했다. 인프라 자원에 대한 적용 권한과 plan 승인·apply 절차는 #49에서 준비한다.

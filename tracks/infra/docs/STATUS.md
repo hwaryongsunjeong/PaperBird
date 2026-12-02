@@ -15,8 +15,8 @@
 - [Terraform root와 대상 입력](../../../infra/docs/terraform-layout.md)에 #45의 `foundation`·`cluster` root, 버전 및 계정·리전·환경 검증을 정리했다. `data` root는 후속 범위다. state용 S3 버킷은 인프라 담당자가 수동 생성했다.
 - [Terraform 원격 state](../../../infra/docs/terraform-state.md)에 #46의 S3 backend와 버킷·접근·잠금 검증 결과를 정리했다. 두 root의 원격 초기화와 plan, 격리된 state의 동시 잠금 및 역할 접근·버킷 삭제 거부 검증을 마쳤다.
 - #46은 원격 state 수용 기준을 충족해 완료 처리했다. CodeBuild plan·apply 역할의 state·버킷 삭제 명시적 거부를 IAM 시뮬레이션으로 확인했고, 사용자 승인에 따라 state 버킷은 루트와 두 CodeBuild 역할만 허용한다. 두 역할의 정상 접근과 S3 읽기 권한이 있는 미승인 역할의 접근 거부를 실제로 검증했다. apply 역할의 인프라 변경 권한과 적용 절차는 #49의 범위다.
-- #48은 [CodeBuild Terraform 실행 기반](../../../infra/docs/codebuild-console.md)의 수용 기준 검증 후 완료했다. PR #93 병합 후 `develop` SHA로 실제 `foundation`·`cluster` plan을 실행해 암호화·해시와 생성·수정·삭제 대상 0개를 확인했다. 두 역할 모두 인프라 적용 권한은 없으며 담당자가 시작하는 CodeBuild 수동 apply는 #49에서 구현·검증한다. VPC·private EKS 경로는 K1/K2/K4에서 검증한다.
-- 인프라 담당자는 `develop`의 동일 커밋으로 plan을 확인하고 apply를 수동 실행하기로 했다. 확인용 plan은 apply에 전달하지 않고, apply 시점에 새 plan을 계산한다. 따라서 앞서 확인한 plan과 실제 변경 내용이 달라질 수 있다. plan·진단 파일은 루트만 읽고 15일 만료 기준을 적용한다. 버킷 정책과 결과물 prefix의 S3 수명 주기를 적용했으며, 실제 수동 실행 경로와 권한은 #49에서 정하고 검증한다. 기존 IAM 사용자 권한은 변경하지 않았다.
+- #48은 [CodeBuild Terraform 실행 기반](../../../infra/docs/codebuild-console.md)의 수용 기준 검증 후 완료했다. PR #93 병합 후 `develop` SHA로 실제 `foundation`·`cluster` plan을 실행해 암호화·해시와 생성·수정·삭제 대상 0개를 확인했다. 시험용 EC2에 한해 일시적으로 권한을 부여하고 담당자가 시작한 CodeBuild apply의 생성·종료를 검증했으며 시험 권한은 제거했다. #49의 운영 절차와 배포 경로 전환은 진행 중이다. VPC·private EKS 경로는 K1/K2/K4에서 검증한다.
+- 인프라 담당자는 `develop`의 동일 커밋으로 plan을 확인하고 apply를 수동 실행하기로 했다. 확인용 plan은 apply에 전달하지 않고, apply 시점에 새 plan을 계산한다. 따라서 앞서 확인한 plan과 실제 변경 내용이 달라질 수 있다. plan·진단 파일은 루트만 읽고 15일 만료 기준을 적용한다. 버킷 정책과 결과물 prefix의 S3 수명 주기를 적용했으며, #49에서 실제 수동 실행을 검증하고 운영 절차·배포 경로 전환을 진행한다. 기존 IAM 사용자 권한은 변경하지 않았다.
 - [인프라 교훈](./lessons/)에 회사·워크스페이스 경계, 아키텍처 대조, 승인·가정 기록과 이슈 완료 판정의 교훈을 정리했다.
 - Terraform root와 원격 state backend가 준비됐다. foundation에서 시험용 EC2의 생성·종료 apply를 확인하고 자원 및 임시 권한을 정리했다. 시험 코드는 별도 정리 PR에서 제거한다. 애플리케이션용 AWS 자원 선언, Argo CD 설정과 서비스별 CI 워크플로우 및 성능 실측은 진행 전이다.
 
@@ -37,3 +37,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 
 - Terraform 구조와 변경관리 정리 후 GitHub Actions 검사 및 이미지 게시 경로를 진행한다. `.github/**`는 별도 harness 이슈와 팀장 리뷰를 따른다.
 - CodeBuild buildspec을 `infra/operations/codebuild/buildspec.yml`로 이동한다. PR 병합 후 plan·apply 프로젝트의 buildspec 경로를 바꾸고 실행 검증해야 한다. 병합 전 AWS 프로젝트는 기존 경로를 유지한다.
+- #47에서 격리된 합성 state의 이전 S3 버전을 복원하고 시험 버전을 정리했다. 복원된 state로 Terraform 초기화와 비민감 값 전달 경로는 검증 전이다.

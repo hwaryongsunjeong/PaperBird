@@ -28,6 +28,8 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 
 시험용 EC2는 도쿄 기본 VPC, `t3.nano`, Amazon Linux, 퍼블릭 IP 없음으로 승인됐다. 시험 입력 `TF_VAR_codebuild_validation_ec2`는 기본값이 `false`다. 생성 plan은 EC2 한 개 추가를 표시했다. 생성 apply는 EC2를 만들었으나 `ec2:DescribeInstanceTypes` 권한 누락으로 실패했고, 해당 EC2는 state에 tainted로 기록됐다. 누락된 조회 권한을 보완하고 입력을 `false`로 변경해 종료 plan에서 해당 EC2 한 개만 삭제되는 것을 확인한 뒤 apply를 실행했다. 종료 apply는 성공했으며 EC2 `terminated`, state에서 제거, 루트 EBS 볼륨 삭제를 확인했다. 시험용 EC2 IAM 정책은 두 역할에서 제거했고, apply 결과를 저장하는 `apply-diagnostics-write` S3 쓰기 정책만 남겼다. 이후 같은 설정으로 재시험해 생성 apply 빌드 `05d17db3-b8e9-4751-af36-2bf28314b510`과 종료 apply 빌드 `7c554552-a296-426d-831c-34934a7a9910`이 모두 성공했다. 재시험 EC2의 종료, state에서 제거, EBS 볼륨 삭제 및 임시 IAM 정책 제거를 확인했다. 시험 전용 Terraform 코드는 별도 정리 PR로 제거한다.
 
+같은 `develop` SHA로 foundation plan과 무변경 apply를 다시 실행했다. apply 빌드 `347d812c-36e9-48e9-b8f3-0dd5385a703b`은 생성·변경·삭제가 모두 0개였다. 잘못된 `EXPECTED_COMMIT`을 전달한 apply 빌드 `7f210fa2-5c47-458e-98af-d7eaf8872a76`은 초기화 전에 SHA 불일치로 실패했다. 잘못된 root와 계정 ID를 각각 전달한 plan 빌드 `946e4560-39ae-4626-b10f-0a7c7795fe87`, `328892c3-3ac5-4efd-bbdc-a3cd5ac28a7c`도 입력 검증에서 거부됐다. cluster plan은 리소스 변경은 없지만 state에 반영할 출력값 변경을 표시했으므로 무변경으로 취급하지 않는다.
+
 ## 1. 준비물과 역할
 
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
@@ -298,5 +300,9 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 2. **CodeBuild → Build projects → `paperbird-terraform-apply` → Start build with overrides**를 연다. Source version에 확인한 전체 SHA를 입력한다.
 3. 환경 변수에 `TF_ROOT`와 `EXPECTED_COMMIT`을 추가하고, 각각 대상 root와 같은 전체 SHA를 입력한다. Terraform 입력이 있다면 확인한 plan과 같은 값을 전달한다.
 4. **Start build**를 누르면 apply 시점에 새 plan을 계산해 즉시 적용한다. Build details의 상태와 SHA를 확인하고, 로그에 표시된 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`를 루트로 확인한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
+
+`foundation` 변경을 먼저 plan·apply하고 완료와 실제 결과를 확인한 다음 `cluster`를 진행한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. 두 root는 서로 다른 state이므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
+
+apply 실패 또는 결과 저장 실패 시 재실행 전 AWS 실자원과 state를 대조한다. 일부 자원이 생성됐거나 state가 갱신됐을 수 있으므로 기존 plan의 결과를 그대로 가정하지 않고 새로운 plan을 확인한다. plan과 apply 사이에 `develop`이 바뀌면 새 SHA로 다시 plan한다.
 
 CodeBuild가 실패하면 빌드 단계와 로그의 오류를 확인한다. Terraform init·plan·show 상세 오류가 있다면 루트로 S3의 `plan-diagnostics/<root>/<빌드 UUID>/`를 확인한다. 계정 불일치, `develop` SHA 변경, 권한 거부를 구분해 원인을 고친 뒤 새 plan을 실행한다. 잠금 충돌이나 실패한 apply 후에는 기존 plan을 반복 적용하지 않고 상태를 확인하고 새 plan을 검토한다. 민감한 plan·진단 내용은 PR이나 공개 로그에 붙이지 않는다.
