@@ -49,7 +49,7 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 3. 생성 직후부터 접근 정책, 15일 수명 주기 및 CodeBuild 역할 권한이 설정·검증될 때까지 plan 파일을 저장하지 않는다. plan 빌드는 쓰기, apply 빌드는 승인된 버전 읽기가 필요하고 사람의 읽기는 루트에 한정한다. 구체 정책과 실행 연결은 #49에서 구현·검증한다. 버킷 정책의 명시적 거부가 남아 있으면 역할에 읽기 허용만 추가해도 접근할 수 없다.
 4. 담당자의 승인으로 기존 `paperbird-tfstate-prod`와 `paperbird-tfplan-prod`의 `plans/` 아래 과거 객체 버전을 모두 삭제했다. `plan-diagnostics/`와 실제 Terraform state는 삭제하지 않았다.
 
-담당자가 `paperbird-tfplan-prod`를 수동 생성했고 도쿄 리전, 버전 관리, SSE-S3, 네 가지 퍼블릭 액세스 차단을 확인했다. 아래 버킷 정책, plan 역할의 `plan-bucket-write`, apply 역할의 `plan-bucket-read`, `plans/` 수명 주기 규칙을 적용했다. 퍼블릭 정책 판정은 false다. 임시 객체와 일회성 CodeBuild 실행으로 plan 역할의 버전 읽기 거부와 apply 역할의 지정 버전 읽기 성공을 확인했고, 임시 권한과 객체 버전은 삭제했다. 기존 운영 프로젝트는 아직 새 buildspec을 사용하지 않는다.
+담당자가 `paperbird-tfplan-prod`를 수동 생성했고 도쿄 리전, 버전 관리, SSE-S3, 네 가지 퍼블릭 액세스 차단을 확인했다. 아래 버킷 정책과 plan 역할의 `plan-bucket-write`, apply 역할의 `plan-bucket-read`를 적용했다. 선택한 새 구조에 맞춰 `foundation/`과 `cluster/` 수명 주기 규칙을 적용했다. 퍼블릭 정책 판정은 false다. 임시 객체와 일회성 CodeBuild 실행으로 plan 역할의 버전 읽기 거부와 apply 역할의 지정 버전 읽기 성공을 확인했고, 임시 권한과 객체 버전은 삭제했다. 기존 운영 프로젝트는 아직 새 buildspec을 사용하지 않는다.
 
 일회성 plan buildspec override로 별도 버킷에 foundation 무변경 plan 번들을 생성했다 (빌드 `fdcfc1d1-4f28-4402-8d01-6a152655a0c2`). 번들의 SSE-S3 암호화·객체 버전을 확인했고 크기는 약 169MB였다. 인프라 담당자가 콘솔에서 일회성 override로 apply 빌드 `30410cbc-1b1d-4484-a08b-9bc928642084`를 직접 시작했다. 빌드가 위 plan 빌드와 S3 객체 버전을 확인해 다른 CodeBuild 실행 환경에서 저장 plan을 적용했고, 추가·변경·삭제 0개와 foundation state의 관리 리소스 0개를 확인했다. 시험용 buildspec S3 객체 버전은 삭제했다. 이것은 무변경 plan을 대상으로 한 검증이며 실제 자원 변경 plan이나 stale plan의 실제 거부는 아직 검증하지 않았다.
 
@@ -86,9 +86,9 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 }
 ```
 
-별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/plans/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용해야 한다. 읽기 거부·허용과 버전 지정 다운로드를 실제 요청으로 검증한다. `plans/`에 현재 버전 15일 만료와 비최신 버전 1일 삭제 규칙을 적용하고 빈 삭제 마커 정리 규칙을 별도로 설정한다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
+별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/foundation/*` 및 `cluster/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용한다. 새 `foundation/` 경로에서 plan 역할의 읽기 거부와 apply 역할의 버전 읽기 허용도 실제 요청으로 확인했다. `foundation/`과 `cluster/`에 각각 현재 버전 15일 만료와 비최신 버전 1일 삭제, 빈 삭제 마커 정리 규칙을 적용했다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
 
-저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 빌드는 `TF_ROOT`를 입력받아 `PLAN_BUILD_ID`, `PLAN_BUNDLE_VERSION_ID`, `PLAN_BUNDLE_SHA256`을 출력하고, 같은 plan의 `plan.txt`도 plan 버킷에 저장한다. 담당자는 루트로 plan 내용을 확인하고 표시된 식별자를 기록한다. apply는 같은 SHA와 root를 지정하고 `EXPECTED_COMMIT` 및 위 세 식별자를 전달받아 정확한 버전·해시와 대상 정보를 확인한 뒤 해당 plan을 적용한다. Terraform 작업 파일과 provider도 동일 절대 경로에 복원하므로 번들은 민감 정보로 취급한다. 실제 무변경 plan 생성·권한·저장 plan apply는 검증했으며 운영 전환은 남은 검증과 PR 병합 후 진행한다.
+저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. apply 빌드는 같은 SHA와 root, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`, `EXPECTED_COMMIT`을 입력받아 지정된 객체 버전·해시·대상 정보를 검증한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 단일 tfplan을 사용하는 수동 apply는 아직 실제 검증하지 않았으며 새 방식은 운영 기본 설정에 반영되지 않았다.
 
 ## 2. GitHub 연결 만들기
 
