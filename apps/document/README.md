@@ -21,18 +21,18 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 
 ## 문서
 
-| 경로 | 메서드 | 입력 |
-|---|---|---|
-| `/documents` | GET | 현재 사용자가 작성자·리뷰어·참조자인 문서 목록 |
-| 동일 | POST | `{title?,content?,templateId?,reviewerId?,referenceIds?,parentId?}` |
-| `/documents/:id` | GET | 본문·상태·버전·작성자·리뷰어·참조자 |
-| 동일 | PATCH | `{version,title?,content?,reviewerId?,referenceIds?,parentId?}` |
-| 동일 | DELETE | `{version}` |
-| `/documents/:id/review-request` | POST | `{version}` |
-| `/documents/:id/approve` | POST | `{version}` |
-| `/documents/:id/reject` | POST | `{version,reason}` |
-| `/documents/:id/comments` | GET / POST | 목록 / `{body,parentId?}` |
-| `/documents/:id/history` | GET | 검토 상태 전이·사유 이력 |
+| 경로                            | 메서드     | 입력                                                                |
+| ------------------------------- | ---------- | ------------------------------------------------------------------- |
+| `/documents`                    | GET        | 현재 사용자가 작성자·리뷰어·참조자인 문서 목록                      |
+| 동일                            | POST       | `{title?,content?,templateId?,reviewerId?,referenceIds?,parentId?}` |
+| `/documents/:id`                | GET        | 본문·상태·버전·작성자·리뷰어·참조자                                 |
+| 동일                            | PATCH      | `{version,title?,content?,reviewerId?,referenceIds?,parentId?}`     |
+| 동일                            | DELETE     | `{version}`                                                         |
+| `/documents/:id/review-request` | POST       | `{version}`                                                         |
+| `/documents/:id/approve`        | POST       | `{version}`                                                         |
+| `/documents/:id/reject`         | POST       | `{version,reason}`                                                  |
+| `/documents/:id/comments`       | GET / POST | 목록 / `{body,parentId?}`                                           |
+| `/documents/:id/history`        | GET        | 검토 상태 전이·사유 이력                                            |
 
 - 관리자 전용 계정은 문서를 작성하거나 본문을 열람하지 않는다. 임원 프리뷰의 관리 권한을 실제 서버에 적용하지 않는다.
 - 읽기는 작성자·지정 리뷰어·참조자에게 허용한다. 확정 문서도 회사 전체에 자동 공개하지 않는다. 별도 공개 범위 정책 승인 전 보수적으로 동일 ACL을 유지한다.
@@ -49,7 +49,7 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 
 `http://localhost:3960/workspace`는 서버 계정에 연결된 별도 진입점이다. 회사 가입·로그인·스페이스 생성·초대 수락·양식 선택·문서 작성/명시적 저장·리뷰어/참조자 지정·검토·댓글을 연결한다. 기존 `/spaces/demo/**`는 시안 프리뷰 그대로이며 브라우저 문서를 자동 업로드하지 않는다. 기존의 모든 프리뷰 화면을 서버로 전환한 상태는 아니다. 사용자 양식 CRUD는 API에서 제공하며 기존 갤러리의 브라우저 양식과 자동 동기화하지 않는다.
 
-테스트·린트·독립 코드 리뷰는 팀장 요청으로 실행하지 않았다. 실행용 컴파일과 마이그레이션·시드 적용만 수행했다.
+초기 구현 당시에는 테스트·리뷰를 생략했으나, 2026-12-02 후속 요청으로 단위·통합·브라우저 검사를 수행했다. [검사 결과](../../tracks/fullstack/docs/research/2026-12-02-architecture-test-review.md)에서 실행 범위와 독립 리뷰 상태를 확인한다.
 
 공개 계약: [OpenAPI v1](../../contracts/openapi/document.v1.json).
 
@@ -58,3 +58,7 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 `pnpm --filter @paperbird/document catalog:generate`로 웹과 같은 원본에서 기본 카탈로그를 생성합니다. 기본 `seed`는 기존 항목을 유지합니다. `pnpm --filter @paperbird/document seed --refresh-system`은 시스템 소유의 기본 항목 중 본문이 달라진 항목만 갱신하고 버전을 올립니다. 사용자 양식·복제본·작성한 문서는 변경하지 않습니다.
 
 로컬 런처를 다시 시작할 때 `node apps/identity/scripts/local-services.mjs --refresh-system-catalog`로 동일한 갱신을 적용할 수 있습니다. 기존 서비스가 실행 중이면 먼저 해당 런처를 종료해야 합니다. 이미지 양식의 `/images/forms/*.svg`는 웹이 제공하는 교체용 예시 도식입니다.
+
+## 로컬 통합 검사
+
+최신 빌드의 로컬 Identity(4010)·Document(4020)·MySQL이 실행 중일 때 `pnpm --filter @paperbird/document test:integration`으로 검사한다. Origin은 웹 3960이다. 스크립트는 고유 테스트 계정·회사·공간을 생성하므로 팀 운영 DB에는 실행하지 않는다. 테스트 공간은 논리 삭제하고 계정/회사는 남긴다. 인증·권한·버전 충돌·댓글 경쟁·반려 이력·삭제 후 격리를 확인한다.

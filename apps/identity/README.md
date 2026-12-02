@@ -25,19 +25,19 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 상태 변경 요청은 `Origin: WEB_ORIGIN`과 `X-CSRF-Token`을 요구한다. 브라우저는 `credentials: include`를 사용한다. `pb_session`·`pb_csrf` 쿠키는 HttpOnly / SameSite=Lax이며 production에서는 Secure다. 비밀번호는 scrypt, DB의 세션/초대/CSRF 값은 SHA-256 해시다. 세션은 7일 후 만료한다. 인증 시도는 프로세스별 15분·10회 제한이다. 분산 환경의 공통 제한 저장소는 배포 단계에서 별도 구성해야 한다.
 
-| 경로 | 메서드 | 입력 / 결과 |
-|---|---|---|
-| `/v1/auth/signup` | POST | `{email,password,name,companyName}` → 관리자 전용 계정·회사·세션 생성 |
-| `/v1/auth/login` | POST | `{email,password}` → 세션 교체 |
-| `/v1/auth/logout` | POST | 세션 삭제·쿠키 만료 |
-| `/v1/auth/me` | GET | 사용자·활성 회사·접근 가능한 스페이스 |
-| `/v1/companies/:companyId/spaces` | GET | 접근 가능한 스페이스 |
-| 동일 | POST | 관리자: `{name,color?,gameId?,memberIds?}`. 게임 선택은 필수 아님 |
-| `/v1/companies/:companyId/members` | GET | `cursor?,limit?,q?`로 구성원 조회 |
-| `/v1/companies/:companyId/members/:userId` | GET | 같은 회사의 역할·팀·상태·스페이스 ID 사실 |
-| 동일 | PATCH | 관리자: `{role?,status?,teamName?,spaceIds?}`. 마지막 관리자 해제·비활성화 금지 |
-| `/v1/companies/:companyId/invites` | POST | 관리자: `{email,role,teamName?,spaceIds?}` → `{id,token,expiresAt,delivery:'manual'}` |
-| `/v1/invites/:token/accept` | POST | 기존 로그인: `{email}`. 신규: `{email,name,password}`. 지정 이메일·7일 만료·단일 사용 |
+| 경로                                       | 메서드 | 입력 / 결과                                                                           |
+| ------------------------------------------ | ------ | ------------------------------------------------------------------------------------- |
+| `/v1/auth/signup`                          | POST   | `{email,password,name,companyName}` → 관리자 전용 계정·회사·세션 생성                 |
+| `/v1/auth/login`                           | POST   | `{email,password}` → 세션 교체                                                        |
+| `/v1/auth/logout`                          | POST   | 세션 삭제·쿠키 만료                                                                   |
+| `/v1/auth/me`                              | GET    | 사용자·활성 회사·접근 가능한 스페이스                                                 |
+| `/v1/companies/:companyId/spaces`          | GET    | 접근 가능한 스페이스                                                                  |
+| 동일                                       | POST   | 관리자: `{name,color?,gameId?,memberIds?}`. 게임 선택은 필수 아님                     |
+| `/v1/companies/:companyId/members`         | GET    | `cursor?,limit?,q?`로 구성원 조회                                                     |
+| `/v1/companies/:companyId/members/:userId` | GET    | 같은 회사의 역할·팀·상태·스페이스 ID 사실                                             |
+| 동일                                       | PATCH  | 관리자: `{role?,status?,teamName?,spaceIds?}`. 마지막 관리자 해제·비활성화 금지       |
+| `/v1/companies/:companyId/invites`         | POST   | 관리자: `{email,role,teamName?,spaceIds?}` → `{id,token,expiresAt,delivery:'manual'}` |
+| `/v1/invites/:token/accept`                | POST   | 기존 로그인: `{email}`. 신규: `{email,name,password}`. 지정 이메일·7일 만료·단일 사용 |
 
 역할 값은 `admin/member/leader/executive`, 상태는 `active/disabled`. 관리자 계정은 일반 업무 역할을 겸임하지 않는다. 초대 가능한 역할은 member/leader/executive다. 회원가입 비밀번호는 12–128자다. 기존 계정의 초대 수락은 로그인이 필요하다. 실제 이메일 발송·이메일 인증·비밀번호 재설정은 미연동이다.
 
@@ -47,7 +47,7 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 오류: `{code,message,fieldErrors?}`. 400 입력, 401 인증, 403 권한/CSRF, 404 범위 밖, 409 충돌, 429 인증 시도 제한, 503 저장소/의존 서비스 오류. DB 장애에 메모리 대체 저장은 없다.
 
-이번 구현의 테스트·린트·독립 코드 리뷰는 팀장 요청으로 실행하지 않았다. build는 서비스를 실행하기 위한 컴파일이다.
+초기 구현 당시에는 테스트·리뷰를 생략했으나, 2026-12-02 후속 요청으로 단위·통합·브라우저 검사를 수행했다. [검사 결과](../../tracks/fullstack/docs/research/2026-12-02-architecture-test-review.md)에서 실행 범위와 독립 리뷰 상태를 확인한다.
 
 공개 계약: [OpenAPI v1](../../contracts/openapi/identity.v1.json).
 
@@ -55,19 +55,32 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 `002_account_space_settings.sql`은 users.profile_json, spaces.settings_json/deleted_at을 추가한다. 활성 이름 생성 열과 회사별 고유 인덱스로 삭제된 이름의 재사용을 허용한다. 삭제 행·문서는 보존하며 새 스페이스는 새 UUID를 가진다. Document 접근 확인에는 삭제된 공간을 반환하지 않는다.
 
-| 경로 | 메서드 | 입력 / 결과 |
-|---|---|---|
-| `/v1/account/profile` | GET | 본인 `{id,name,job,bio,focus,hours,timezone,avatar,notifications}` |
-| 동일 | PATCH | 위 필드 중 id를 제외한 부분 수정. 이메일·비밀번호·임의 키 거부 |
-| `/v1/account/password` | POST | `{currentPassword,newPassword}` → `{ok:true}`. 현재 세션 유지·다른 세션 폐기 |
-| `/v1/spaces/:spaceId/settings` | GET | `{id,companyId,name,color,gameId,role,description,avatar,report}` |
-| 동일 | PATCH | 관리자: `{name?,color?,gameId?,description?,avatar?,report?}` → 저장된 설정 |
-| `/v1/spaces/:spaceId` | DELETE | 관리자: `{confirmName}` → `{ok:true}`. 저장된 이름과 일치해야 함 |
+| 경로                           | 메서드 | 입력 / 결과                                                                  |
+| ------------------------------ | ------ | ---------------------------------------------------------------------------- |
+| `/v1/account/profile`          | GET    | 본인 `{id,name,job,bio,focus,hours,timezone,avatar,notifications}`           |
+| 동일                           | PATCH  | 위 필드 중 id를 제외한 부분 수정. 이메일·비밀번호·임의 키 거부               |
+| `/v1/account/password`         | POST   | `{currentPassword,newPassword}` → `{ok:true}`. 현재 세션 유지·다른 세션 폐기 |
+| `/v1/spaces/:spaceId/settings` | GET    | `{id,companyId,name,color,gameId,role,description,avatar,report}`            |
+| 동일                           | PATCH  | 관리자: `{name?,color?,gameId?,description?,avatar?,report?}` → 저장된 설정  |
+| `/v1/spaces/:spaceId`          | DELETE | 관리자: `{confirmName}` → `{ok:true}`. 저장된 이름과 일치해야 함             |
 
 프로필 예시(일부 필드만 변경 가능):
 
 ```json
-{"name":"사용자","job":"서비스 기획","bio":"팀 소개","focus":"겨울 업데이트","hours":"09:00 – 18:00","timezone":"Asia/Seoul","avatar":"","notifications":{"documentStatus":true,"reportArrival":true,"comments":false}}
+{
+  "name": "사용자",
+  "job": "서비스 기획",
+  "bio": "팀 소개",
+  "focus": "겨울 업데이트",
+  "hours": "09:00 – 18:00",
+  "timezone": "Asia/Seoul",
+  "avatar": "",
+  "notifications": {
+    "documentStatus": true,
+    "reportArrival": true,
+    "comments": false
+  }
+}
 ```
 
 이름·직무·집중 업무 120자, 소개 1000자, 업무 시간 60자. 시간대는 Asia/Seoul, Asia/Tokyo, America/Los_Angeles, Europe/London, UTC. notifications의 세 키는 부분 병합한다. 스페이스 설명 1000자, 게임 ID 100자/null, 색상 #RRGGBB. report는 `{enabled:boolean,notify:boolean,language:"all"|"ko"|"en"}`이며 부분 병합한다. 이 값은 수신 설정이며 분석 서비스 실행을 뜻하지 않는다.
