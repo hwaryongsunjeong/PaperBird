@@ -182,7 +182,6 @@ export class SettingsController {
   ) {
     await this.identity.mutation(req);
     const user = await this.identity.require(req);
-    this.identity.throttlePassword(user.id);
     const b = parse(
       z
         .object({
@@ -192,39 +191,41 @@ export class SettingsController {
         .strict(),
       input,
     );
-    return transaction(this.identity.db, async (db) => {
-      const [stored] = await rows<{ password_hash: string }>(
-        db,
-        'SELECT password_hash FROM users WHERE id=? FOR UPDATE',
-        [user.id],
-      );
-      await this.identity.require(req, db);
-      if (
-        !stored ||
-        !(await verifyPassword(b.currentPassword, stored.password_hash))
-      )
-        fail(
-          400,
-          'CURRENT_PASSWORD_INVALID',
-          '현재 비밀번호가 올바르지 않습니다.',
+    return this.identity.passwordAttempt(user.id, () =>
+      transaction(this.identity.db, async (db) => {
+        const [stored] = await rows<{ password_hash: string }>(
+          db,
+          'SELECT password_hash FROM users WHERE id=? FOR UPDATE',
+          [user.id],
         );
-      if (b.currentPassword === b.newPassword)
-        fail(
-          400,
-          'PASSWORD_UNCHANGED',
-          '현재와 다른 비밀번호를 입력해 주세요.',
+        await this.identity.require(req, db);
+        if (
+          !stored ||
+          !(await verifyPassword(b.currentPassword, stored.password_hash))
+        )
+          fail(
+            400,
+            'CURRENT_PASSWORD_INVALID',
+            '현재 비밀번호가 올바르지 않습니다.',
+          );
+        if (b.currentPassword === b.newPassword)
+          fail(
+            400,
+            'PASSWORD_UNCHANGED',
+            '현재와 다른 비밀번호를 입력해 주세요.',
+          );
+        await write(db, 'UPDATE users SET password_hash=? WHERE id=?', [
+          await hashPassword(b.newPassword),
+          user.id,
+        ]);
+        await write(
+          db,
+          'DELETE FROM sessions WHERE user_id=? AND token_hash<>?',
+          [user.id, digest(cookies(req).pb_session)],
         );
-      await write(db, 'UPDATE users SET password_hash=? WHERE id=?', [
-        await hashPassword(b.newPassword),
-        user.id,
-      ]);
-      await write(
-        db,
-        'DELETE FROM sessions WHERE user_id=? AND token_hash<>?',
-        [user.id, digest(cookies(req).pb_session)],
-      );
-      return { ok: true };
-    });
+        return { ok: true };
+      }),
+    );
   }
   private async accessible(req: Request, id: string, db: Sql, admin = false) {
     parse(uuid, id);

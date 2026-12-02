@@ -50,7 +50,7 @@ export class IdentityController {
       z.object({ email, password, name, companyName: name }).strict(),
       input,
     );
-    this.identity.throttle(req, b.email);
+    await this.identity.throttle(req);
     const passwordHash = await hashPassword(b.password);
     const result = await transaction(this.identity.db, async (db) => {
       const id = randomUUID(),
@@ -92,35 +92,41 @@ export class IdentityController {
       z.object({ email, password: z.string().min(1).max(128) }).strict(),
       input,
     );
-    this.identity.throttle(req, b.email);
-    const [user] = await rows<{ id: string; password_hash: string }>(
-      this.identity.db,
-      "SELECT id,password_hash FROM users WHERE email=? AND status='active'",
-      [b.email],
-    );
-    const valid = await verifyPassword(
-      b.password,
-      user?.password_hash ??
-        'scrypt$00000000000000000000000000000000$' + '0'.repeat(128),
-    );
-    if (!valid || !user)
-      fail(401, 'LOGIN_FAILED', '이메일 또는 비밀번호가 올바르지 않습니다.');
-    const session = await transaction(this.identity.db, async (db) => {
-      const [latest] = await rows<{ password_hash: string }>(
-        db,
-        "SELECT password_hash FROM users WHERE id=? AND status='active' FOR UPDATE",
-        [user.id],
+    await this.identity.throttle(req);
+    return this.identity.loginAttempt(req, b.email, async () => {
+      const [user] = await rows<{ id: string; password_hash: string }>(
+        this.identity.db,
+        "SELECT id,password_hash FROM users WHERE email=? AND status='active'",
+        [b.email],
       );
-      if (
-        !latest ||
-        (latest.password_hash !== user.password_hash &&
-          !(await verifyPassword(b.password, latest.password_hash)))
-      )
+      const valid = await verifyPassword(
+        b.password,
+        user?.password_hash ??
+          'scrypt$00000000000000000000000000000000$' + '0'.repeat(128),
+      );
+      if (!valid || !user)
         fail(401, 'LOGIN_FAILED', '이메일 또는 비밀번호가 올바르지 않습니다.');
-      return this.identity.session(db, req, user.id);
+      const session = await transaction(this.identity.db, async (db) => {
+        const [latest] = await rows<{ password_hash: string }>(
+          db,
+          "SELECT password_hash FROM users WHERE id=? AND status='active' FOR UPDATE",
+          [user.id],
+        );
+        if (
+          !latest ||
+          (latest.password_hash !== user.password_hash &&
+            !(await verifyPassword(b.password, latest.password_hash)))
+        )
+          fail(
+            401,
+            'LOGIN_FAILED',
+            '이메일 또는 비밀번호가 올바르지 않습니다.',
+          );
+        return this.identity.session(db, req, user.id);
+      });
+      this.identity.setSession(res, session);
+      return { userId: user.id, csrfToken: session.csrfToken };
     });
-    this.identity.setSession(res, session);
-    return { userId: user.id, csrfToken: session.csrfToken };
   }
   @Post('auth/logout') async logout(
     @Req() req: Request,
@@ -410,7 +416,7 @@ export class IdentityController {
         .strict(),
       input,
     );
-    this.identity.throttle(req, b.email);
+    await this.identity.throttle(req);
     const signed = await this.identity.user(req);
     const passwordHash =
       !signed && b.password ? await hashPassword(b.password) : null;

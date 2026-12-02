@@ -15,6 +15,7 @@ import {
   type Sql,
   type Principal,
 } from '@paperbird/server';
+import { AuthRateLimiter } from './rate-limit.js';
 const lifetime = 7 * 24 * 60 * 60 * 1000;
 const derive = (password: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) =>
@@ -38,28 +39,29 @@ export async function verifyPassword(password: string, encoded: string) {
 @Injectable()
 export class Identity implements OnModuleDestroy {
   readonly db = database('identity');
-  private attempts = new Map<string, { count: number; until: number }>();
+  readonly rateLimit = new AuthRateLimiter(this.db);
   async onModuleDestroy() {
     await this.db.end();
   }
-  throttle(req: Request, email: string) {
-    this.limit(digest((req.ip ?? 'unknown') + email));
+  async throttle(req: Request) {
+    await this.rateLimit.cleanup();
+    await this.rateLimit.consume('auth-ip', digest(req.ip ?? 'unknown'));
   }
-  throttlePassword(userId: string) {
-    this.limit(digest('password:' + userId));
+  loginAttempt<T>(req: Request, email: string, action: () => Promise<T>) {
+    return this.rateLimit.failures(
+      'login-failure',
+      digest((req.ip ?? 'unknown') + '\0' + email),
+      'LOGIN_FAILED',
+      action,
+    );
   }
-  private limit(key: string) {
-    const now = Date.now();
-    for (const [key, value] of this.attempts)
-      if (value.until < now) this.attempts.delete(key);
-    const value = this.attempts.get(key) ?? {
-      count: 0,
-      until: now + 15 * 60 * 1000,
-    };
-    if (value.count >= 10 || this.attempts.size >= 10000)
-      fail(429, 'AUTH_RATE_LIMIT', '잠시 후 다시 시도해 주세요.');
-    value.count++;
-    this.attempts.set(key, value);
+  passwordAttempt<T>(userId: string, action: () => Promise<T>) {
+    return this.rateLimit.failures(
+      'password-failure',
+      digest(userId),
+      'CURRENT_PASSWORD_INVALID',
+      action,
+    );
   }
   async user(req: Request, db: Sql = this.db) {
     const session = cookies(req).pb_session;
