@@ -24,6 +24,10 @@ function ConnectedWorkspaceSession() {
   const {
     account,
     restored,
+    hasUnsaved,
+    commentBody,
+    discardComment,
+    refreshContext,
     spaceId,
     setSpaceId,
     docs,
@@ -36,7 +40,6 @@ function ConnectedWorkspaceSession() {
     busy,
     notice,
     setNotice,
-    dirty,
     setDirty,
     signup,
     setSignup,
@@ -106,7 +109,7 @@ function ConnectedWorkspaceSession() {
     );
   return (
     <main className="min-h-dvh bg-[#f7f7f9] text-foreground">
-      {dirty && doc && (restored || !space) && (
+      {hasUnsaved && doc && (restored || !space) && (
         <div
           role="status"
           className="m-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm"
@@ -122,7 +125,11 @@ function ConnectedWorkspaceSession() {
                 new Blob(
                   [
                     JSON.stringify(
-                      { title: doc.title, content: doc.content },
+                      {
+                        title: doc.title,
+                        content: doc.content,
+                        comment: commentBody,
+                      },
                       null,
                       2,
                     ),
@@ -138,6 +145,23 @@ function ConnectedWorkspaceSession() {
             }}
           >
             초안 내려받기
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  '이 탭에 보관한 미저장 문서와 코멘트를 버릴까요?',
+                )
+              )
+                return;
+              discardComment();
+              setDirty(false);
+              setDoc(null);
+            }}
+          >
+            보관한 초안 버리기
           </Button>
         </div>
       )}
@@ -168,6 +192,7 @@ function ConnectedWorkspaceSession() {
             if (!canLeave()) return;
             void run(async () => {
               await api('identity', '/auth/logout', { method: 'POST', csrf });
+              discardComment();
               setDoc(null);
               setSpaceId('');
               setDirty(false);
@@ -274,7 +299,7 @@ function ConnectedWorkspaceSession() {
               <Button
                 variant="outline"
                 disabled={busy}
-                onClick={() => run(() => loadSpace(space))}
+                onClick={() => run(refreshContext)}
               >
                 <RefreshCw size={14} />
                 목록 새로고침

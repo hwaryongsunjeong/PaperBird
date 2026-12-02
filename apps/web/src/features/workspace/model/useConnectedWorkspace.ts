@@ -1,4 +1,7 @@
-import { useWorkspaceDrafts } from '@/providers/DraftProvider';
+import {
+  useWorkspaceDrafts,
+  type UncertainComment,
+} from '@/providers/DraftProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession, refreshSession } from '@/features/auth/api/session';
 import { readAllPages } from '@/lib/api/pagination';
@@ -36,7 +39,7 @@ export function useConnectedWorkspace() {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
-    [dirty, setDirty] = useState(!!restored),
+    [dirty, setDirty] = useState(restored?.dirty ?? false),
     [conflict, setConflict] = useState(false),
     [signup, setSignup] = useState(false),
     [inviteUrl, setInviteUrl] = useState(''),
@@ -46,7 +49,11 @@ export function useConnectedWorkspace() {
     [comments, setComments] = useState<
       { id: string; authorId: string; parentId: string | null; body: string }[]
     >([]),
-    [replyTo, setReplyTo] = useState(''),
+    [replyTo, setReplyTo] = useState(restored?.replyTo ?? ''),
+    [commentBody, setCommentBody] = useState(restored?.commentBody ?? ''),
+    [uncertainComment, setUncertainComment] = useState<UncertainComment | null>(
+      restored?.uncertainComment ?? null,
+    ),
     [history, setHistory] = useState<
       {
         id: string;
@@ -58,15 +65,32 @@ export function useConnectedWorkspace() {
   const editorActions = useRef<EditorActions | null>(null);
   useEffect(() => {
     if (!account?.user) return;
-    if (dirty && doc) drafts.set(account.user.id, { spaceId, doc });
+    if ((dirty || commentBody.trim()) && doc)
+      drafts.set(account.user.id, {
+        spaceId,
+        doc,
+        dirty,
+        commentBody,
+        replyTo,
+        uncertainComment,
+      });
     else drafts.delete(account.user.id);
-  }, [account?.user, dirty, doc, spaceId, drafts]);
+  }, [
+    account?.user,
+    dirty,
+    doc,
+    spaceId,
+    drafts,
+    commentBody,
+    replyTo,
+    uncertainComment,
+  ]);
   const [pageCursor, setPageCursor] = useState<string | undefined>(undefined);
   const lock = useRef(false),
     dirtyRef = useRef(false);
   useEffect(() => {
-    dirtyRef.current = dirty;
-  }, [dirty]);
+    dirtyRef.current = dirty || !!commentBody.trim();
+  }, [dirty, commentBody]);
   const space = account?.spaces?.find((s) => s.id === spaceId);
   const company =
     account?.companies?.find((c) => c.id === space?.companyId) ??
@@ -127,52 +151,82 @@ export function useConnectedWorkspace() {
   const canLeave = () =>
     !dirtyRef.current ||
     window.confirm('저장하지 않은 변경을 버리고 이동할까요?');
-  async function loadSpace(
-    selected: Space,
-    cursor?: string | null,
-    fresh = true,
-  ) {
-    const base = '/spaces/' + selected.id;
-    const requestedCursor =
-      cursor === undefined && selected.id === spaceId
-        ? pageCursor
-        : (cursor ?? undefined);
-    const read = <T>(service: 'identity' | 'document', path: string) =>
-      readApi<T>(
-        queryClient,
-        account!.user!.id,
-        service,
-        path,
-        fresh || path.includes('/documents?'),
-      );
-    const [catalog, reusable, people, documents] = await Promise.all([
-      readAllPages<CatalogItem>(base + '/templates?limit=100', (path) =>
-        read('document', path),
-      ),
-      readAllPages<CatalogItem>(base + '/blocks?limit=100', (path) =>
-        read('document', path),
-      ),
-      readAllPages<Member>(
-        `/companies/${selected.companyId}/members?limit=100&spaceId=${selected.id}`,
-        (path) => read('identity', path),
-      ),
-      selected.role === 'admin'
-        ? Promise.resolve({ items: [] as ServerDocument[], nextCursor: null })
-        : read<{ items: ServerDocument[]; nextCursor: string | null }>(
-            'document',
-            base +
-              '/documents?limit=30' +
-              (requestedCursor
-                ? '&cursor=' + encodeURIComponent(requestedCursor)
-                : ''),
-          ),
+  const loadSpace = useCallback(
+    async function loadSpace(
+      selected: Space,
+      cursor?: string | null,
+      fresh = true,
+    ): Promise<void> {
+      const base = '/spaces/' + selected.id;
+      const requestedCursor =
+        cursor === undefined && selected.id === spaceId
+          ? pageCursor
+          : (cursor ?? undefined);
+      const read = <T>(service: 'identity' | 'document', path: string) =>
+        readApi<T>(
+          queryClient,
+          account!.user!.id,
+          service,
+          path,
+          fresh || path.includes('/documents?'),
+        );
+      const [catalog, reusable, people, documents] = await Promise.all([
+        readAllPages<CatalogItem>(base + '/templates?limit=100', (path) =>
+          read('document', path),
+        ),
+        readAllPages<CatalogItem>(base + '/blocks?limit=100', (path) =>
+          read('document', path),
+        ),
+        readAllPages<Member>(
+          `/companies/${selected.companyId}/members?limit=100&spaceId=${selected.id}`,
+          (path) => read('identity', path),
+        ),
+        selected.role === 'admin'
+          ? Promise.resolve({ items: [] as ServerDocument[], nextCursor: null })
+          : read<{ items: ServerDocument[]; nextCursor: string | null }>(
+              'document',
+              base +
+                '/documents?limit=30' +
+                (requestedCursor
+                  ? '&cursor=' + encodeURIComponent(requestedCursor)
+                  : ''),
+            ),
+      ]);
+      if (requestedCursor && !documents.items.length) {
+        await loadSpace(selected, null, fresh);
+        return;
+      }
+      setPageCursor(requestedCursor);
+      setTemplates(catalog.items);
+      setBlocks(reusable.items);
+      setMembers(people.items);
+      setDocs(documents.items);
+      setNextCursor(documents.nextCursor);
+    },
+    [queryClient, account, spaceId, pageCursor],
+  );
+  const refreshContext = useCallback(async () => {
+    if (!space) return;
+    await loadSpace(space);
+    if (!doc) return;
+    const base = `/spaces/${space.id}/documents/${doc.id}`;
+    const [replies, events] = await Promise.all([
+      api<{ items: typeof comments }>('document', base + '/comments'),
+      api<{ items: typeof history }>('document', base + '/history'),
     ]);
-    setPageCursor(requestedCursor);
-    setTemplates(catalog.items);
-    setBlocks(reusable.items);
-    setMembers(people.items);
-    setDocs(documents.items);
-    setNextCursor(documents.nextCursor);
+    setComments(replies.items);
+    setHistory(events.items);
+  }, [space, doc, loadSpace]);
+  const restoreStarted = useRef(false);
+  useEffect(() => {
+    if (!restored || !space || restoreStarted.current) return;
+    restoreStarted.current = true;
+    void run(refreshContext);
+  }, [restored, space, run, refreshContext]);
+  function discardComment() {
+    setCommentBody('');
+    setUncertainComment(null);
+    setReplyTo('');
   }
   async function selectSpace(selected: Space) {
     if (!canLeave()) return;
@@ -180,7 +234,7 @@ export function useConnectedWorkspace() {
       await loadSpace(selected, null, false);
       setSpaceId(selected.id);
       setDoc(null);
-      setReplyTo('');
+      discardComment();
       setPreview(null);
       setDirty(false);
       setConflict(false);
@@ -195,7 +249,7 @@ export function useConnectedWorkspace() {
         api<{ items: typeof comments }>('document', base + '/comments'),
         api<{ items: typeof history }>('document', base + '/history'),
       ]);
-      setReplyTo('');
+      discardComment();
       setDoc(value);
       setComments(replies.items);
       setHistory(events.items);
@@ -218,7 +272,7 @@ export function useConnectedWorkspace() {
       );
       setDoc(value);
       setDirty(false);
-      setReplyTo('');
+      discardComment();
       setConflict(false);
       setComments([]);
       setHistory([]);
@@ -282,7 +336,6 @@ export function useConnectedWorkspace() {
         `/spaces/${space.id}/documents/${doc.id}/comments`,
       );
       setComments(replies.items);
-      setReplyTo('');
       setNotice('문서 상태를 변경했어요.');
     });
   }
@@ -294,6 +347,13 @@ export function useConnectedWorkspace() {
   return {
     account,
     restored: !!restored,
+    hasUnsaved: dirty || !!commentBody.trim(),
+    commentBody,
+    setCommentBody,
+    uncertainComment,
+    setUncertainComment,
+    discardComment,
+    refreshContext,
     spaceId,
     setSpaceId,
     docs,

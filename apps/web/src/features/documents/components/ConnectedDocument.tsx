@@ -2,7 +2,6 @@ import { ArrowLeft, Save, Send, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { documentContent } from '@/features/editor/model/editorContent';
-import { useState, useRef } from 'react';
 import { submitComment } from '@/features/documents/model/submitComment';
 import { api, ApiError } from '@/lib/api/client';
 import { inputClass, statusNames } from '@/features/workspace/model/fields';
@@ -35,13 +34,12 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
     save,
     transition,
     update,
+    commentBody,
+    setCommentBody,
+    uncertainComment: uncertain,
+    setUncertainComment: setUncertain,
+    discardComment,
   } = state;
-  const [uncertain, setUncertain] = useState<{
-    body: string;
-    parentId: string | null;
-    previous: string[];
-  } | null>(null);
-  const composer = useRef<HTMLFormElement>(null);
   if (!space || !doc || !account?.user) return null;
   return (
     <section className="space-y-4 rounded-xl border bg-white p-5">
@@ -51,6 +49,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
           disabled={busy}
           onClick={() => {
             if (canLeave()) {
+              discardComment();
               setDoc(null);
               setDirty(false);
               setConflict(false);
@@ -185,6 +184,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
                     body: { version: doc.version },
                   },
                 );
+                discardComment();
                 setDoc(null);
                 setDirty(false);
                 await loadSpace(space);
@@ -282,6 +282,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
                       <Button
                         size="sm"
                         variant="ghost"
+                        disabled={busy || !!uncertain}
                         onClick={() => setReplyTo(c.id)}
                       >
                         답글
@@ -297,13 +298,11 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
             })}
         </div>
         <form
-          ref={composer}
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
-            const form = e.currentTarget;
             if (uncertain) return;
-            const body = String(new FormData(form).get('body') ?? '').trim();
+            const body = commentBody.trim();
             const parentId = replyTo || null;
             const previous = comments.map((c) => c.id);
             void run(async () => {
@@ -314,8 +313,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
                   body,
                   parentId,
                   (comment) => {
-                    form.reset();
-                    setReplyTo('');
+                    discardComment();
                     setComments((current) => [...current, comment]);
                   },
                 );
@@ -331,7 +329,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
                     error.status >= 500 ||
                     error.code === 'INVALID_RESPONSE')
                 )
-                  setUncertain({ body, parentId, previous });
+                  setUncertain({ body, parentId, previous, checks: 0 });
                 throw error;
               }
             });
@@ -340,7 +338,8 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
           {uncertain && (
             <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">
               등록 결과를 확인하지 못했어요. 중복 등록을 막기 위해 전송을 잠시
-              막았습니다. 입력 내용은 유지됩니다.
+              막았습니다. 입력은 이 탭에 임시 보관됩니다. 새로고침이나 탭을 닫기
+              전 내용을 복사해 주세요.
               <Button
                 type="button"
                 variant="outline"
@@ -361,24 +360,49 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
                           c.parentId === uncertain.parentId,
                       )
                     ) {
-                      composer.current?.reset();
-                      setReplyTo('');
-                      setUncertain(null);
-                    } else
+                      discardComment();
+                    } else {
+                      setUncertain({
+                        ...uncertain,
+                        checks: uncertain.checks + 1,
+                      });
                       setError(
-                        '아직 등록 여부를 확인할 수 없어요. 잠시 후 목록을 다시 확인해 주세요.',
+                        '목록에서 일치하는 댓글을 찾지 못했어요. 다시 확인하거나 중복 가능성을 확인한 뒤 재시도할 수 있어요.',
                       );
+                    }
                   })
                 }
               >
                 등록 여부 확인
               </Button>
+              {uncertain.checks > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        '이전 요청이 늦게 처리되면 중복 댓글이 생길 수 있어요. 미등록으로 보고 다시 작성할까요?',
+                      )
+                    )
+                      return;
+                    setUncertain(null);
+                    setError(
+                      '내용을 확인한 뒤 등록 버튼을 눌러 주세요. 이전 요청이 처리됐다면 중복될 수 있어요.',
+                    );
+                  }}
+                >
+                  미등록으로 보고 다시 시도
+                </Button>
+              )}
             </div>
           )}
           {replyTo && (
             <Button
               type="button"
               variant="ghost"
+              disabled={busy || !!uncertain}
               onClick={() => setReplyTo('')}
             >
               답글 취소
@@ -391,6 +415,8 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
               (doc.authorId === account.user.id && !replyTo)
             }
             name="body"
+            value={commentBody}
+            onChange={(e) => setCommentBody(e.target.value)}
             required
             maxLength={8000}
             aria-label="코멘트"
@@ -405,6 +431,38 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
           >
             {replyTo ? '답글 등록' : '코멘트 등록'}
           </Button>
+          {commentBody && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await navigator.clipboard.writeText(commentBody);
+                    state.setNotice('코멘트 내용을 복사했어요.');
+                  })
+                }
+              >
+                내용 복사
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      '보관한 코멘트 입력을 버릴까요? 이미 서버에 등록된 댓글은 삭제되지 않아요.',
+                    )
+                  )
+                    discardComment();
+                }}
+              >
+                입력 버리기
+              </Button>
+            </div>
+          )}
           {doc.authorId === account.user.id && !replyTo && (
             <p className="text-xs text-muted-foreground">
               작성자는 기존 코멘트에 답글을 달 수 있어요.

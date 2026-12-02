@@ -91,6 +91,7 @@ try {
   await p.getByRole('button', { name: '회귀 스페이스', exact: true }).click();
   await p.getByRole('button', { name: '새 문서', exact: true }).click();
   await p.getByLabel('문서 제목', { exact: true }).fill('보관할 미저장 초안');
+  await p.getByRole('combobox', { name: /^리뷰어/ }).selectOption(checker.id);
   await request(author, 'identity', '/auth/logout', 'POST', undefined, 201);
   await p.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
   await p.getByRole('heading', { name: '로그인', exact: true }).waitFor();
@@ -106,6 +107,15 @@ try {
     0,
     'another account must not see the draft',
   );
+  assert.equal(
+    await p.evaluate(() => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+    false,
+    'another principal must not get the owner draft warning',
+  );
   await p.getByRole('button', { name: '로그아웃', exact: true }).click();
   await login(writer.email);
   await p.getByLabel('문서 제목', { exact: true }).waitFor();
@@ -116,6 +126,18 @@ try {
   await p
     .getByText('저장하지 않은 문서 초안을 복원했어요.', { exact: false })
     .waitFor();
+  await p
+    .getByRole('option', { name: 'reviewer', exact: true })
+    .waitFor({ state: 'attached' });
+  assert.equal(
+    await p.getByRole('combobox', { name: /^리뷰어/ }).inputValue(),
+    checker.id,
+  );
+  assert.equal(
+    (await p.getByText('주간 보고', { exact: true }).count()) > 0,
+    true,
+    'restored catalog loads',
+  );
   console.log(
     'PASS expired session preserves draft; other principal cannot see it; owner recovers it',
   );
@@ -206,6 +228,136 @@ try {
   );
   console.log(
     'PASS lost POST response prevents repeat submit and reconciles saved comment',
+  );
+  // Request never reaches the service: keep input, allow explicit recovery after GET.
+  for (const failure of ['network', 'unavailable']) {
+    const body = `미전달 코멘트 ${failure}`;
+    await r.route('**' + commentsPath, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      return failure === 'network'
+        ? route.abort('failed')
+        : route.fulfill({
+            status: 503,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              code: 'IDENTITY_UNAVAILABLE',
+              message: '인증 서버 연결 실패',
+            }),
+          });
+    });
+    await r.getByLabel('코멘트', { exact: true }).fill(body);
+    await r.getByRole('button', { name: '코멘트 등록', exact: true }).click();
+    await r
+      .getByRole('button', { name: '등록 여부 확인', exact: true })
+      .waitFor();
+    const dialog = r.waitForEvent('dialog').then((d) => d.dismiss());
+    await r.getByRole('button', { name: '목록', exact: true }).click();
+    await dialog;
+    assert.equal(
+      await r.getByLabel('코멘트', { exact: true }).inputValue(),
+      body,
+    );
+    await r.unroute('**' + commentsPath);
+    await r
+      .getByRole('button', { name: '등록 여부 확인', exact: true })
+      .click();
+    await r
+      .getByRole('button', { name: '미등록으로 보고 다시 시도', exact: true })
+      .waitFor();
+    const confirm = r.waitForEvent('dialog').then((d) => d.accept());
+    await r
+      .getByRole('button', { name: '미등록으로 보고 다시 시도', exact: true })
+      .click();
+    await confirm;
+    await r.getByRole('button', { name: '코멘트 등록', exact: true }).click();
+    await r.waitForFunction(
+      () => document.querySelector('textarea[name="body"]')?.value === '',
+    );
+    assert.equal(
+      (await request(reviewer, 'document', commentsPath)).items.filter(
+        (c) => c.body === body,
+      ).length,
+      1,
+    );
+  }
+  console.log(
+    'PASS never-delivered and 503 comments retain input, guard navigation, and support confirmed retry',
+  );
+
+  await r.getByLabel('코멘트', { exact: true }).fill('세션 복원 코멘트');
+  await request(reviewer, 'identity', '/auth/logout', 'POST', undefined, 201);
+  await r.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await r.getByRole('heading', { name: '로그인', exact: true }).waitFor();
+  await r.getByLabel('이메일', { exact: true }).fill(checker.email);
+  await r.getByLabel('비밀번호', { exact: true }).fill(password);
+  await r.getByRole('button', { name: '로그인', exact: true }).click();
+  await r.getByLabel('코멘트', { exact: true }).waitFor();
+  assert.equal(
+    await r.getByLabel('코멘트', { exact: true }).inputValue(),
+    '세션 복원 코멘트',
+  );
+  await r.getByText('한 번만 등록', { exact: true }).waitFor();
+  const discard = r.waitForEvent('dialog').then((d) => d.accept());
+  await r.getByRole('button', { name: '입력 버리기', exact: true }).click();
+  await discard;
+  assert.equal(await r.getByLabel('코멘트', { exact: true }).inputValue(), '');
+  console.log(
+    'PASS comment draft survives session expiry; restored comments load; explicit discard clears input',
+  );
+  const pagingSpace = await request(
+    admin,
+    'identity',
+    `/companies/${company}/spaces`,
+    'POST',
+    { name: '페이지 회귀', memberIds: [writer.id] },
+    201,
+  );
+  for (let i = 0; i < 31; i++)
+    await request(
+      author,
+      'document',
+      `/spaces/${pagingSpace.id}/documents`,
+      'POST',
+      { title: `문서 페이지 검사 ${i}` },
+      201,
+    );
+  const paging = await author.newPage();
+  paging.on('dialog', (d) => d.accept());
+  paging.on('pageerror', (e) => errors.push(e.message));
+  await paging.goto(origin + '/workspace');
+  await paging
+    .getByRole('button', { name: '페이지 회귀', exact: true })
+    .click();
+  await paging.getByRole('button', { name: '다음 문서', exact: true }).click();
+  await paging
+    .getByRole('button', { name: '처음 문서', exact: true })
+    .waitFor();
+  assert.equal(
+    await paging.getByRole('button', { name: /문서 페이지 검사/ }).count(),
+    1,
+  );
+  await paging.getByRole('button', { name: /문서 페이지 검사/ }).click();
+  await paging.getByRole('button', { name: '초안 삭제', exact: true }).click();
+  await paging
+    .getByRole('button', { name: /문서 페이지 검사/ })
+    .nth(29)
+    .waitFor();
+  assert.equal(
+    await paging.getByRole('button', { name: /문서 페이지 검사/ }).count(),
+    30,
+  );
+  assert.equal(
+    await paging
+      .getByRole('button', { name: '처음 문서', exact: true })
+      .count(),
+    0,
+  );
+  await request(admin, 'identity', `/spaces/${pagingSpace.id}`, 'DELETE', {
+    confirmName: '페이지 회귀',
+  });
+  await paging.close();
+  console.log(
+    'PASS deleting the last document on a later page returns to the first 30 documents',
   );
   await request(admin, 'identity', `/spaces/${space.id}`, 'DELETE', {
     confirmName: '회귀 스페이스',
