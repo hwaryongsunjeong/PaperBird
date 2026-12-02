@@ -88,7 +88,7 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 
 별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/foundation/*` 및 `cluster/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용한다. 새 `foundation/` 경로에서 plan 역할의 읽기 거부와 apply 역할의 버전 읽기 허용도 실제 요청으로 확인했다. `foundation/`과 `cluster/`에 각각 현재 버전 15일 만료와 비최신 버전 1일 삭제, 빈 삭제 마커 정리 규칙을 적용했다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
 
-저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. apply 빌드는 같은 SHA와 root, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`, `EXPECTED_COMMIT`을 입력받아 지정된 객체 버전·해시·대상 정보를 검증한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 단일 tfplan을 사용하는 수동 apply는 아직 실제 검증하지 않았으며 새 방식은 운영 기본 설정에 반영되지 않았다.
+저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 버킷에는 `foundation/<빌드 UUID>.tfplan` 또는 `cluster/<빌드 UUID>.tfplan` 하나만 저장하고 plan 결과는 CodeBuild 로그에서 확인한다. apply 빌드는 같은 SHA와 root, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`, `EXPECTED_COMMIT`을 입력받아 지정된 객체 버전·해시·대상 정보를 검증한다. 두 실행은 같은 절대 경로, Terraform 및 provider lockfile을 사용하도록 재초기화한다. 나중에 plan이 생성한 별도 파일을 요구하는 모듈을 도입하면 실행 환경 전달 방식을 재검토한다. 단일 tfplan 무변경 plan 빌드 `a9d7b935-2b5b-4c24-91b5-33e3261b9ea6`은 성공했고, 결과가 빌드 로그에 표시되고 암호화된 파일 한 개가 새 경로에 저장된 것을 확인했다. 이 파일은 5,367바이트였다. 담당자가 직접 시작한 apply 빌드 `e71be8c9-6f1e-4b5e-a50b-13ec0722ea12`에서 별도 CodeBuild 환경으로 해당 plan과 provider를 재현해 적용했고, 빌드 로그의 추가·변경·삭제 0개와 state의 관리 리소스 0개를 확인했다. 임시 buildspec 버전은 삭제했다. 무변경 plan에 대한 시험이며 리소스 변경 plan과 stale plan의 실제 거부는 미검증이다. 새 방식은 운영 기본 설정에 아직 반영되지 않았다.
 
 ## 2. GitHub 연결 만들기
 
@@ -236,24 +236,24 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 }
 ```
 
-5. CodeBuild 역할에 `AdministratorAccess`를 붙이지 않는다. 역할이 plan 파일을 저장할 수 있어도 결과물은 버킷 정책에 의해 루트만 읽는다. IAM 사용자에게 CodeBuild 실행 권한을 추가하는 결정은 아직 없다.
+5. CodeBuild 역할에 `AdministratorAccess`를 붙이지 않는다. 별도 plan 버킷에서 plan 역할은 쓰기만, apply 역할은 읽기만 가능하다. 사람은 루트만 객체를 읽는다. IAM 사용자에게 CodeBuild 실행 권한을 추가하는 결정은 아직 없다.
 
 ## 4. CodeBuild plan 프로젝트 만들기 또는 전환하기
 
 1. **CodeBuild → Build projects → Create project**를 연다. 이미 존재하는 경우 `paperbird-terraform-plan`을 열고 **Edit → Source / Environment / Buildspec**에서 해당 설정을 확인한다. 새 프로젝트를 만들면 이름을 `paperbird-terraform-plan`으로 한다. 역할 신뢰 정책의 프로젝트 이름과 일치해야 한다.
 2. **Source provider → GitHub**를 선택하고 2단계의 GitHub App 연결을 선택한다. **Public repository**와 저장소 URL `https://github.com/hwaryongsunjeong/PaperBird.git`을 지정한다. Source version은 `develop`으로 설정한다. GitHub webhook/자동 빌드 이벤트는 활성화하지 않는다.
 3. **Environment**에서 Managed image, Linux, `aws/codebuild/standard:7.0`, `BUILD_GENERAL1_SMALL`을 선택하고 privileged mode를 끈다. VPC는 연결하지 않는다. Service role은 **Existing service role → `paperbird-terraform-plan`**을 선택한다.
-4. 환경 변수에 `STATE_BUCKET`(수동 생성한 버킷 이름)과 `EXPECTED_ACCOUNT_ID`(대상 계정 ID)를 넣는다. 두 값은 CodeBuild 콘솔에서 볼 수 있는 일반 텍스트다. 비밀번호·토큰·AWS 키를 넣지 않는다. `TF_ROOT`는 수동 실행할 때 지정한다.
+4. 환경 변수에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 넣는다. 각 버킷 이름과 계정 ID는 CodeBuild 콘솔에서 볼 수 있는 일반 텍스트다. 비밀번호·토큰·AWS 키를 넣지 않는다. `TF_ROOT`는 수동 실행할 때 지정한다. 현재 운영 프로젝트에는 `PLAN_BUCKET`을 아직 추가하지 않았다.
 5. **Buildspec → Use a buildspec file**을 선택하고 `infra/operations/codebuild/buildspec.yml` 경로를 입력한다. GitHub Source provider가 저장소에서 이 파일을 읽는다. 이 파일은 하나의 plan 진입점이며 CodeBuild가 받은 소스 SHA를 `develop`의 현재 SHA와 비교한다. 수동으로 git clone하는 두 번째 buildspec이나 별도 runner 스크립트를 등록하지 않는다.
-6. **Artifacts → No artifacts**, CloudWatch Logs 활성화, 로그 그룹 `/paperbird/codebuild/terraform-plan`, 제한 시간 10분으로 설정한다. plan은 buildspec이 state 버킷의 `plans/`에 직접 암호화 저장하므로 CodeBuild 기본 artifact가 필요하지 않다. 로그 그룹의 기존 14일 보존 설정을 확인한다.
+6. **Artifacts → No artifacts**, CloudWatch Logs 활성화, 로그 그룹 `/paperbird/codebuild/terraform-plan`, 제한 시간 10분으로 설정한다. 새 buildspec은 plan을 별도 plan 버킷의 root별 경로에 직접 암호화 저장하므로 CodeBuild 기본 artifact가 필요하지 않다. 로그 그룹의 기존 14일 보존 설정을 확인한다.
 7. 설정 저장 후 다음 수동 실행으로 검증한다. 이 절차는 GitHub 앱 승인과 대상 buildspec이 `develop`에 반영된 뒤 적용한다. 현재 운영의 NO_SOURCE 방식에서 전환하기 전에 기존 설정을 기록하고 롤백 경로를 보존한다.
 
 ## 5. 수동으로 plan 실행하고 확인하기
 
 1. GitHub의 `develop` 최신 커밋 전체 SHA를 확인한다. CodeBuild의 **paperbird-terraform-plan → Start build with overrides**를 선택하고 Source version을 `develop` 또는 해당 최신 SHA로 지정한다. CodeBuild가 받은 SHA가 실행 시점의 `develop` HEAD와 다르면 실패한다.
 2. 환경 변수 override에 `TF_ROOT=foundation`을 넣고 **Start build**를 선택한다. `STATE_BUCKET`, `EXPECTED_ACCOUNT_ID`는 프로젝트에 설정된 값을 사용한다. buildspec 자체나 서비스 역할은 override하지 않는다.
-3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 현재 운영 buildspec의 Build logs에는 plan SHA-256, S3 객체 key 및 버전만 기록하며 plan 본문은 출력하지 않는다. PR의 새 buildspec은 plan 본문을 출력하도록 변경했으며 운영 반영 전이다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
-4. 루트 계정으로 **S3 → state 버킷 → `plans/foundation/<빌드 UUID>/plan.txt`**를 열어 변경 내용을 검토한다. 동일한 경로의 `plan.tfplan`은 원본 plan이며 plan 본문을 포함하므로 루트 외 사용자는 읽을 수 없다. 두 파일과 실패 진단 파일의 만료 기준은 15일이다. 버전 관리의 실제 삭제 시점은 [원격 state 문서](./terraform-state.md)를 따른다.
+3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 새 buildspec에서는 **Build logs**에 plan 본문과 `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`이 출력된다. plan 본문을 검토하고 세 식별자를 기록한다. 현재 운영 buildspec은 본문을 출력하지 않으며 PR 병합 후 전환해야 한다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
+4. 저장 plan은 `paperbird-tfplan-prod`의 `foundation/<빌드 UUID>.tfplan`에 암호화 저장된다. plan에는 민감한 값이 포함될 수 있어 루트와 apply 역할만 객체를 읽는다. 현재 버전 만료 기준은 15일이다. 이전 `plans/` 객체 버전은 담당자 승인으로 삭제했다.
 5. `foundation`을 확인한 뒤 같은 절차로 `TF_ROOT=cluster`를 지정한다. `develop`이 바뀌었다면 최신 SHA로 두 plan을 다시 만든다. plan은 apply가 아니며 AWS 리소스를 생성하지 않는다.
 
 ## 6. apply 역할과 프로젝트 준비 범위
@@ -348,12 +348,12 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 
 ## 7. apply와 실패 처리
 
-확인용 plan 파일은 apply에 사용하지 않는다. 담당자는 같은 `develop` SHA를 대상으로 apply를 수동 실행하며, Terraform은 apply 시점의 state와 AWS 리소스를 기준으로 계획을 다시 계산한다. 따라서 앞에서 본 plan과 실제 변경 내용은 다를 수 있다. CodeBuild에서 사람이 실행 버튼을 누르더라도 실제 Terraform 실행 주체는 프로젝트의 서비스 역할이다. CodeBuild에서 `terraform apply -auto-approve`를 사용하면 빌드를 수동 시작한 뒤 새 plan이 별도의 대화형 확인 없이 적용된다. 적용 직전 새 plan을 사람이 확인하는 절차는 이 방식에 없다. 실제 리소스 변경 권한은 해당 자원에 맞게 준비해야 한다. [Terraform apply](https://developer.hashicorp.com/terraform/cli/commands/apply)
+새 buildspec에서는 담당자가 같은 `develop` SHA에서 생성해 확인한 저장 plan을 수동 apply한다. CodeBuild에서 사람이 실행 버튼을 누르더라도 실제 Terraform 실행 주체는 프로젝트의 서비스 역할이다. 저장 plan을 인자로 사용하면 Terraform이 별도의 재계산이나 승인 질문 없이 해당 plan을 적용한다. state가 변경돼 plan을 사용할 수 없으면 새로 plan한다. 실제 리소스 변경 권한은 해당 자원에 맞게 준비해야 한다. 현재 운영 buildspec은 이전 재계산 방식이므로 PR 병합 후 새 경로와 환경변수를 설정하기 전까지 이 절차를 사용하지 않는다. [Terraform apply](https://developer.hashicorp.com/terraform/cli/commands/apply)
 
 1. 같은 SHA와 root, 입력값으로 실행한 plan을 루트 계정으로 확인하고 필요한 권한과 대상 계정·리전을 확인한다.
 2. **CodeBuild → Build projects → `paperbird-terraform-apply` → Start build with overrides**를 연다. Source version에 확인한 전체 SHA를 입력한다.
-3. 환경 변수에 `TF_ROOT`와 `EXPECTED_COMMIT`을 추가하고, 각각 대상 root와 같은 전체 SHA를 입력한다. Terraform 입력이 있다면 확인한 plan과 같은 값을 전달한다.
-4. **Start build**를 누르면 apply 시점에 새 plan을 계산해 즉시 적용한다. Build details의 상태와 SHA를 확인하고, 로그에 표시된 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`를 루트로 확인한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
+3. 환경 변수에 `TF_ROOT`, `EXPECTED_COMMIT`, `PLAN_BUILD_ID`, `PLAN_VERSION_ID`, `PLAN_SHA256`을 입력한다. 마지막 세 값은 검토한 plan 빌드 로그에서 확인한다. `PLAN_BUCKET`은 프로젝트에 설정한다.
+4. **Start build**를 누르면 지정된 저장 plan을 검증해 적용한다. Build details의 상태·SHA와 Build logs의 적용 결과를 확인한다. 진단 사본은 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`에 저장한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
 
 `foundation` 변경을 먼저 plan·apply하고 완료와 실제 결과를 확인한 다음 `cluster`를 진행한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. 두 root는 서로 다른 state이므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
 
