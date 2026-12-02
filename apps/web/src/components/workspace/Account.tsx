@@ -8,7 +8,14 @@ import { Button } from '../ui/button';
 import { Switch } from '../ui/switch';
 import { UserAvatar } from '../UserAvatar';
 import { useStored, subscribe } from './useStored';
-import { readSpace, saveSpace, deleteSpace, type Color } from './spacePreview';
+import {
+  colors,
+  readSpace,
+  readSpaces,
+  saveSpace,
+  deleteSpace,
+  type Color,
+} from './spacePreview';
 import { SpaceColorPicker } from './SpaceColorPicker';
 import { Initial } from '../home/AppFrame';
 import { sampleName } from '../home/sample';
@@ -26,26 +33,35 @@ export function Account({
   space?: string;
   initialTab?: string;
 }) {
+  const getLocalSpace = () =>
+    space === 'local'
+      ? readSpace()
+      : readSpaces().find((item) => item.id === space);
+  const localPhoto = useSyncExternalStore(
+    subscribe,
+    () => getLocalSpace()?.avatar ?? '',
+    () => '',
+  );
   const localName = useSyncExternalStore(
     subscribe,
-    () => (space === 'local' ? readSpace()?.name : null),
+    () => getLocalSpace()?.name ?? null,
     () => null,
   );
   const localColor = useSyncExternalStore(
     subscribe,
-    () => (space === 'local' ? readSpace()?.color : null),
+    () => getLocalSpace()?.color ?? null,
     () => null,
   );
   const profile = !space,
     key = profile ? 'profile' : space + '/settings';
   const tabs = profile
     ? ['프로필', '보안', '알림']
-    : ['일반', '유저 반응 보고서', '위험 구역'];
+    : ['일반', '유저 반응 보고서'];
   const [saved, persist] = useStored(key, {
     name: profile ? '이승열' : localName || sampleName(space || ''),
     game: localName || sampleName(space || 'demo'),
     abbreviation: abbreviate(localName || sampleName(space || 'demo')),
-    photo: '',
+    photo: profile ? '' : localPhoto,
     job: '대표 · PD',
     description: `퍼즐 RPG ‘${localName || sampleName(space || 'demo')}’ 라이브 운영 팀의 보고서 공간이에요.`,
     color: '차콜' as Color,
@@ -64,7 +80,6 @@ export function Account({
     [photo, setPhoto] = useState<string | null>(null),
     [job, setJob] = useState<string | null>(null);
   const [description, setDescription] = useState<string | null>(null),
-    [editedAbbreviation, A] = useState<string | null>(null),
     [editedColor, setColor] = useState<Color | null>(null);
   const [editedNotices, S] = useState<boolean[] | null>(null),
     [editedLanguage, L] = useState<string | null>(null);
@@ -78,8 +93,9 @@ export function Account({
     router = useRouter();
   const name = editedName ?? localName ?? saved.name,
     color = editedColor ?? localColor ?? saved.color ?? '차콜';
-  const abbreviation =
-    editedAbbreviation ?? saved.abbreviation ?? abbreviate(name);
+  const abbreviation = abbreviate(name);
+  const currentPhoto =
+    photo ?? (space ? localPhoto || saved.photo : saved.photo);
   const notices = editedNotices ?? saved.notices,
     language = editedLanguage ?? saved.language ?? '전체';
   const profileDirty =
@@ -89,8 +105,7 @@ export function Account({
   const generalDirty =
     name !== (localName ?? saved.name) ||
     color !== (localColor ?? saved.color) ||
-    abbreviation !==
-      (saved.abbreviation ?? abbreviate(localName ?? saved.name)) ||
+    currentPhoto !== (localPhoto || saved.photo) ||
     (description ?? saved.description) !== saved.description;
   const reportDirty =
     notices.some((value, i) => value !== saved.notices[i]) ||
@@ -112,7 +127,7 @@ export function Account({
     if (!space || tab !== '일반') return;
     window.dispatchEvent(
       new CustomEvent('pb-space-appearance-preview', {
-        detail: { spaceId: space, color, abbreviation },
+        detail: { spaceId: space, color, abbreviation, photo: currentPhoto },
       }),
     );
     return () => {
@@ -120,7 +135,7 @@ export function Account({
         new CustomEvent('pb-space-appearance-preview', { detail: null }),
       );
     };
-  }, [space, tab, color, abbreviation]);
+  }, [space, tab, color, abbreviation, currentPhoto]);
   const switchTab = (next: string) => {
     T(next);
     setSaveError('');
@@ -134,7 +149,7 @@ export function Account({
       setPhoto(null);
     } else if (tab === '일반') {
       N(null);
-      A(null);
+      setPhoto(null);
       setDescription(null);
       setColor(null);
     } else if (tab === '보안') P(emptyPasswords);
@@ -213,457 +228,449 @@ export function Account({
               style={{ maxWidth: profile ? undefined : 880 }}
             >
               <h2>{tab}</h2>
-              {tab === '위험 구역' ? (
-                <div className="accountDanger">
-                  <h3>스페이스 삭제</h3>
-                  <p>
-                    이 스페이스와 저장된 문서 미리보기가 삭제돼요. 삭제한 내용은
-                    복구할 수 없어요.
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      C('');
-                      setDialogOpen(true);
-                    }}
-                  >
-                    스페이스 삭제
-                  </Button>
-                </div>
-              ) : (
-                <form
-                  ref={formRef}
-                  key={tab}
-                  method="post"
-                  noValidate
-                  className={
-                    'accountForm accountForm-' +
-                    (tab === '프로필'
-                      ? 'profile'
-                      : tab === '일반'
-                        ? 'general'
-                        : 'other')
-                  }
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setSaveError('');
-                    if (tab === '보안') {
-                      const next: Record<string, string> = {};
-                      if (!passwords.current)
-                        next.current = '현재 비밀번호를 입력해 주세요.';
-                      if (
-                        passwords.password.length < 8 ||
-                        !/[A-Za-z]/.test(passwords.password) ||
-                        !/\d/.test(passwords.password)
-                      )
-                        next.password =
-                          '영문과 숫자를 포함해 8자 이상 입력해 주세요.';
-                      if (
-                        passwords.confirmation !== passwords.password ||
-                        !passwords.confirmation
-                      )
-                        next.confirmation = '새 비밀번호가 일치하지 않아요.';
-                      E(next);
-                      const first = Object.keys(next)[0];
-                      if (first) {
-                        e.currentTarget
-                          .querySelector<HTMLInputElement>(
-                            '[name="' + first + '"]',
-                          )
-                          ?.focus();
-                        return;
-                      }
-                      P(emptyPasswords);
-                      M(
-                        '변경 입력을 확인했어요. 미리보기에서는 실제 비밀번호가 변경되지 않아요.',
-                      );
-                      return;
-                    }
-                    if ((tab === '프로필' || tab === '일반') && !name.trim()) {
-                      E({ name: '이름을 입력해 주세요.' });
+              <form
+                ref={formRef}
+                key={tab}
+                method="post"
+                noValidate
+                className={
+                  'accountForm accountForm-' +
+                  (tab === '프로필'
+                    ? 'profile'
+                    : tab === '일반'
+                      ? 'general'
+                      : 'other')
+                }
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSaveError('');
+                  if (tab === '보안') {
+                    const next: Record<string, string> = {};
+                    if (!passwords.current)
+                      next.current = '현재 비밀번호를 입력해 주세요.';
+                    if (
+                      passwords.password.length < 8 ||
+                      !/[A-Za-z]/.test(passwords.password) ||
+                      !/\d/.test(passwords.password)
+                    )
+                      next.password =
+                        '영문과 숫자를 포함해 8자 이상 입력해 주세요.';
+                    if (
+                      passwords.confirmation !== passwords.password ||
+                      !passwords.confirmation
+                    )
+                      next.confirmation = '새 비밀번호가 일치하지 않아요.';
+                    E(next);
+                    const first = Object.keys(next)[0];
+                    if (first) {
                       e.currentTarget
                         .querySelector<HTMLInputElement>(
-                          '[name="account-name"]',
+                          '[name="' + first + '"]',
                         )
                         ?.focus();
                       return;
                     }
-                    const changes =
-                      tab === '프로필'
+                    P(emptyPasswords);
+                    M(
+                      '변경 입력을 확인했어요. 미리보기에서는 실제 비밀번호가 변경되지 않아요.',
+                    );
+                    return;
+                  }
+                  if ((tab === '프로필' || tab === '일반') && !name.trim()) {
+                    E({ name: '이름을 입력해 주세요.' });
+                    e.currentTarget
+                      .querySelector<HTMLInputElement>('[name="account-name"]')
+                      ?.focus();
+                    return;
+                  }
+                  const changes =
+                    tab === '프로필'
+                      ? {
+                          name: name.trim(),
+                          photo: photo ?? saved.photo,
+                          job: job ?? saved.job,
+                        }
+                      : tab === '일반'
                         ? {
                             name: name.trim(),
-                            photo: photo ?? saved.photo,
-                            job: job ?? saved.job,
+                            abbreviation,
+                            color,
+                            photo: currentPhoto,
+                            description: description ?? saved.description,
                           }
-                        : tab === '일반'
-                          ? {
-                              name: name.trim(),
-                              abbreviation,
-                              color,
-                              description: description ?? saved.description,
-                            }
-                          : { notices, language };
-                    try {
-                      const local =
-                        tab === '일반' && space === 'local' && readSpace();
-                      if (local)
-                        saveSpace({ ...local, name: name.trim(), color });
-                      if (!persist((current) => ({ ...current, ...changes }))) {
-                        if (local) saveSpace(local);
-                        setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
-                        return;
-                      }
-                    } catch {
+                        : { notices, language };
+                  try {
+                    const local = tab === '일반' && getLocalSpace();
+                    if (local)
+                      saveSpace({
+                        ...local,
+                        name: name.trim(),
+                        color,
+                        avatar: currentPhoto,
+                      });
+                    if (!persist((current) => ({ ...current, ...changes }))) {
+                      if (local) saveSpace(local);
                       setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
                       return;
                     }
-                    if (tab === '프로필') {
-                      N(null);
-                      setPhoto(null);
-                      setJob(null);
-                    } else if (tab === '일반') {
-                      N(null);
-                      A(null);
-                      setColor(null);
-                      setDescription(null);
-                    } else {
-                      S(null);
-                      L(null);
+                  } catch {
+                    setSaveError('저장하지 못했어요. 다시 시도해 주세요.');
+                    return;
+                  }
+                  if (tab === '프로필') {
+                    N(null);
+                    setPhoto(null);
+                    setJob(null);
+                  } else if (tab === '일반') {
+                    N(null);
+                    setPhoto(null);
+                    setColor(null);
+                    setDescription(null);
+                  } else {
+                    S(null);
+                    L(null);
+                  }
+                  M('저장했어요.');
+                }}
+              >
+                {(tab === '프로필' || tab === '일반') && (
+                  <section
+                    className={
+                      'accountPhoto ' + (space ? 'spaceSettingsPhoto' : '')
                     }
-                    M('저장했어요.');
-                  }}
-                >
-                  {tab === '일반' && (
-                    <SpaceColorPicker
-                      name={abbreviation || name}
-                      color={color}
-                      onChange={setColor}
-                    />
-                  )}
-                  {tab === '프로필' && (
-                    <section className="accountPhoto">
-                      <h3 className="sr-only">프로필 사진</h3>
-                      <div className="photoActions">
+                  >
+                    <h3 className="sr-only">프로필 사진</h3>
+                    <div className="photoActions">
+                      {space ? (
+                        <Initial
+                          name={name}
+                          color={colors[color]}
+                          avatar={currentPhoto}
+                        />
+                      ) : (
                         <UserAvatar
                           name={name}
                           size="editor"
-                          photo={photo ?? saved.photo}
+                          photo={currentPhoto}
                         />
-                        <label className="button">
-                          사진 변경
-                          <input
-                            className="sr-only"
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              e.target.value = '';
-                              if (!file) return;
-                              try {
-                                const bitmap = await createImageBitmap(file);
-                                const canvas = document.createElement('canvas');
-                                canvas.width = canvas.height = 128;
-                                const edge = Math.min(
-                                  bitmap.width,
-                                  bitmap.height,
-                                );
-                                canvas
-                                  .getContext('2d')
-                                  ?.drawImage(
-                                    bitmap,
-                                    (bitmap.width - edge) / 2,
-                                    (bitmap.height - edge) / 2,
-                                    edge,
-                                    edge,
-                                    0,
-                                    0,
-                                    128,
-                                    128,
-                                  );
-                                bitmap.close();
-                                setPhoto(canvas.toDataURL('image/png'));
-                                setSaveError('');
-                              } catch {
-                                setSaveError('이미지를 열지 못했어요.');
-                              }
-                            }}
-                          />
-                        </label>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          onClick={() => setPhoto('')}
-                        >
-                          삭제
-                        </Button>
-                      </div>
-                    </section>
-                  )}
-                  {tab === '프로필' || tab === '일반' ? (
-                    <>
-                      <Field name={profile ? '이름' : '스페이스 이름'}>
+                      )}
+                      <label className="button">
+                        사진 변경
                         <input
-                          name="account-name"
-                          aria-label={profile ? '이름' : '스페이스 이름'}
-                          required
-                          value={name}
-                          aria-invalid={Boolean(errors.name)}
-                          onChange={(e) => {
-                            N(e.target.value);
-                            E({});
+                          className="sr-only"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            try {
+                              const bitmap = await createImageBitmap(file);
+                              const canvas = document.createElement('canvas');
+                              canvas.width = canvas.height = 128;
+                              const edge = Math.min(
+                                bitmap.width,
+                                bitmap.height,
+                              );
+                              canvas
+                                .getContext('2d')
+                                ?.drawImage(
+                                  bitmap,
+                                  (bitmap.width - edge) / 2,
+                                  (bitmap.height - edge) / 2,
+                                  edge,
+                                  edge,
+                                  0,
+                                  0,
+                                  128,
+                                  128,
+                                );
+                              bitmap.close();
+                              setPhoto(canvas.toDataURL('image/png'));
+                              setSaveError('');
+                            } catch {
+                              setSaveError('이미지를 열지 못했어요.');
+                            }
                           }}
                         />
-                        {errors.name && (
-                          <small className="managementError">
-                            {errors.name}
-                          </small>
-                        )}
-                      </Field>
-                      {profile ? (
-                        <>
-                          <Field name="직함 · 직무">
-                            <input
-                              value={job ?? saved.job ?? ''}
-                              onChange={(e) => setJob(e.target.value)}
-                            />
-                          </Field>
-                          <div className="accountEmail">
-                            <Field name="이메일">
-                              <span className="accountLockedInput">
-                                <LockKeyhole size={14} />
-                                <input
-                                  readOnly
-                                  value="seungyeol@raongames.io"
-                                />
-                              </span>
-                            </Field>
-                            <small>
-                              이메일은 가입 계정이라 바꿀 수 없어요.
-                            </small>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="accountAbbreviation">
-                            <Field name="약어">
-                              <input
-                                maxLength={4}
-                                value={abbreviation}
-                                onChange={(e) => A(e.target.value)}
-                              />
-                            </Field>
-                            <small>로고가 없을 때 아이콘에 보여요</small>
-                          </div>
-                          <Field name="설명">
-                            <textarea
-                              value={description ?? saved.description ?? ''}
-                              onChange={(e) => setDescription(e.target.value)}
-                            />
-                          </Field>
-                          <Field name="소속 회사">
-                            <input readOnly value="라온게임즈" />
-                          </Field>
-                        </>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setPhoto('')}
+                      >
+                        삭제
+                      </Button>
+                    </div>
+                  </section>
+                )}
+                {tab === '일반' && (
+                  <SpaceColorPicker
+                    name={abbreviation || name}
+                    color={color}
+                    onChange={setColor}
+                    showIcon={false}
+                  />
+                )}
+                {tab === '프로필' || tab === '일반' ? (
+                  <>
+                    <Field name={profile ? '이름' : '스페이스 이름'}>
+                      <input
+                        name="account-name"
+                        aria-label={profile ? '이름' : '스페이스 이름'}
+                        required
+                        value={name}
+                        aria-invalid={Boolean(errors.name)}
+                        onChange={(e) => {
+                          N(e.target.value);
+                          E({});
+                        }}
+                      />
+                      {errors.name && (
+                        <small className="managementError">{errors.name}</small>
                       )}
-                    </>
-                  ) : tab === '보안' ? (
-                    <>
-                      <p className="accountHelp">
-                        미리보기에서는 입력 규칙만 확인하며 실제 계정 비밀번호는
-                        바뀌지 않아요.
-                      </p>
-                      {(['current', 'password', 'confirmation'] as const).map(
-                        (field, i) => (
-                          <Field
-                            key={field}
-                            name={
+                    </Field>
+                    {profile ? (
+                      <>
+                        <Field name="직함 · 직무">
+                          <input
+                            value={job ?? saved.job ?? ''}
+                            onChange={(e) => setJob(e.target.value)}
+                          />
+                        </Field>
+                        <div className="accountEmail">
+                          <Field name="이메일">
+                            <span className="accountLockedInput">
+                              <LockKeyhole size={14} />
+                              <input readOnly value="seungyeol@raongames.io" />
+                            </span>
+                          </Field>
+                          <small>이메일은 가입 계정이라 바꿀 수 없어요.</small>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <Field name="설명">
+                          <textarea
+                            value={description ?? saved.description ?? ''}
+                            onChange={(e) => setDescription(e.target.value)}
+                          />
+                        </Field>
+                        <Field name="소속 회사">
+                          <input readOnly value="라온게임즈" />
+                        </Field>
+                      </>
+                    )}
+                  </>
+                ) : tab === '보안' ? (
+                  <>
+                    <p className="accountHelp">
+                      미리보기에서는 입력 규칙만 확인하며 실제 계정 비밀번호는
+                      바뀌지 않아요.
+                    </p>
+                    {(['current', 'password', 'confirmation'] as const).map(
+                      (field, i) => (
+                        <Field
+                          key={field}
+                          name={
+                            [
+                              '현재 비밀번호',
+                              '새 비밀번호',
+                              '새 비밀번호 확인',
+                            ][i]
+                          }
+                        >
+                          <input
+                            type="password"
+                            name={field}
+                            aria-label={
                               [
                                 '현재 비밀번호',
                                 '새 비밀번호',
                                 '새 비밀번호 확인',
                               ][i]
                             }
-                          >
-                            <input
-                              type="password"
-                              name={field}
-                              aria-label={
+                            value={passwords[field]}
+                            autoComplete={
+                              i ? 'new-password' : 'current-password'
+                            }
+                            aria-invalid={Boolean(errors[field])}
+                            aria-describedby={
+                              errors[field]
+                                ? 'security-' + field + '-error'
+                                : undefined
+                            }
+                            onChange={(e) => {
+                              P({ ...passwords, [field]: e.target.value });
+                              E({ ...errors, [field]: '' });
+                            }}
+                          />
+                          {errors[field] && (
+                            <small
+                              id={'security-' + field + '-error'}
+                              className="managementError"
+                            >
+                              {errors[field]}
+                            </small>
+                          )}
+                        </Field>
+                      ),
+                    )}
+                  </>
+                ) : tab === '알림' ? (
+                  <div className="accountSwitches">
+                    {['문서 상태 변경', '보고서 도착', '코멘트'].map(
+                      (label, i) => (
+                        <label key={label}>
+                          <span>
+                            <b>{label}</b>
+                            <small>
+                              {
                                 [
-                                  '현재 비밀번호',
-                                  '새 비밀번호',
-                                  '새 비밀번호 확인',
+                                  '내 문서의 검토와 확정 상태를 알려드려요.',
+                                  '새 주간 보고서가 도착하면 알려드려요.',
+                                  '내 문서에 새 코멘트가 달리면 알려드려요.',
                                 ][i]
                               }
-                              value={passwords[field]}
-                              autoComplete={
-                                i ? 'new-password' : 'current-password'
-                              }
-                              aria-invalid={Boolean(errors[field])}
-                              aria-describedby={
-                                errors[field]
-                                  ? 'security-' + field + '-error'
-                                  : undefined
-                              }
-                              onChange={(e) => {
-                                P({ ...passwords, [field]: e.target.value });
-                                E({ ...errors, [field]: '' });
-                              }}
-                            />
-                            {errors[field] && (
-                              <small
-                                id={'security-' + field + '-error'}
-                                className="managementError"
-                              >
-                                {errors[field]}
-                              </small>
-                            )}
-                          </Field>
-                        ),
-                      )}
-                    </>
-                  ) : tab === '알림' ? (
-                    <div className="accountSwitches">
-                      {['문서 상태 변경', '보고서 도착', '코멘트'].map(
-                        (label, i) => (
-                          <label key={label}>
-                            <span>
-                              <b>{label}</b>
-                              <small>
-                                {
-                                  [
-                                    '내 문서의 검토와 확정 상태를 알려드려요.',
-                                    '새 주간 보고서가 도착하면 알려드려요.',
-                                    '내 문서에 새 코멘트가 달리면 알려드려요.',
-                                  ][i]
-                                }
-                              </small>
-                            </span>
-                            <Switch
-                              aria-label={label}
-                              checked={saved.notices[i]}
-                              onCheckedChange={(checked) => {
-                                if (
-                                  !persist((current) => ({
-                                    ...current,
-                                    notices: current.notices.map(
-                                      (value, index) =>
-                                        index === i ? checked : value,
-                                    ),
-                                  }))
-                                )
-                                  setSaveError(
-                                    '알림 설정을 저장하지 못했어요. 다시 시도해 주세요.',
-                                  );
-                                else setSaveError('');
-                              }}
-                            />
-                          </label>
-                        ),
-                      )}
-                    </div>
-                  ) : (
-                    <div className="accountReportSettings">
-                      <div className="accountSwitches">
-                        <label>
-                          <span>
-                            <b>보고서 자동 생성</b>
-                            <small>
-                              매주 금요일 18:00에 유저 반응 보고서를 만들어요.
                             </small>
                           </span>
                           <Switch
-                            aria-label="보고서 자동 생성"
-                            checked={notices[0]}
-                            onCheckedChange={(checked) =>
-                              S(notices.map((v, i) => (i === 0 ? checked : v)))
-                            }
+                            aria-label={label}
+                            checked={saved.notices[i]}
+                            onCheckedChange={(checked) => {
+                              if (
+                                !persist((current) => ({
+                                  ...current,
+                                  notices: current.notices.map(
+                                    (value, index) =>
+                                      index === i ? checked : value,
+                                  ),
+                                }))
+                              )
+                                setSaveError(
+                                  '알림 설정을 저장하지 못했어요. 다시 시도해 주세요.',
+                                );
+                              else setSaveError('');
+                            }}
                           />
                         </label>
-                      </div>
-                      <fieldset
-                        disabled={!notices[0]}
-                        className="accountReportChildren"
+                      ),
+                    )}
+                  </div>
+                ) : (
+                  <div className="accountReportSettings">
+                    <div className="accountSwitches">
+                      <label>
+                        <span>
+                          <b>보고서 자동 생성</b>
+                          <small>
+                            매주 금요일 18:00에 유저 반응 보고서를 만들어요.
+                          </small>
+                        </span>
+                        <Switch
+                          aria-label="보고서 자동 생성"
+                          checked={notices[0]}
+                          onCheckedChange={(checked) =>
+                            S(notices.map((v, i) => (i === 0 ? checked : v)))
+                          }
+                        />
+                      </label>
+                    </div>
+                    <fieldset
+                      disabled={!notices[0]}
+                      className="accountReportChildren"
+                    >
+                      <legend className="sr-only">
+                        보고서 자동화 세부 설정
+                      </legend>
+                      <b>리뷰 언어</b>
+                      <div
+                        className="accountLanguage"
+                        role="radiogroup"
+                        aria-label="리뷰 언어"
                       >
-                        <legend className="sr-only">
-                          보고서 자동화 세부 설정
-                        </legend>
-                        <b>리뷰 언어</b>
-                        <div
-                          className="accountLanguage"
-                          role="radiogroup"
-                          aria-label="리뷰 언어"
-                        >
-                          {['전체', '한국어', '영어'].map((value) => (
-                            <label key={value}>
-                              <input
-                                type="radio"
-                                name="language"
-                                checked={language === value}
-                                value={value}
-                                onChange={() => L(value)}
-                              />
-                              {value}
-                            </label>
-                          ))}
-                        </div>
-                        <div className="accountSwitches">
-                          {['팀장에게 전달', '신규 구성원 열람'].map(
-                            (label, i) => (
-                              <label key={label}>
-                                <span>{label}</span>
-                                <Switch
-                                  aria-label={label}
-                                  disabled={!notices[0]}
-                                  checked={notices[i + 1]}
-                                  onCheckedChange={(checked) =>
-                                    S(
-                                      notices.map((v, j) =>
-                                        j === i + 1 ? checked : v,
-                                      ),
-                                    )
-                                  }
-                                />
-                              </label>
-                            ),
-                          )}
-                        </div>
-                      </fieldset>
-                      <h3>생성 이력</h3>
-                      <div className="accountReportHistory">
-                        {[4, 3, 2].map((week) => (
-                          <Link
-                            key={week}
-                            href={
-                              '/spaces/' +
-                              encodeURIComponent(space || 'demo') +
-                              '/reports/week' +
-                              week
-                            }
-                          >
-                            <span>11월 {week}주 유저 반응 보고서</span>
-                            <small>생성 완료</small>
-                            <ChevronRight size={16} />
-                          </Link>
+                        {['전체', '한국어', '영어'].map((value) => (
+                          <label key={value}>
+                            <input
+                              type="radio"
+                              name="language"
+                              checked={language === value}
+                              value={value}
+                              onChange={() => L(value)}
+                            />
+                            {value}
+                          </label>
                         ))}
                       </div>
+                      <div className="accountSwitches">
+                        {['팀장에게 전달', '신규 구성원 열람'].map(
+                          (label, i) => (
+                            <label key={label}>
+                              <span>{label}</span>
+                              <Switch
+                                aria-label={label}
+                                disabled={!notices[0]}
+                                checked={notices[i + 1]}
+                                onCheckedChange={(checked) =>
+                                  S(
+                                    notices.map((v, j) =>
+                                      j === i + 1 ? checked : v,
+                                    ),
+                                  )
+                                }
+                              />
+                            </label>
+                          ),
+                        )}
+                      </div>
+                    </fieldset>
+                    <h3>생성 이력</h3>
+                    <div className="accountReportHistory">
+                      {[4, 3, 2].map((week) => (
+                        <Link
+                          key={week}
+                          href={
+                            '/spaces/' +
+                            encodeURIComponent(space || 'demo') +
+                            '/reports/week' +
+                            week
+                          }
+                        >
+                          <span>11월 {week}주 유저 반응 보고서</span>
+                          <small>생성 완료</small>
+                          <ChevronRight size={16} />
+                        </Link>
+                      ))}
                     </div>
-                  )}
-                  {saveError && (
-                    <p className="managementError" role="alert">
-                      {saveError}
-                    </p>
-                  )}
-                  {tab !== '알림' && (
-                    <div className="actions">
-                      <Button type="button" variant="outline" onClick={cancel}>
-                        취소
-                      </Button>
-                      <Button type="submit" disabled={!dirty}>
-                        {tab === '보안' ? '변경' : '저장'}
-                      </Button>
-                    </div>
-                  )}
-                </form>
+                  </div>
+                )}
+                {saveError && (
+                  <p className="managementError" role="alert">
+                    {saveError}
+                  </p>
+                )}
+                {tab !== '알림' && (
+                  <div className="actions">
+                    <Button type="button" variant="outline" onClick={cancel}>
+                      취소
+                    </Button>
+                    <Button type="submit" disabled={!dirty}>
+                      {tab === '보안' ? '변경' : '저장'}
+                    </Button>
+                  </div>
+                )}
+              </form>
+              {tab === '일반' && (
+                <button
+                  type="button"
+                  className="accountDeleteLink"
+                  onClick={() => {
+                    C('');
+                    setDialogOpen(true);
+                  }}
+                >
+                  스페이스 삭제
+                </button>
               )}
             </section>
           </AccountTabs>

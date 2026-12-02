@@ -200,14 +200,16 @@ export function AppFrame({
       );
   const currentSpace = availableSpaces[selectedIndex];
   const activeSpaceId = decodeURIComponent(base.split('/')[2] || 'demo');
-  const [savedAppearance] = useStored<{ color?: Color; abbreviation?: string }>(
-    activeSpaceId + '/settings',
-    {},
-  );
+  const [savedAppearance] = useStored<{
+    color?: Color;
+    abbreviation?: string;
+    photo?: string;
+  }>(activeSpaceId + '/settings', {});
   const [appearancePreview, setAppearancePreview] = useState<{
     spaceId: string;
     color: Color;
     abbreviation: string;
+    photo?: string;
   } | null>(null);
   useEffect(() => {
     const preview = (event: Event) => {
@@ -237,7 +239,7 @@ export function AppFrame({
             ? colors[appearance.color]
             : currentSpace.color,
         abbreviation: appearance.abbreviation,
-        avatar: !sample ? localSpace?.avatar : undefined,
+        avatar: appearance.photo ?? (!sample ? localSpace?.avatar : undefined),
       }
     : null;
   const sections: Record<string, string> = {

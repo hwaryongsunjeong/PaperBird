@@ -78,7 +78,7 @@ const presence = [
   '오프라인',
   '자리 비움',
 ];
-const roles = ['전체', '임원', '관리자', '팀장', '직원'];
+const roles = ['전체', '관리자', '임원', '팀장', '직원'];
 const seed = names.map((name, i) => ({
   name,
   email: emails[i] + '@raongames.io',
@@ -135,6 +135,11 @@ export function Members({
   const [roleFilter, setRoleFilter] = useState('전체'),
     [q, Q] = useState(''),
     [msg, M] = useState('');
+  const [roleChange, setRoleChange] = useState<{
+    member: (typeof seed)[number];
+    role: string;
+  } | null>(null);
+  const [roleError, setRoleError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(Boolean(invite));
   const [removing, setRemoving] = useState<(typeof seed)[number] | null>(null);
   useEffect(() => {
@@ -197,16 +202,8 @@ export function Members({
                     <DropdownMenuItem
                       key={role}
                       onSelect={() => {
-                        if (
-                          setMembers((current) =>
-                            current.map((person) =>
-                              person.email === m.email
-                                ? { ...person, role }
-                                : person,
-                            ),
-                          )
-                        )
-                          M('역할을 변경했어요.');
+                        setRoleError('');
+                        setRoleChange({ member: m, role });
                       }}
                     >
                       {role}으로 변경
@@ -301,19 +298,10 @@ export function Members({
       {view === 'chart' && (
         <div
           className="memberOrgViewport"
-          aria-label="역할별 조직도"
+          aria-label="관리자, 임원, 팀장, 직원 순서의 조직도"
           tabIndex={0}
         >
           <div className="memberOrgChart">
-            <div className="memberOrgRoot">
-              <span>
-                <Users size={22} />
-              </span>
-              <div>
-                <strong>{sampleName(space)}</strong>
-                <small>활동 {members.length}명 · 역할별 조직도</small>
-              </div>
-            </div>
             <div className="memberOrgBranches">
               {roles
                 .slice(1)
@@ -460,6 +448,46 @@ export function Members({
           }}
         />
       )}
+      <WorkspaceDialog
+        title="권한을 변경하시겠습니까?"
+        open={!!roleChange}
+        onOpenChange={(open) => {
+          if (!open) setRoleChange(null);
+        }}
+      >
+        <p>
+          <strong>{roleChange?.member.name}</strong> 님의 권한을{' '}
+          {roleChange?.member.role}에서 <strong>{roleChange?.role}</strong>으로
+          변경합니다.
+        </p>
+        <p>변경한 권한에 따라 사용할 수 있는 기능이 달라져요.</p>
+        {roleError && <p role="alert">{roleError}</p>}
+        <div className="actions">
+          <Button variant="outline" onClick={() => setRoleChange(null)}>
+            취소
+          </Button>
+          <Button
+            onClick={() => {
+              if (!roleChange) return;
+              if (
+                setMembers((current) =>
+                  current.map((person) =>
+                    person.email === roleChange.member.email
+                      ? { ...person, role: roleChange.role }
+                      : person,
+                  ),
+                )
+              ) {
+                M('권한을 변경했어요.');
+                setRoleChange(null);
+              } else
+                setRoleError('권한을 저장하지 못했어요. 다시 시도해 주세요.');
+            }}
+          >
+            변경
+          </Button>
+        </div>
+      </WorkspaceDialog>
       <WorkspaceDialog
         title="구성원 비활성화"
         open={Boolean(removing)}
