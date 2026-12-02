@@ -331,5 +331,50 @@
     "referenceHeight": 1080,
     "capturedAt": "2026-12-01T09:57:01.748Z",
     "note": "로고·파비콘은 사용자 지정 6번 이미지 자산을 적용했습니다. 원본과 같은 로딩 시간 문서의 반려 완료 프리뷰이며 실제 저장 문서를 변경하지 않아요."
+  },
+  "current-home.png": {
+    "desktop": "/design-review/current-home.png",
+    "mobile": "/design-review/current-home-mobile.png",
+    "url": "/preview/home",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
+  },
+  "current-empty.png": {
+    "desktop": "/design-review/current-empty.png",
+    "mobile": "/design-review/current-empty-mobile.png",
+    "url": "/preview/home?state=empty",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
+  },
+  "current-no-report.png": {
+    "desktop": "/design-review/current-no-report.png",
+    "mobile": "/design-review/current-no-report-mobile.png",
+    "url": "/preview/home?state=no-report",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
+  },
+  "current-templates.png": {
+    "desktop": "/design-review/current-templates.png",
+    "mobile": "/design-review/current-templates-mobile.png",
+    "url": "/spaces/demo/templates",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
+  },
+  "current-board.png": {
+    "desktop": "/design-review/current-board.png",
+    "mobile": "/design-review/current-board-mobile.png",
+    "url": "/spaces/demo/board",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
   }
 }

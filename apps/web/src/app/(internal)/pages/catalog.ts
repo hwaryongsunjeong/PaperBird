@@ -2,6 +2,10 @@ export const pages = [
   ['서버 연결', '회사·문서 워크스페이스', '/workspace'],
   ['협업', '홈', '/'],
   ['협업', '홈 · 시안 데이터', '/preview/home'],
+  ['협업', '홈 · 문서 없음', '/preview/home?state=empty'],
+  ['협업', '홈 · 전달 보고서 없음', '/preview/home?state=no-report'],
+  ['온보딩', '스페이스 추가하기', '/spaces/new'],
+  ['온보딩', '생성 후 팀원 초대', '/onboarding/invite'],
   ['협업', '문서 보드', '/spaces/demo/board'],
   ['협업', '템플릿', '/spaces/demo/templates'],
   ['협업', '블록', '/spaces/demo/blocks'],
@@ -101,12 +105,22 @@ const verifiedPages = [
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?reject=1',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected',
 ] as const;
-export const implemented = new Set<string>([...verifiedPages, '/workspace']);
+export const implemented = new Set<string>([
+  ...verifiedPages,
+  '/workspace',
+  '/preview/home?state=empty',
+  '/preview/home?state=no-report',
+  '/spaces/new',
+  '/onboarding/invite',
+]);
 export const responsive = new Set<string>(verifiedPages);
 
 export const references: Record<string, string> = {
-  '/preview/home': '01-home',
-  '/spaces/demo/templates': '02-templates',
+  '/spaces/demo/board': 'current-board.png',
+  '/preview/home': 'current-home.png',
+  '/preview/home?state=empty': 'current-empty.png',
+  '/preview/home?state=no-report': 'current-no-report.png',
+  '/spaces/demo/templates': 'current-templates.png',
   '/spaces/demo/blocks': '03-blocks',
   '/spaces/demo/docs/demo/edit': '04-write',
   '/spaces/demo/members': '05-members',

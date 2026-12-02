@@ -6,8 +6,8 @@ import {
   File,
   Users,
   Settings,
-  PanelLeftClose,
-  PanelLeftOpen,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ChevronsUpDown,
   Check,
@@ -43,6 +43,8 @@ import { subscribe, useStored } from '../workspace/useStored';
 import {
   colors,
   readSpace,
+  readSpaces,
+  selectSpace,
   type Color,
   type Space,
 } from '../workspace/spacePreview';
@@ -64,11 +66,13 @@ export function Initial({
   color,
   small = false,
   abbreviation,
+  avatar,
 }: {
   name: string;
   color: string;
   small?: boolean;
   abbreviation?: string;
+  avatar?: string;
 }) {
   return (
     <Badge
@@ -80,7 +84,15 @@ export function Initial({
           : {}),
       }}
     >
-      {abbreviation?.trim() || Array.from(name).slice(0, 2).join('')}
+      {avatar ? (
+        <img
+          src={avatar}
+          alt=""
+          className="size-full rounded-[inherit] object-cover"
+        />
+      ) : (
+        abbreviation?.trim() || Array.from(name).slice(0, 2).join('')
+      )}
     </Badge>
   );
 }
@@ -91,12 +103,14 @@ export function AppFrame({
   base,
   sample = false,
   home = false,
+  role = '임원',
 }: {
   children: ReactNode;
   spaces: readonly { name: string; color: string }[];
   base: string;
   sample?: boolean;
   home?: boolean;
+  role?: '임원' | '팀장' | '직원';
 }) {
   const path = usePathname();
   const searchLink = useRef<HTMLAnchorElement>(null);
@@ -152,20 +166,27 @@ export function AppFrame({
   const homeUrl = sample ? '/preview/home' : '/';
   const localSpaceRaw = useSyncExternalStore(
     subscribe,
-    () => JSON.stringify(readSpace()),
-    () => 'null',
+    () => JSON.stringify(readSpaces()),
+    () => '[]',
   );
-  const localSpace = JSON.parse(localSpaceRaw) as Space | null;
+  const localSpaces = JSON.parse(localSpaceRaw) as Space[];
+  const localSpace =
+    localSpaces.find((space) => space.id === base.split('/')[2]) ??
+    localSpaces[0] ??
+    null;
   const availableSpaces = sample
-    ? sampleSpaces
-    : spaces.length
+    ? home
       ? spaces
-      : localSpace
-        ? [{ name: localSpace.name, color: colors[localSpace.color] }]
-        : [];
+      : sampleSpaces
+    : localSpaces.length
+      ? localSpaces.map((space) => ({ ...space, color: colors[space.color] }))
+      : spaces;
   const selectedIndex = sample
     ? Math.max(0, sampleIds.indexOf(base.split('/')[2]))
-    : 0;
+    : Math.max(
+        0,
+        localSpaces.findIndex((space) => space.id === base.split('/')[2]),
+      );
   const currentSpace = availableSpaces[selectedIndex];
   const activeSpaceId = decodeURIComponent(base.split('/')[2] || 'demo');
   const [savedAppearance] = useStored<{ color?: Color; abbreviation?: string }>(
@@ -205,6 +226,7 @@ export function AppFrame({
             ? colors[appearance.color]
             : currentSpace.color,
         abbreviation: appearance.abbreviation,
+        avatar: !sample ? localSpace?.avatar : undefined,
       }
     : null;
   const sections: Record<string, string> = {
@@ -254,11 +276,7 @@ export function AppFrame({
                 setPreferredCompact(!compact);
               }}
             >
-              {compact ? (
-                <PanelLeftOpen size={18} />
-              ) : (
-                <PanelLeftClose size={18} />
-              )}
+              {compact ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </button>
           </header>
           <DropdownMenu
@@ -298,8 +316,14 @@ export function AppFrame({
                 <DropdownMenuItem key={space.name} asChild>
                   <Link
                     href={
-                      (sample ? '/spaces/' + sampleIds[i] : base) + '/board'
+                      (sample
+                        ? '/spaces/' + sampleIds[i]
+                        : '/spaces/' + (localSpaces[i]?.id || 'local')) +
+                      '/board'
                     }
+                    onClick={() => {
+                      if (!sample) selectSpace(localSpaces[i]?.id || 'local');
+                    }}
                     data-selected={selectedIndex === i}
                   >
                     <Initial
@@ -317,7 +341,7 @@ export function AppFrame({
                 </DropdownMenuItem>
               ))}
               <DropdownMenuItem asChild className="addSpaceItem">
-                <Link href="/onboarding/space">+ 스페이스 추가하기</Link>
+                <Link href="/spaces/new">+ 스페이스 추가하기</Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -357,24 +381,28 @@ export function AppFrame({
               const Icon = label === '문서' ? File : Users;
               const active = groupActive(label);
               const expanded = groupToggles[label] ?? active;
-              const links = items.map((item) => (
-                <Link
-                  key={item}
-                  aria-current={
-                    path === base + '/' + sections[item] ||
-                    (item === '전달받은 보고서' &&
-                      path.startsWith(base + '/reports/'))
-                      ? 'page'
-                      : undefined
-                  }
-                  href={base + '/' + sections[item]}
-                >
-                  {item}
-                  {(item === '관리' || item === '초대') && (
-                    <span className="adminTag">관리자</span>
-                  )}
-                </Link>
-              ));
+              const links = items
+                .filter(
+                  (item) => role === '임원' || !['관리', '초대'].includes(item),
+                )
+                .map((item) => (
+                  <Link
+                    key={item}
+                    aria-current={
+                      path === base + '/' + sections[item] ||
+                      (item === '전달받은 보고서' &&
+                        path.startsWith(base + '/reports/'))
+                        ? 'page'
+                        : undefined
+                    }
+                    href={base + '/' + sections[item]}
+                  >
+                    {item}
+                    {(item === '관리' || item === '초대') && (
+                      <span className="adminTag">관리자</span>
+                    )}
+                  </Link>
+                ));
               return compact ? (
                 <DropdownMenu
                   key={label}
@@ -394,7 +422,7 @@ export function AppFrame({
                     side="right"
                     align="start"
                     sideOffset={12}
-                    className="pb-shell-menu"
+                    className="pb-shell-menu sidebarFlyout min-w-[220px] rounded-2xl p-3 border-[#30333d] bg-[#181b23] text-[#c7c8ce] [&_[data-slot=dropdown-menu-item]:focus]:bg-[#2c2f39] [&_[data-slot=dropdown-menu-item]:focus]:text-white"
                   >
                     <DropdownMenuLabel>{label}</DropdownMenuLabel>
                     {links.map((link) => (
@@ -429,24 +457,29 @@ export function AppFrame({
                   <div
                     id={'sidebar-' + label}
                     className="sidebarSubmenu"
-                    hidden={!expanded}
+                    data-open={expanded}
+                    inert={!expanded}
                   >
-                    {links}
+                    <div>{links}</div>
                   </div>
                 </div>
               );
             })}
-            <ShellTooltip label="설정" disabled={!compact} side="right">
-              <Link
-                href={base + '/settings'}
-                aria-label="설정"
-                aria-current={path === base + '/settings' ? 'page' : undefined}
-                className="navitem"
-              >
-                <Settings size={18} />
-                <span className="wide">설정</span>
-              </Link>
-            </ShellTooltip>
+            {role !== '직원' && (
+              <ShellTooltip label="설정" disabled={!compact} side="right">
+                <Link
+                  href={base + '/settings'}
+                  aria-label="설정"
+                  aria-current={
+                    path === base + '/settings' ? 'page' : undefined
+                  }
+                  className="navitem"
+                >
+                  <Settings size={18} />
+                  <span className="wide">설정</span>
+                </Link>
+              </ShellTooltip>
+            )}
           </nav>
           <DropdownMenu
             open={opened === 'profile'}
@@ -459,15 +492,19 @@ export function AppFrame({
                 aria-label="내 계정 메뉴"
               >
                 <UserAvatar
-                  name={profile.name || '이승열'}
+                  name={role === '직원' ? '안지호' : profile.name || '이승열'}
                   size="profile"
                   online
                 />
                 <span className="wide">
-                  <b>{profile.name || '이승열'}</b>
-                  <small>{profile.email || 'seungyeol@raongames.io'}</small>
+                  <b>{role === '직원' ? '안지호' : profile.name || '이승열'}</b>
+                  <small>
+                    {role === '직원'
+                      ? 'jiho@raongames.io'
+                      : profile.email || 'seungyeol@raongames.io'}
+                  </small>
                 </span>
-                <span className="roleTag">임원</span>
+                <span className="roleTag">{role}</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent

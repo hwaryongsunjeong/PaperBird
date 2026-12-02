@@ -1401,3 +1401,21 @@
 .reportExportFooter {
   padding-block: 17px;
 }
+
+@layer components {
+  .pb-reports .reportListTable tbody tr {
+    transition:
+      box-shadow 160ms,
+      background 160ms;
+  }
+  .pb-reports .reportListTable tbody tr:hover {
+    background: #faf7f8;
+    box-shadow: inset 3px 0 #7a1f2e;
+  }
+  .pb-reports .reportListFilters {
+    flex-wrap: wrap;
+  }
+  .pb-reports .reportListTable {
+    min-width: 620px;
+  }
+}

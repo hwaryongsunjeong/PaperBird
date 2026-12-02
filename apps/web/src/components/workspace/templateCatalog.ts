@@ -1,4 +1,11 @@
 import { industryTemplates } from './industryTemplates';
+const categoryColors: Record<string, [string, string]> = {
+  '게임 기획': ['#6E44E0', '#F1ECFE'],
+  '개발·QA': ['#2B6CB0', '#EAF3FB'],
+  '라이브 운영': ['#1F8A45', '#E8F7EC'],
+  '공통 업무': ['#52525B', '#F2F2F4'],
+  '인사·운영': ['#9A6700', '#FEF6E4'],
+};
 export const templateCatalog = [
   {
     id: 'weekly-report',
@@ -151,8 +158,9 @@ export const templateCatalog = [
     label: item.category,
     description: item.description,
     author: 'PaperBird',
-    color: item.scope === 'game' ? '#7A1F2E' : '#2B6CB0',
-    background: item.scope === 'game' ? '#F6E7EA' : '#EAF3FB',
+    color: (categoryColors[item.category] ?? categoryColors['공통 업무'])[0],
+    background: (categoryColors[item.category] ??
+      categoryColors['공통 업무'])[1],
     previewSections: item.previewSections,
     uses: 0,
     aliases: [] as string[],

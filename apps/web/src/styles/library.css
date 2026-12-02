@@ -596,3 +596,369 @@
     row-gap: 8px;
   }
 }
+
+@layer components {
+  .pb-workspace-styles-surface:has(.libraryCanvas) {
+    position: relative;
+  }
+  .libraryCanvas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 24px;
+    align-items: start;
+  }
+  .libraryCollection {
+    min-width: 0;
+  }
+  .pb-workspace-styles-surface .libraryHead {
+    margin-top: 0;
+    flex-wrap: wrap;
+  }
+  .pb-workspace-styles-surface .libraryCanvas .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .pb-workspace-styles-surface .libraryCanvas .libraryLayout {
+    display: block;
+  }
+  .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+    position: sticky;
+    top: 0;
+    height: calc(100dvh - 140px);
+    max-height: none;
+    border: 0;
+    border-left: 1px solid #eeeef2;
+    border-radius: 0;
+    padding: 0 0 0 24px;
+    gap: 0;
+    animation: none;
+  }
+  .pb-workspace-styles-surface .libraryPreviewNav {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .libraryPreviewNav > div {
+    display: flex;
+  }
+  .libraryPreviewNav button {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .libraryPreviewNav .isStarred {
+    color: #f5b301;
+  }
+  .pb-workspace-styles-surface .libraryPreview > h2 {
+    font-size: 24px;
+    margin: 12px 0 0;
+  }
+  .pb-workspace-styles-surface .libraryPreviewActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 0;
+    padding: 0;
+    margin: 0 0 20px;
+  }
+  .libraryPreviewActions a {
+    width: 100%;
+    color: white;
+    min-height: 46px;
+  }
+  .libraryPreviewActions small {
+    display: block;
+    color: #777784;
+  }
+  .libraryPreviewCaption,
+  .libraryRecommendation {
+    color: #858591;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 8px 0 12px;
+  }
+  .pb-workspace-styles-surface .libraryPreviewBody {
+    background: #f5f5f7;
+    border: 0;
+    border-radius: 18px;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+  .libraryPaper {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px #18181b0a;
+    padding: 24px 14px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .libraryPaper > h3 {
+    margin: 0 12px 20px;
+    font-size: 20px;
+  }
+  .libraryPaper .bn-container,
+  .libraryPaper .bn-editor {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .libraryPaper .bn-editor {
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+  .libraryPaper .bn-block-content {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .libraryPaper table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+  .libraryPaper :is(td, th) {
+    min-width: 0 !important;
+    width: auto !important;
+    padding: 5px !important;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+  }
+  .pb-workspace-styles-surface .galleryStar {
+    opacity: 1;
+    width: 32px;
+    height: 32px;
+    background: white;
+    box-shadow: 0 2px 6px #18181b0a;
+  }
+  .pb-workspace-styles-surface .galleryStar.isStarred svg,
+  .libraryPreviewNav .isStarred svg {
+    animation: pb-star-pop 380ms cubic-bezier(0.17, 0.89, 0.32, 1.4);
+  }
+  .pb-workspace-styles-surface .galleryStar.isStarred::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 2px dotted #f5b301;
+    border-radius: 50%;
+    animation: pb-star-burst 450ms ease-out forwards;
+    pointer-events: none;
+  }
+  .pb-workspace-styles-surface .galleryCardWrap > .card {
+    transition:
+      box-shadow 180ms,
+      transform 180ms;
+  }
+  .pb-workspace-styles-surface .galleryCardWrap > .card:hover {
+    background: white;
+    box-shadow: 0 8px 24px #18181b16;
+    transform: translateY(-2px);
+  }
+  .libraryLoadMore {
+    text-align: center;
+    padding: 24px;
+  }
+  .templateComposer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 20px;
+    min-height: 65dvh;
+  }
+  .templateComposerEditor {
+    min-width: 0;
+    overflow: auto;
+    border: 1px solid #e4e4e8;
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .templateComposerMeta {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e4e4e8;
+    border-radius: 14px;
+    padding: 20px;
+    gap: 16px;
+  }
+  .templateComposerMeta .actions {
+    margin-top: auto;
+  }
+  .templateComposerMeta textarea {
+    min-height: 140px;
+  }
+  .templateComposerEditor > div {
+    border: 0;
+  }
+  @keyframes pb-star-pop {
+    0% {
+      transform: scale(0.6) rotate(-20deg);
+    }
+    60% {
+      transform: scale(1.35) rotate(12deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes pb-star-burst {
+    from {
+      transform: scale(0.5);
+      opacity: 1;
+    }
+    to {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+  @media (max-width: 1500px) {
+    .libraryCanvas {
+      grid-template-columns: minmax(0, 1fr) 330px;
+    }
+    .pb-workspace-styles-surface .libraryCanvas .gallery {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 1000px) {
+    .libraryCanvas {
+      grid-template-columns: 1fr;
+    }
+    .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+      position: static;
+      height: auto;
+      max-height: 700px;
+      border: 1px solid #eeeef2;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .templateComposer {
+      grid-template-columns: 1fr;
+    }
+    .templateComposerDialog {
+      max-width: calc(100vw - 24px);
+    }
+  }
+  @media (max-width: 540px) {
+    .pb-workspace-styles-surface .libraryCanvas .gallery {
+      grid-template-columns: 1fr;
+    }
+    .pb-workspace-styles-surface .libraryBanner {
+      padding: 24px;
+    }
+    .pb-workspace-styles-surface .libraryHead > div {
+      flex-wrap: wrap;
+    }
+    .pb-workspace-styles-surface .librarySearch {
+      width: 100%;
+    }
+    .pb-workspace-styles-surface .librarySearch input {
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .galleryStar.isStarred svg,
+    .galleryStar.isStarred::after,
+    .libraryPreviewNav .isStarred svg {
+      animation: none !important;
+    }
+  }
+}
+/* Focus belongs to the complete search control, including its icon. */
+:is(.librarySearch, .reportSearch, .inviteEmailBox):focus-within {
+  border-color: #a6858d;
+  box-shadow: 0 0 0 2px #7a1f2e12;
+}
+:is(.librarySearch, .reportSearch, .inviteEmailBox) input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+label:has(> svg):has(> input:focus-visible) {
+  outline: 2px solid #bda0a7;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+label:has(> svg) > input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+@layer components {
+  .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+    margin-top: -40px;
+    height: calc(100dvh - 100px);
+  }
+  .pb-workspace-styles-surface .libraryPreviewNav button {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    min-height: 32px;
+    width: 32px;
+    height: 32px;
+  }
+  .pb-workspace-styles-surface .libraryCanvas .libraryPreviewActions a {
+    color: white;
+  }
+  .pb-workspace-styles-surface .libraryPreviewBody :is(h1, h2, h3) {
+    font-size: 15px;
+  }
+  .pb-workspace-styles-surface .galleryStar {
+    min-height: 32px;
+    padding: 0;
+  }
+  .pb-workspace-styles-surface .librarySearch input {
+    border: 0;
+    background: transparent;
+  }
+  @media (max-width: 1000px) {
+    .pb-workspace-styles-surface .libraryCanvas .libraryPreview {
+      margin-top: 0;
+      height: auto;
+    }
+  }
+}
+
+@layer components {
+  .templateComposerDialog .templateComposer {
+    height: calc(90dvh - 130px);
+  }
+  .templateComposerDialog .templateComposerEditor {
+    padding: 0;
+  }
+  .templateComposerEditor > p {
+    padding: 0 20px;
+  }
+  .templateComposerEditor .bn-editor {
+    max-width: 900px;
+    margin-inline: auto;
+    padding-block: 32px;
+  }
+  .templateComposerEditor .writeFormattingToolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: white;
+    border-bottom: 1px solid #e4e4e8;
+    padding: 12px;
+    display: flex;
+    gap: 4px;
+  }
+  .templateComposerEditor .writeFormattingToolbar button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+  @media (max-width: 1000px) {
+    .templateComposerDialog .templateComposer {
+      height: auto;
+    }
+    .templateComposerEditor {
+      max-height: 55dvh;
+    }
+  }
+}
+
+:is(label, div):has(> svg):has(> input:focus-visible) {
+  outline: 2px solid #bda0a7;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+:is(label, div):has(> svg) > input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}

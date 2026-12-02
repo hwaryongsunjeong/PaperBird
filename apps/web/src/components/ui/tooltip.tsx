@@ -17,6 +17,7 @@ export function Tooltip({
 export const TooltipTrigger = Primitive.Trigger;
 export function TooltipContent({
   className,
+  children,
   sideOffset = 16,
   ...props
 }: React.ComponentProps<typeof Primitive.Content>) {
@@ -29,7 +30,10 @@ export function TooltipContent({
           className,
         )}
         {...props}
-      />
+      >
+        {children}
+        <Primitive.Arrow width={10} height={6} className="fill-[#2B282F]" />
+      </Primitive.Content>
     </Primitive.Portal>
   );
 }

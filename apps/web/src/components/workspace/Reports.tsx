@@ -6,6 +6,8 @@ import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown } from 'lucide-react';
 import { useReadReports } from './useReadReports';
 import { ReportExportDialog } from './ReportExportDialog';
 import { Button } from '../ui/button';
+import { Pagination } from '../ui/pagination';
+import { OptionSelect } from '../ui/option-select';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { sampleName, sampleIds, sampleSpaces, reactions } from '../home/sample';
 import { AppFrame } from '../home/AppFrame';
@@ -95,6 +97,8 @@ export function Reports({
   const [filter, setFilter] = useState('전체'),
     [query, setQuery] = useState('');
   const [spaceFilter, setSpaceFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
   const [dialogOpen, setDialogOpen] = useState(params.export === '1');
   const [quoteError, setQuoteError] = useState(false);
   const allRows = [4, 3, 2, 1].flatMap((w, i) => [
@@ -131,6 +135,8 @@ export function Reports({
       row.title.includes(query) &&
       (spaceFilter === 'all' || row.spaceId === spaceFilter),
   );
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const activePage = Math.min(page, pageCount);
   const delta = scores[pos] - scores[pos + 1],
     reviewDelta = counts[pos] - counts[pos + 1],
     negativeChange = negatives[pos] - negatives[pos + 1];
@@ -220,7 +226,7 @@ export function Reports({
                 ? '서로 다른 주차의 유저 반응을 나란히 비교해요.'
                 : id
                   ? `${week === 1 ? '10/31' : '11/' + (week * 7 - 7)}–${weekDate(week)} 수집 · ${weekDate(week)}(금) 18:00 생성 · 스페이스 전원에게 전달 · 읽음 5/8`
-                  : `새로 전달된 보고서 ${unread}건 · 유저 반응 보고서는 매주 금요일 18:00에 도착해요`}
+                  : '팀이 공유한 문서와 유저 반응 보고서를 한곳에서 확인하세요.'}
             </p>
           </div>
           <div className="reportPageActions">
@@ -247,11 +253,7 @@ export function Reports({
                 </Button>
                 <Button onClick={quoteReport}>보고서에 인용</Button>
               </>
-            ) : (
-              <Link className="reportButton" href={list + '/compare'}>
-                주차 비교
-              </Link>
-            )}
+            ) : null}
           </div>
         </header>
         {quoteError && (
@@ -262,7 +264,10 @@ export function Reports({
             <div className="reportListFilters">
               <Tabs
                 value={filter}
-                onValueChange={setFilter}
+                onValueChange={(value) => {
+                  setFilter(value);
+                  setPage(1);
+                }}
                 className="reportFilterRoot"
               >
                 <TabsList className="reportFilterTabs" aria-label="보고서 유형">
@@ -286,26 +291,31 @@ export function Reports({
                   aria-label="제목 검색"
                   placeholder="제목 검색"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
                 />
               </div>
-              <label className="reportSpaceFilter">
-                <select
-                  aria-label="스페이스 필터"
+              <div className="ml-auto flex items-center gap-3">
+                <Link className="reportButton" href={list + '/compare'}>
+                  주차 비교
+                </Link>
+                <OptionSelect
+                  label="스페이스 필터"
                   value={spaceFilter}
-                  onChange={(e) => setSpaceFilter(e.target.value)}
-                >
-                  <option value="all">모든 스페이스</option>
-                  {Array.from(new Set(allRows.map((row) => row.spaceId))).map(
-                    (value) => (
-                      <option key={value} value={value}>
-                        {sampleName(value)}
-                      </option>
-                    ),
-                  )}
-                </select>
-                <ChevronDown size={15} />
-              </label>
+                  onChange={(value) => {
+                    setSpaceFilter(value);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: 'all', label: '모든 스페이스' },
+                    ...Array.from(
+                      new Set(allRows.map((row) => row.spaceId)),
+                    ).map((value) => ({ value, label: sampleName(value) })),
+                  ]}
+                />
+              </div>
             </div>
             <div
               className="reportTableScroll"
@@ -317,8 +327,6 @@ export function Reports({
                 <colgroup>
                   <col className="reportDotCol" />
                   <col />
-                  <col className="reportTypeCol" />
-                  <col className="reportSpaceCol" />
                   <col className="reportAuthorCol" />
                   <col className="reportDateCol" />
                   <col className="reportMetricCol" />
@@ -326,95 +334,85 @@ export function Reports({
                 <thead>
                   <tr>
                     <th aria-label="읽음 상태" />
-                    {[
-                      '제목',
-                      '유형',
-                      '스페이스',
-                      '전달',
-                      '전달 시각',
-                      '핵심 지표',
-                    ].map((label) => (
-                      <th key={label}>{label}</th>
-                    ))}
+                    {['제목', '전달자', '전달 시각', '핵심 지표'].map(
+                      (label) => (
+                        <th key={label}>{label}</th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
-                    <tr
-                      key={row.url}
-                      data-unread={row.unread}
-                      onClick={(e) => {
-                        if (!(e.target as HTMLElement).closest('a'))
-                          router.push(row.url);
-                      }}
-                    >
-                      <td>
-                        {row.unread && (
-                          <span className="reportUnread" aria-label="안 읽음" />
-                        )}
-                      </td>
-                      <td>
-                        <Link href={row.url}>{row.title}</Link>
-                      </td>
-                      <td>
-                        <span
-                          className={
-                            'reportType ' +
-                            (row.week ? 'reaction' : 'confirmed')
-                          }
-                        >
-                          {row.type}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="reportSpacePill">
-                          {sampleName(row.spaceId)}
-                        </span>
-                      </td>
-                      <td>{row.author}</td>
-                      <td>{row.date}</td>
-                      <td>
-                        {row.week ? (
-                          <>
-                            <b
-                              className={
-                                scores[4 - row.week] - scores[5 - row.week] < 0
-                                  ? 'negativeDelta'
-                                  : 'positiveDelta'
-                              }
-                            >
-                              추천 {scores[4 - row.week]}%
-                            </b>
-                            <small
-                              className={
-                                scores[4 - row.week] - scores[5 - row.week] < 0
-                                  ? 'negativeDelta'
-                                  : 'positiveDelta'
-                              }
-                            >
-                              {scores[4 - row.week] - scores[5 - row.week] < 0
-                                ? '▼'
-                                : '▲'}{' '}
-                              {Math.abs(
-                                scores[4 - row.week] - scores[5 - row.week],
-                              )}
-                              %p
-                            </small>
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {rows
+                    .slice((activePage - 1) * pageSize, activePage * pageSize)
+                    .map((row) => (
+                      <tr
+                        key={row.url}
+                        data-unread={row.unread}
+                        onClick={(e) => {
+                          if (!(e.target as HTMLElement).closest('a'))
+                            router.push(row.url);
+                        }}
+                      >
+                        <td>
+                          {row.unread && (
+                            <span
+                              className="reportUnread"
+                              aria-label="안 읽음"
+                            />
+                          )}
+                        </td>
+                        <td>
+                          <Link href={row.url}>{row.title}</Link>
+                        </td>
+                        <td>{row.author}</td>
+                        <td>{row.date}</td>
+                        <td>
+                          {row.week ? (
+                            <>
+                              <b
+                                className={
+                                  scores[4 - row.week] - scores[5 - row.week] <
+                                  0
+                                    ? 'negativeDelta'
+                                    : 'positiveDelta'
+                                }
+                              >
+                                추천 {scores[4 - row.week]}%
+                              </b>
+                              <small
+                                className={
+                                  scores[4 - row.week] - scores[5 - row.week] <
+                                  0
+                                    ? 'negativeDelta'
+                                    : 'positiveDelta'
+                                }
+                              >
+                                {scores[4 - row.week] - scores[5 - row.week] < 0
+                                  ? '▼'
+                                  : '▲'}{' '}
+                                {Math.abs(
+                                  scores[4 - row.week] - scores[5 - row.week],
+                                )}
+                                %p
+                              </small>
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
             </div>
-            <p className="reportListNote">
-              {rows.length
-                ? '나중에 합류한 구성원도 지난 유저 반응 보고서를 볼 수 있어요.'
-                : '검색 결과가 없어요.'}
-            </p>
+            {!rows.length && (
+              <p className="reportListNote">검색 결과가 없어요.</p>
+            )}
+            <Pagination
+              page={activePage}
+              pages={pageCount}
+              onChange={setPage}
+            />
           </>
         ) : compare ? (
           <>

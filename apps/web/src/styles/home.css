@@ -1139,3 +1139,181 @@
     text-decoration: none;
   }
 }
+
+@layer components {
+  .pb-home-styles-shell {
+    transition: grid-template-columns 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .pb-home-styles-side {
+    position: relative;
+    overflow: visible;
+  }
+  .pb-home-styles-side header .collapseButton {
+    position: absolute;
+    z-index: 30;
+    right: -12px;
+    top: 32px;
+    width: 28px;
+    height: 32px;
+    border: 1px solid #393b45;
+    background: #1c1e26;
+    border-radius: 10px;
+    margin: 0;
+  }
+  .pb-home-styles-side .wide {
+    white-space: nowrap;
+  }
+  .pb-home-styles-side > nav {
+    scrollbar-width: none;
+  }
+  .pb-home-styles-side > nav::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-home-styles-side .navitem {
+    color: #b6b6c0;
+  }
+  .pb-home-styles-side
+    .navitem:is(.active, [aria-current='page'], [aria-expanded='true']) {
+    background: #2c2e38;
+    color: #f4f4f6;
+  }
+  .pb-home-styles-side .sidebarSubmenu {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition:
+      grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 220ms;
+    opacity: 0;
+  }
+  .pb-home-styles-side .sidebarSubmenu[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .pb-home-styles-side .sidebarSubmenu > div {
+    overflow: hidden;
+    min-height: 0;
+    padding-left: 30px;
+  }
+  .pb-home-styles-side .sidebarSubmenu a {
+    position: relative;
+    padding: 10px 12px 10px 20px;
+    margin-left: 10px;
+    border-radius: 10px;
+  }
+  .pb-home-styles-side .sidebarSubmenu a::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 0;
+    width: 15px;
+    height: 26px;
+    border-left: 2px solid #343640;
+    border-bottom: 2px solid #343640;
+    border-radius: 0 0 0 10px;
+  }
+  .pb-home-styles-side .sidebarSubmenu a:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 20px;
+    bottom: -2px;
+    border-left: 2px solid #343640;
+  }
+  [data-compact='true'] .pb-home-styles-side header {
+    height: 44px;
+    justify-content: center;
+  }
+  .pb-home-styles-rail .mascot {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    background: url('/images/login.webp') center / contain no-repeat;
+  }
+  .pb-shell-menu.sidebarFlyout {
+    min-width: 200px;
+    padding: 10px;
+    border-radius: 16px;
+  }
+  .pb-shell-menu.sidebarFlyout [data-slot='dropdown-menu-label'] {
+    color: #999ba5;
+  }
+  .pb-option-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 42px;
+    padding: 10px 14px;
+    border: 1px solid #e6e6eb;
+    border-radius: 12px;
+    background: white;
+    color: #393942;
+    font-size: 12px;
+  }
+  .pb-option-select:focus-visible {
+    outline: 2px solid #7a1f2e;
+    outline-offset: 2px;
+  }
+  .pb-option-options {
+    z-index: 100;
+    min-width: var(--radix-select-trigger-width);
+    max-height: var(--radix-select-content-available-height);
+    overflow: auto;
+    padding: 6px;
+    border: 1px solid #e6e6eb;
+    border-radius: 12px;
+    background: white;
+    color: #393942;
+    box-shadow: 0 12px 32px #18181b18;
+    animation: pb-menu-in 220ms cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  .pb-option-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 10px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+    outline: none;
+    cursor: pointer;
+  }
+  .pb-option-item[data-highlighted] {
+    background: #f6ecef;
+    color: #7a1f2e;
+  }
+  .pb-option-item[data-disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  @keyframes pb-menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pb-home-styles-shell,
+    .pb-home-styles-side .sidebarSubmenu {
+      transition: none;
+    }
+    .pb-option-options {
+      animation: none;
+    }
+  }
+}
+
+@layer components {
+  .pb-shell-menu[data-state='open'] {
+    animation: pb-menu-in 240ms cubic-bezier(0.2, 1.3, 0.4, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pb-shell-menu[data-state='open'] {
+      animation: none;
+    }
+  }
+}

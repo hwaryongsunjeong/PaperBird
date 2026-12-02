@@ -107,7 +107,11 @@ export function DesignComparison({
               }}
             >
               <img
-                src={'/design-reference/' + reference + '.webp'}
+                src={
+                  '/design-reference/' +
+                  reference +
+                  (reference.endsWith('.png') ? '' : '.webp')
+                }
                 alt="원본 시안"
               />
               <img
@@ -121,7 +125,11 @@ export function DesignComparison({
               <figure>
                 <figcaption>원본 시안 · PC</figcaption>
                 <img
-                  src={'/design-reference/' + reference + '.webp'}
+                  src={
+                    '/design-reference/' +
+                    reference +
+                    (reference.endsWith('.png') ? '' : '.webp')
+                  }
                   alt={name + ' 원본 시안'}
                 />
               </figure>

@@ -1,7 +1,7 @@
 import { TemplateThumbnail } from './TemplateThumbnail';
 import type { TemplateContent } from './customTemplates';
 import { blockSamples, templateCatalog } from './fixtures';
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
+import { Button } from '../ui/button';
 import {
   Info,
   FileText,
@@ -185,22 +185,17 @@ export function GalleryCard({
         </footer>
       </button>
       {toggleStar && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              className={'galleryStar ' + (starred ? 'isStarred' : '')}
-              aria-label={name + ' 별표'}
-              aria-pressed={starred}
-              onClick={toggleStar}
-            >
-              <Star size={15} fill={starred ? 'currentColor' : 'none'} />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {starred ? '즐겨찾기에서 제거' : '즐겨찾기에 추가'}
-          </TooltipContent>
-        </Tooltip>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className={'galleryStar ' + (starred ? 'isStarred' : '')}
+          aria-label={name + ' 별표'}
+          aria-pressed={starred}
+          onClick={toggleStar}
+        >
+          <Star size={16} fill={starred ? 'currentColor' : 'none'} />
+        </Button>
       )}
     </div>
   );

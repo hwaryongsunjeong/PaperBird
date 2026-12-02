@@ -122,10 +122,12 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. ‘최적화’�
       delivered?.title ||
       (params.block ? '' : id === 'demo' ? '11월 5주차 주간 보고' : '새 문서'),
     ...(params.block
-      ? documentContent([
-          ...blockContent(params.block),
-          { type: 'paragraph', content: '' },
-        ])
+      ? customTemplate(custom, params.block)
+        ? libraryContent(params.block, custom)
+        : documentContent([
+            ...blockContent(params.block),
+            { type: 'paragraph', content: '' },
+          ])
       : params.template
         ? libraryContent(params.template, custom)
         : writeExample
@@ -135,7 +137,7 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. ‘최적화’�
             }),
     status: seed?.status || (delivered ? '확정' : '작성한 문서'),
     reviewer: writeExample || improvement ? '김도윤' : '',
-    priority: '높음',
+    priority: seed?.priority ?? '높음',
     cc: writeExample ? ['정하린', '정유나'] : improvement ? ['정하린'] : [],
     templateId: params.template
       ? (customTemplate(custom, params.template)?.id ??
@@ -156,7 +158,9 @@ export function useDocument(
   id: string,
   params: Record<string, string> = {},
 ) {
-  const [custom] = useCustomTemplates(space);
+  const [templates] = useCustomTemplates(space);
+  const [blocks] = useCustomTemplates(space, 'blocks');
+  const custom = [...templates, ...blocks];
   const template = params.template;
   const block = params.block;
   const templateBlocked = findTemplate(template ?? '')?.usable === false;

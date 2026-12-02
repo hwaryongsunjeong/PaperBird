@@ -20,8 +20,9 @@ export default function Directory() {
         </p>
         <p>
           시안·동작 재대조 {Object.keys(captures).length}개 · 각 행에서 원본과
-          실제 화면을 비교할 수 있어요. 캡처 기준일은 2026-12-01이며 이후 변경은
-          아직 반영되지 않았어요.
+          실제 화면을 비교할 수 있어요. 홈 3가지 상태·템플릿·보드는 2026-12-02
+          시안과 캡처로 갱신했어요. 다른 화면의 캡처 날짜는 대조 창에서 확인해
+          주세요.
         </p>
       </header>
       <input
@@ -69,7 +70,11 @@ export default function Directory() {
                   {references[url] ? (
                     <div className="directoryReference">
                       <a
-                        href={'/design-reference/' + references[url] + '.webp'}
+                        href={
+                          '/design-reference/' +
+                          references[url] +
+                          (references[url].endsWith('.png') ? '' : '.webp')
+                        }
                         target="_blank"
                         rel="noreferrer"
                       >

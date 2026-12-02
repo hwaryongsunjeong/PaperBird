@@ -9,7 +9,7 @@ export function UserAvatar({
   photo,
 }: {
   name: string;
-  size?: 'list' | 'profile' | 'group' | 'portrait' | 'editor';
+  size?: 'list' | 'profile' | 'group' | 'portrait' | 'editor' | 'stack';
   online?: boolean;
   photo?: string;
 }) {
@@ -28,9 +28,11 @@ export function UserAvatar({
             ? 'size-[68px]'
             : size === 'profile'
               ? 'size-9'
-              : size === 'group'
-                ? 'size-6'
-                : 'size-7',
+              : size === 'stack'
+                ? 'size-9'
+                : size === 'group'
+                  ? 'size-6'
+                  : 'size-7',
       )}
     >
       {photo && (

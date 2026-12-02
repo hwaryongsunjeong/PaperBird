@@ -41,7 +41,7 @@ export function Library({
   initialQuery: string;
 }) {
   const template = kind === 'templates';
-  const [custom, saveCustom] = useCustomTemplates(space);
+  const [custom, saveCustom] = useCustomTemplates(space, kind);
   const [draft, setDraft] = useState<CustomTemplate | null>(null);
   const [q, setQ] = useState(
     template
@@ -82,12 +82,13 @@ export function Library({
         ...templateCatalog.map((item) => item.id),
         ...custom.map((item) => item.id),
       ]
-    : blocks;
-  const chosenCustom = customTemplate(custom, chosen);
+    : [...blocks, ...custom.map((item) => item.id)];
+  const previewId = chosen || (template ? 'weekly-report' : blocks[0]);
+  const chosenCustom = customTemplate(custom, previewId);
   const nameOf = (id: string) =>
     template
       ? (customTemplate(custom, id)?.name ?? findTemplate(id)?.name ?? id)
-      : id;
+      : (customTemplate(custom, id)?.name ?? id);
   const query = q
     .trim()
     .replace(/\s*템플릿$/, '')
@@ -118,7 +119,12 @@ export function Library({
             customTemplate(custom, id)?.name,
             customTemplate(custom, id)?.description,
           ].join(' ')
-        : [id, blockSamples[blocks.indexOf(id)]].join(' ')
+        : [
+            id,
+            blockSamples[blocks.indexOf(id)],
+            customTemplate(custom, id)?.name,
+            customTemplate(custom, id)?.description,
+          ].join(' ')
       )
         .toLocaleLowerCase()
         .includes(query) && inTab(id, tab),
@@ -158,7 +164,26 @@ export function Library({
     document.addEventListener('keydown', onEscape);
     return () => document.removeEventListener('keydown', onEscape);
   }, [chosen, draft, focusSelection]);
-  const chosenIndex = filtered.indexOf(chosen);
+  const [pageWindow, setPageWindow] = useState({ key: '', count: 15 });
+  const pageKey = tab + '/' + query;
+  const visibleCount = pageWindow.key === pageKey ? pageWindow.count : 15;
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!target || visibleCount >= filtered.length) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting)
+          setPageWindow({
+            key: pageKey,
+            count: Math.min(visibleCount + 15, filtered.length),
+          });
+      },
+      { rootMargin: '120px' },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [pageKey, visibleCount, filtered.length]);
   const toggleStar = (id: string) =>
     setStars(
       starIds.includes(id)
@@ -167,7 +192,7 @@ export function Library({
     );
   function choose(id: string) {
     setInitialSelection('');
-    select(chosen === id ? '' : id);
+    select(id);
   }
   function closePreview() {
     select('');
@@ -180,6 +205,26 @@ export function Library({
       description: '',
       body: '',
       sections: undefined,
+    });
+  }
+  function duplicate() {
+    const originalName = nameOf(previewId);
+    let name = originalName + ' 복사본';
+    let n = 2;
+    while (custom.some((item) => item.name === name) || findTemplate(name))
+      name = originalName + ' 복사본 ' + n++;
+    setDraft({
+      id: 'custom:' + crypto.randomUUID(),
+      kind: template ? 'template' : 'block',
+      name,
+      description:
+        chosenCustom?.description ||
+        findTemplate(previewId)?.description ||
+        originalName + ' 블록을 활용하는 양식이에요.',
+      ...(template
+        ? libraryContent(previewId, custom)
+        : (customTemplate(custom, previewId) ??
+          documentContent(blockContent(previewId)))),
     });
   }
   const tabs = template
@@ -204,207 +249,215 @@ export function Library({
       ];
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
-      <div className="libraryHead">
-        <p>
-          {template
-            ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
-            : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
-        </p>
-        <div>
-          <label className="librarySearch">
-            <Search size={16} aria-hidden />
-            <input
-              ref={searchInput}
-              className="border-0 bg-transparent"
-              aria-label="검색"
-              placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
-              value={search}
-              onChange={(e) => {
-                setInitialSelection('');
-                setSearch(e.target.value);
-              }}
-            />
-          </label>
-          {template && (
-            <Button variant="outline" onClick={newTemplate}>
-              <Plus size={16} />새 템플릿
-            </Button>
-          )}
-        </div>
-      </div>
-      {draft && (
-        <TemplateEditorDialog
-          key={draft.id}
-          initial={draft}
-          onClose={() => setDraft(null)}
-          nameTaken={(name) =>
-            !!findTemplate(name) ||
-            custom.some((item) => item.id !== draft.id && item.name === name)
-          }
-          onSave={(item) => {
-            const next = [
-              ...custom.filter((entry) => entry.id !== item.id),
-              item,
-            ];
-            if (!saveCustom(next)) return false;
-            setSearch('');
-            setQ('');
-            setTab('All');
-            select(item.id);
-            return true;
-          }}
-        />
-      )}
-      {template && (
-        <Link
-          className="panel templateBanner libraryBanner"
-          href={base + '/omok'}
-        >
-          <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
-          <span className="primary button">
-            요청하기 <ArrowRight size={16} />
-          </span>
-        </Link>
-      )}
-      <div ref={filters} className="toolbar libraryFilters">
-        <Tabs
-          items={tabs}
-          value={tab}
-          onChange={(value) => {
-            setInitialSelection('');
-            setTab(value);
-          }}
-          label={(value) => (
-            <>
-              {value === '별표' ? '즐겨찾기' : value}{' '}
-              <span className="libraryFilterCount">
-                {items.filter((id) => inTab(id, value)).length}
-              </span>
-            </>
-          )}
-        />
-      </div>
-      <div className={chosen ? 'libraryLayout hasPreview' : 'libraryLayout'}>
-        <div
-          ref={gallery}
-          className={template ? 'gallery templates' : 'gallery blocks'}
-        >
-          {filtered.map((id) => (
-            <GalleryCard
-              id={id}
-              content={
-                template
-                  ? libraryContent(id, custom)
-                  : documentContent(blockContent(id))
-              }
-              name={nameOf(id)}
-              template={template}
-              index={items.indexOf(id)}
-              key={id}
-              choose={() => choose(id)}
-              selected={chosen === id}
-              starred={starIds.includes(id)}
-              toggleStar={() => toggleStar(id)}
-            />
-          ))}
-          {template && !q && tab === 'All' && (
-            <Button
-              variant="outline"
-              className="newTemplate h-full border-dashed shadow-none"
-              onClick={newTemplate}
-            >
-              <span className="newTemplateIcon">
-                <Plus size={20} />
-              </span>
-              <span>새 템플릿 만들기</span>
-            </Button>
-          )}
-          {!filtered.length && (
-            <div className="libraryEmpty">
-              <p>{template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}</p>
-              {template ? (
-                <Link href={base + '/omok'}>
-                  오목이에게 필요한 양식을 요청해 보세요{' '}
-                  <ArrowRight size={16} />
-                </Link>
-              ) : (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setSearch('');
-                    setQ('');
-                    setTab('전체');
+      <div className="libraryCanvas">
+        <div className="libraryCollection">
+          <div className="libraryHead">
+            <p>
+              {template
+                ? '양식을 고르면 오른쪽에서 미리 볼 수 있어요'
+                : '블록을 고르면 오른쪽에서 미리 볼 수 있어요'}
+            </p>
+            <div>
+              <label className="librarySearch">
+                <Search size={16} aria-hidden />
+                <input
+                  ref={searchInput}
+                  className="border-0 bg-transparent"
+                  aria-label="검색"
+                  placeholder={template ? '템플릿 이름 검색' : '블록 이름 검색'}
+                  value={search}
+                  onChange={(e) => {
+                    setInitialSelection('');
+                    setSearch(e.target.value);
                   }}
-                >
-                  전체 블록 보기
+                />
+              </label>
+              {template && (
+                <Button variant="outline" onClick={newTemplate}>
+                  <Plus size={16} />새 템플릿
                 </Button>
               )}
             </div>
+          </div>
+          {draft && (
+            <TemplateEditorDialog
+              key={draft.id}
+              initial={draft}
+              onClose={() => setDraft(null)}
+              nameTaken={(name) =>
+                !!findTemplate(name) ||
+                custom.some(
+                  (item) => item.id !== draft.id && item.name === name,
+                )
+              }
+              onSave={(item) => {
+                const next = [
+                  ...custom.filter((entry) => entry.id !== item.id),
+                  item,
+                ];
+                if (!saveCustom(next)) return false;
+                setSearch('');
+                setQ('');
+                setTab(template ? 'All' : '전체');
+                select(item.id);
+                return true;
+              }}
+            />
+          )}
+          {template && (
+            <Link
+              className="panel templateBanner libraryBanner"
+              href={base + '/omok'}
+            >
+              <h2>오목이에게 어떤 글이 필요한지 말해 보세요</h2>
+              <span className="primary button">
+                요청하기 <ArrowRight size={16} />
+              </span>
+            </Link>
+          )}
+          <div ref={filters} className="toolbar libraryFilters">
+            <Tabs
+              items={tabs}
+              value={tab}
+              onChange={(value) => {
+                setInitialSelection('');
+                setTab(value);
+              }}
+              label={(value) => (
+                <>
+                  {value === '별표' ? '즐겨찾기' : value}{' '}
+                  <span className="libraryFilterCount">
+                    {items.filter((id) => inTab(id, value)).length}
+                  </span>
+                </>
+              )}
+            />
+          </div>
+          <div className="libraryLayout">
+            <div
+              ref={gallery}
+              className={template ? 'gallery templates' : 'gallery blocks'}
+            >
+              {filtered.slice(0, visibleCount).map((id) => (
+                <GalleryCard
+                  id={id}
+                  content={
+                    template
+                      ? libraryContent(id, custom)
+                      : (customTemplate(custom, id) ??
+                        documentContent(blockContent(id)))
+                  }
+                  name={nameOf(id)}
+                  template={template}
+                  index={items.indexOf(id)}
+                  key={id}
+                  choose={() => choose(id)}
+                  selected={chosen === id}
+                  starred={starIds.includes(id)}
+                  toggleStar={() => toggleStar(id)}
+                />
+              ))}
+              {template &&
+                !q &&
+                tab === 'All' &&
+                visibleCount >= filtered.length && (
+                  <Button
+                    variant="outline"
+                    className="newTemplate h-full border-dashed shadow-none"
+                    onClick={newTemplate}
+                  >
+                    <span className="newTemplateIcon">
+                      <Plus size={20} />
+                    </span>
+                    <span>새 템플릿 만들기</span>
+                  </Button>
+                )}
+              {!filtered.length && (
+                <div className="libraryEmpty">
+                  <p>
+                    {template ? '맞는 템플릿이 없어요' : '맞는 블록이 없어요'}
+                  </p>
+                  {template ? (
+                    <Link href={base + '/omok'}>
+                      오목이에게 필요한 양식을 요청해 보세요{' '}
+                      <ArrowRight size={16} />
+                    </Link>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setSearch('');
+                        setQ('');
+                        setTab('전체');
+                      }}
+                    >
+                      전체 블록 보기
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          {visibleCount < filtered.length && (
+            <div ref={sentinel} className="libraryLoadMore">
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  setPageWindow({ key: pageKey, count: visibleCount + 15 })
+                }
+              >
+                더 보기 ({Math.min(visibleCount, filtered.length)} /{' '}
+                {filtered.length})
+              </Button>
+            </div>
           )}
         </div>
-        {chosen && (
+        {
           <LibraryPreview
-            name={nameOf(chosen)}
+            name={nameOf(previewId)}
             label={
               template
-                ? (findTemplate(chosen)?.label ?? '내 템플릿')
-                : (blockGroups[blocks.indexOf(chosen)] ?? '블록')
+                ? (findTemplate(previewId)?.label ?? '내 템플릿')
+                : (blockGroups[blocks.indexOf(previewId)] ?? '블록')
             }
-            author={
-              template
-                ? (findTemplate(chosen)?.author ?? '이승열')
-                : 'PaperBird'
+            color={template ? findTemplate(previewId)?.color : undefined}
+            background={
+              template ? findTemplate(previewId)?.background : undefined
             }
-            uses={
-              template
-                ? (findTemplate(chosen)?.uses ?? 0)
-                : ([24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4][
-                    blocks.indexOf(chosen)
-                  ] ?? 0)
-            }
-            color={template ? findTemplate(chosen)?.color : undefined}
-            background={template ? findTemplate(chosen)?.background : undefined}
             description={
               chosenCustom?.description ||
               (template
-                ? (findTemplate(chosen)?.description ??
+                ? (findTemplate(previewId)?.description ??
                   '반복해서 사용할 문서 양식이에요.')
-                : `${nameOf(chosen)} 블록을 문서에 추가하고 내용에 맞게 편집하세요.`)
+                : `${nameOf(previewId)} 블록을 문서에 추가하고 내용에 맞게 편집하세요.`)
             }
             content={
               template
-                ? libraryContent(chosen, custom)
-                : documentContent(blockContent(chosen))
+                ? libraryContent(previewId, custom)
+                : (customTemplate(custom, previewId) ??
+                  documentContent(blockContent(previewId)))
             }
             template={template}
             disabledReason={
-              template && findTemplate(chosen)?.usable === false
+              template && findTemplate(previewId)?.usable === false
                 ? '매주 금요일에 자동으로 만들어져요'
                 : undefined
             }
-            starred={starIds.includes(chosen)}
-            toggleStar={() => toggleStar(chosen)}
+            starred={starIds.includes(previewId)}
+            toggleStar={() => toggleStar(previewId)}
             onClose={closePreview}
-            previous={
-              chosenIndex > 0
-                ? () => select(filtered[chosenIndex - 1])
-                : undefined
-            }
-            next={
-              chosenIndex >= 0 && chosenIndex < filtered.length - 1
-                ? () => select(filtered[chosenIndex + 1])
-                : undefined
-            }
+            recommended={!chosen}
             href={
               base +
               '/docs/new/edit?' +
               (template ? 'template' : 'block') +
               '=' +
-              encodeURIComponent(chosen)
+              encodeURIComponent(previewId)
             }
             onEdit={chosenCustom ? () => setDraft(chosenCustom) : undefined}
+            onDuplicate={duplicate}
           />
-        )}
+        }
       </div>
     </Workspace>
   );

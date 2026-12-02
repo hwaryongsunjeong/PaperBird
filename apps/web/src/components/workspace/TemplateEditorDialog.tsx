@@ -70,75 +70,89 @@ export function TemplateEditorDialog({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="템플릿 편집"
+      title={
+        initial.name
+          ? initial.name + ' 편집'
+          : initial.kind === 'block'
+            ? '새 블록 만들기'
+            : '새 템플릿 만들기'
+      }
+      className="templateComposerDialog sm:max-w-[calc(100vw-80px)]"
       wide
       onEscapeKeyDown={deferEscapeToEditor}
     >
-      <form
-        id={formId}
-        onSubmit={(e) => {
-          if (e.target !== e.currentTarget) return;
-          e.preventDefault();
-          if (invalid) return;
-          if (
-            onSave({
-              ...draft,
-              name: draft.name.trim(),
-              description: draft.description.trim(),
-            })
-          )
-            onClose();
-          else
-            setError(
-              '템플릿을 저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.',
-            );
-        }}
-      >
-        <label className="field">
-          템플릿 이름
-          <input
-            required
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          설명
-          <textarea
-            rows={2}
-            value={draft.description}
-            onChange={(e) =>
-              setDraft({ ...draft, description: e.target.value })
-            }
-          />
-        </label>
-      </form>
-      <p className="mb-3 text-sm text-muted-foreground">
-        문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할 수
-        있어요.
-      </p>
-      <div ref={editorRoot} className="min-h-56 rounded-xl border py-4">
-        <DynamicEditor
-          body={draft.body}
-          sections={draft.sections}
-          editable
-          onChange={(content) => {
-            setDraft((current) => ({ ...current, ...content }));
-            return true;
-          }}
-        />
-      </div>
-      {draft.name.trim() && nameTaken(draft.name.trim()) && (
-        <p role="alert">같은 이름의 템플릿이 있어요.</p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <div className="actions mt-5">
-        <Button type="button" variant="outline" onClick={onClose}>
-          취소
-        </Button>
-        <Button type="submit" form={formId} disabled={invalid}>
-          템플릿 저장
-        </Button>
+      <div className="templateComposer">
+        <section className="templateComposerEditor">
+          <p className="mb-3 text-sm text-muted-foreground">
+            문서에 반복해서 사용할 본문을 작성하세요. / 를 누르면 블록을 추가할
+            수 있어요.
+          </p>
+          <div ref={editorRoot} className="min-h-56 rounded-xl border-0">
+            <DynamicEditor
+              body={draft.body}
+              sections={draft.sections}
+              editable
+              toolbar
+              onChange={(content) => {
+                setDraft((current) => ({ ...current, ...content }));
+                return true;
+              }}
+            />
+          </div>
+        </section>
+        <aside className="templateComposerMeta">
+          <form
+            id={formId}
+            onSubmit={(e) => {
+              if (e.target !== e.currentTarget) return;
+              e.preventDefault();
+              if (invalid) return;
+              if (
+                onSave({
+                  ...draft,
+                  name: draft.name.trim(),
+                  description: draft.description.trim(),
+                })
+              )
+                onClose();
+              else
+                setError(
+                  '템플릿을 저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.',
+                );
+            }}
+          >
+            <label className="field">
+              양식 이름 *
+              <input
+                required
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              설명
+              <textarea
+                rows={2}
+                value={draft.description}
+                onChange={(e) =>
+                  setDraft({ ...draft, description: e.target.value })
+                }
+              />
+            </label>
+          </form>
+          {draft.name.trim() && nameTaken(draft.name.trim()) && (
+            <p role="alert">같은 이름의 템플릿이 있어요.</p>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className="actions mt-auto">
+            <Button type="button" variant="outline" onClick={onClose}>
+              취소
+            </Button>
+            <Button type="submit" form={formId} disabled={invalid}>
+              {initial.kind === 'block' ? '블록 저장' : '템플릿 저장'}
+            </Button>
+          </div>
+        </aside>
       </div>
     </WorkspaceDialog>
   );
