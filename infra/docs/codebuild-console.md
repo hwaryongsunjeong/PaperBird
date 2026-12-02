@@ -47,7 +47,11 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 3. 생성 직후부터 접근 정책, 15일 수명 주기 및 CodeBuild 역할 권한이 설정·검증될 때까지 plan 파일을 저장하지 않는다. plan 빌드는 쓰기, apply 빌드는 승인된 버전 읽기가 필요하고 사람의 읽기는 루트에 한정한다. 구체 정책과 실행 연결은 #49에서 구현·검증한다. 버킷 정책의 명시적 거부가 남아 있으면 역할에 읽기 허용만 추가해도 접근할 수 없다.
 4. 기존 `paperbird-tfstate-prod`의 `plans/` 객체는 즉시 삭제하거나 복사하지 않는다. 기존 객체의 보존 및 정리는 별도로 확인한다.
 
-다음은 새 버킷 정책의 검토용 예제다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다. 아직 실제 버킷에 적용하거나 검증하지 않았다.
+담당자가 `paperbird-tfplan-prod`를 수동 생성했고 도쿄 리전, 버전 관리, SSE-S3, 네 가지 퍼블릭 액세스 차단을 확인했다. 아래 버킷 정책, plan 역할의 `plan-bucket-write`, apply 역할의 `plan-bucket-read`, `plans/` 수명 주기 규칙을 적용했다. 퍼블릭 정책 판정은 false다. 임시 객체와 일회성 CodeBuild 실행으로 plan 역할의 버전 읽기 거부와 apply 역할의 지정 버전 읽기 성공을 확인했고, 임시 권한과 객체 버전은 삭제했다. 기존 운영 프로젝트는 아직 새 buildspec을 사용하지 않는다.
+
+일회성 plan buildspec override로 별도 버킷에 foundation 무변경 plan 번들을 생성했다 (빌드 `fdcfc1d1-4f28-4402-8d01-6a152655a0c2`). 번들의 SSE-S3 암호화·객체 버전을 확인했고 크기는 약 169MB였다. 저장 plan의 실제 CodeBuild apply와 다른 실행 환경에서의 Terraform/provider 재현은 아직 검증하지 않았다.
+
+다음은 적용한 새 버킷 정책의 재구성 예제다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다.
 
 ```json
 {
@@ -82,7 +86,7 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 
 별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/plans/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용해야 한다. 읽기 거부·허용과 버전 지정 다운로드를 실제 요청으로 검증한다. `plans/`에 현재 버전 15일 만료와 비최신 버전 1일 삭제 규칙을 적용하고 빈 삭제 마커 정리 규칙을 별도로 설정한다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
 
-저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 빌드는 `TF_ROOT`를 입력받아 `PLAN_BUILD_ID`, `PLAN_BUNDLE_VERSION_ID`, `PLAN_BUNDLE_SHA256`을 출력하고, 같은 plan의 `plan.txt`도 plan 버킷에 저장한다. 담당자는 루트로 plan 내용을 확인하고 표시된 식별자를 기록한다. apply는 같은 SHA와 root를 지정하고 `EXPECTED_COMMIT` 및 위 세 식별자를 전달받아 정확한 버전·해시와 대상 정보를 확인한 뒤 해당 plan을 적용한다. Terraform 작업 파일과 provider도 동일 절대 경로에 복원하므로 번들은 민감 정보로 취급한다. 이 방식은 모의시험만 마쳤으며, 새 버킷과 권한·실제 CodeBuild 검증이 끝나기 전에는 사용하지 않는다.
+저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 빌드는 `TF_ROOT`를 입력받아 `PLAN_BUILD_ID`, `PLAN_BUNDLE_VERSION_ID`, `PLAN_BUNDLE_SHA256`을 출력하고, 같은 plan의 `plan.txt`도 plan 버킷에 저장한다. 담당자는 루트로 plan 내용을 확인하고 표시된 식별자를 기록한다. apply는 같은 SHA와 root를 지정하고 `EXPECTED_COMMIT` 및 위 세 식별자를 전달받아 정확한 버전·해시와 대상 정보를 확인한 뒤 해당 plan을 적용한다. Terraform 작업 파일과 provider도 동일 절대 경로에 복원하므로 번들은 민감 정보로 취급한다. 실제 plan 생성과 접근 권한은 검증했지만 저장 plan을 사용하는 CodeBuild apply는 미검증이다. 운영 전환은 남은 검증 후 진행한다.
 
 ## 2. GitHub 연결 만들기
 
