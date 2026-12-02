@@ -1,6 +1,8 @@
 export const pages = [
   ['서버 연결', '회사·문서 워크스페이스', '/workspace'],
   ['협업', '홈', '/'],
+  ['협업', '캘린더', '/calendar?preview=1'],
+  ['협업', '사용 가이드', '/guide'],
   ['협업', '홈 · 시안 데이터', '/preview/home'],
   ['협업', '홈 · 문서 없음', '/preview/home?state=empty'],
   ['협업', '홈 · 전달 보고서 없음', '/preview/home?state=no-report'],
@@ -108,6 +110,8 @@ const verifiedPages = [
 export const implemented = new Set<string>([
   ...verifiedPages,
   '/workspace',
+  '/calendar?preview=1',
+  '/guide',
   '/preview/home?state=empty',
   '/preview/home?state=no-report',
   '/spaces/new',
@@ -116,10 +120,11 @@ export const implemented = new Set<string>([
 export const responsive = new Set<string>(verifiedPages);
 
 export const references: Record<string, string> = {
+  '/calendar?preview=1': 'calendar-v3.png',
   '/spaces/demo/board': 'current-board.png',
-  '/preview/home': 'current-home.png',
-  '/preview/home?state=empty': 'current-empty.png',
-  '/preview/home?state=no-report': 'current-no-report.png',
+  '/preview/home': 'home-v3.png',
+  '/preview/home?state=empty': 'home-v3-empty.png',
+  '/preview/home?state=no-report': 'home-v3.png',
   '/spaces/demo/templates': 'current-templates.png',
   '/spaces/demo/blocks': '03-blocks',
   '/spaces/demo/docs/demo/edit': '04-write',

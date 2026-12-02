@@ -369,12 +369,39 @@
     "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
   },
   "current-board.png": {
-    "desktop": "/design-review/current-board.png",
-    "mobile": "/design-review/current-board-mobile.png",
+    "desktop": "/design-review/v3-board.png",
+    "mobile": "/design-review/v3-board-mobile.png",
     "url": "/spaces/demo/board",
     "height": 1080,
     "referenceHeight": 1080,
     "capturedAt": "2026-12-02",
-    "note": "이번 요청에 따른 화면 캡처입니다. 기존 승인대로 작은 폰트와 축소된 우측 도구 폭을 유지합니다. 코드 리뷰·기능 검증 결과를 뜻하지 않습니다."
+    "note": "추가 요청을 반영한 화면 캡처. 기존 지시인 작은 폰트·축소 도구 레일과 새 메뉴 동작을 유지합니다. 기능 검증 결과가 아닙니다."
+  },
+  "home-v3.png": {
+    "desktop": "/design-review/v3-home.png",
+    "mobile": "/design-review/v3-home-mobile.png",
+    "url": "/preview/home",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "추가 요청을 반영한 화면 캡처. 기존 지시인 작은 폰트·축소 도구 레일과 새 메뉴 동작을 유지합니다. 기능 검증 결과가 아닙니다."
+  },
+  "home-v3-empty.png": {
+    "desktop": "/design-review/v3-empty.png",
+    "mobile": "/design-review/v3-empty-mobile.png",
+    "url": "/preview/home?state=empty",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "추가 요청을 반영한 화면 캡처. 기존 지시인 작은 폰트·축소 도구 레일과 새 메뉴 동작을 유지합니다. 기능 검증 결과가 아닙니다."
+  },
+  "calendar-v3.png": {
+    "desktop": "/design-review/v3-calendar.png",
+    "mobile": "/design-review/v3-calendar-mobile.png",
+    "url": "/calendar?preview=1",
+    "height": 1080,
+    "referenceHeight": 1080,
+    "capturedAt": "2026-12-02",
+    "note": "추가 요청을 반영한 화면 캡처. 기존 지시인 작은 폰트·축소 도구 레일과 새 메뉴 동작을 유지합니다. 기능 검증 결과가 아닙니다."
   }
 }
