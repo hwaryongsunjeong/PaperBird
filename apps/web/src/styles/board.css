@@ -344,3 +344,61 @@
 .pb-workspace-styles-surface[data-view='보드'] {
   overflow: visible;
 }
+
+/* A stretched link keeps native link behavior across the card. */
+.boardCardTitle > a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 18px;
+}
+.boardCardTitle > button {
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease;
+}
+.boardDocumentCard:hover .boardCardTitle > button,
+.boardDocumentCard:focus-within .boardCardTitle > button,
+.boardCardTitle > button:hover,
+.boardCardTitle > button[data-state='open'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.boardDocumentCard[data-dragging='true'] {
+  opacity: 0.55;
+}
+body[data-board-dragging='true'],
+body[data-board-dragging='true'] * {
+  cursor: grabbing !important;
+}
+.boardActionMenu {
+  min-width: 172px;
+  padding: 6px;
+  border: 1px solid #e6e4ea;
+  border-radius: 12px;
+  background: white;
+  color: #29272f;
+  box-shadow: 0 8px 28px #18181b1a;
+}
+.boardActionMenu [role='menuitem'] {
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.boardActionMenu [role='menuitem'][data-highlighted] {
+  background: #f5eff1;
+  color: #7a1f2e;
+}
+
+.boardCardTitle > button {
+  min-height: 30px;
+}

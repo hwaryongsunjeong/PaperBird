@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -31,7 +31,6 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { Card } from '../ui/card';
 import { Input } from '../ui/input';
-import { ShellTooltip } from '../home/ShellTools';
 import { Separator } from '../ui/separator';
 import {
   DropdownMenu,
@@ -177,6 +176,7 @@ function MoveDialog({
 }
 export function Board({ space, base }: { space: string; base: string }) {
   const docs = useBoardDocuments(space);
+  const dragged = useRef(false);
   const [query, search] = useState(''),
     [move, setMove] = useState<Move | null>(null),
     [drag, setDrag] = useState(''),
@@ -324,25 +324,23 @@ export function Board({ space, base }: { space: string; base: string }) {
                   >
                     {cards.length}
                   </Badge>
-                  <ShellTooltip
-                    label={status + (isCollapsed ? ' 펼치기' : ' 접기')}
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="laneCollapse"
+                    aria-label={status + (isCollapsed ? ' 펼치기' : ' 접기')}
+                    onClick={() =>
+                      setCollapsed((current) =>
+                        current.includes(status)
+                          ? current.filter((value) => value !== status)
+                          : [...current, status],
+                      )
+                    }
                   >
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="laneCollapse"
-                      aria-label={status + (isCollapsed ? ' 펼치기' : ' 접기')}
-                      onClick={() =>
-                        setCollapsed((current) =>
-                          current.includes(status)
-                            ? current.filter((value) => value !== status)
-                            : [...current, status],
-                        )
-                      }
-                    >
-                      {isCollapsed ? <ChevronRight /> : <ChevronLeft />}
-                    </Button>
-                  </ShellTooltip>
+                    {isCollapsed ? <ChevronRight /> : <ChevronLeft />}
+                  </Button>
+
                   {!isCollapsed && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -354,7 +352,10 @@ export function Board({ space, base }: { space: string; base: string }) {
                           <Ellipsis />
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent>
+                      <DropdownMenuContent
+                        className="boardActionMenu"
+                        align="end"
+                      >
                         <DropdownMenuItem
                           onSelect={() =>
                             setLaneSort((current) => ({
@@ -393,12 +394,19 @@ export function Board({ space, base }: { space: string; base: string }) {
                           key={doc.id}
                           data-doc-id={doc.id}
                           draggable={!!next.length}
+                          data-dragging={drag === doc.id}
                           onDragStart={(e) => {
+                            dragged.current = true;
+                            document.body.dataset.boardDragging = 'true';
                             setDrag(doc.id);
                             e.dataTransfer.setData('text/plain', doc.id);
                             e.dataTransfer.effectAllowed = 'move';
                           }}
                           onDragEnd={() => {
+                            delete document.body.dataset.boardDragging;
+                            window.setTimeout(() => {
+                              dragged.current = false;
+                            }, 200);
                             setDrag('');
                             setOver('');
                           }}
@@ -421,6 +429,10 @@ export function Board({ space, base }: { space: string; base: string }) {
                           </div>
                           <div className="boardCardTitle">
                             <Link
+                              draggable={false}
+                              onClick={(event) => {
+                                if (dragged.current) event.preventDefault();
+                              }}
                               aria-label={title + ' ' + doc.status}
                               className={
                                 'min-w-0 grow text-[15px] font-semibold [overflow-wrap:anywhere] no-underline hover:underline' +
@@ -448,7 +460,10 @@ export function Board({ space, base }: { space: string; base: string }) {
                                     <Ellipsis />
                                   </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent>
+                                <DropdownMenuContent
+                                  className="boardActionMenu"
+                                  align="end"
+                                >
                                   {next.map((target) => (
                                     <DropdownMenuItem
                                       key={target}
