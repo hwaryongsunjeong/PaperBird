@@ -93,7 +93,7 @@ export class IdentityController {
       input,
     );
     await this.identity.throttle(req);
-    return this.identity.loginAttempt(req, b.email, async () => {
+    const result = await this.identity.loginAttempt(req, b.email, async () => {
       const [user] = await rows<{ id: string; password_hash: string }>(
         this.identity.db,
         "SELECT id,password_hash FROM users WHERE email=? AND status='active'",
@@ -124,9 +124,10 @@ export class IdentityController {
           );
         return this.identity.session(db, req, user.id);
       });
-      this.identity.setSession(res, session);
-      return { userId: user.id, csrfToken: session.csrfToken };
+      return { userId: user.id, session };
     });
+    this.identity.setSession(res, result.session);
+    return { userId: result.userId, csrfToken: result.session.csrfToken };
   }
   @Post('auth/logout') async logout(
     @Req() req: Request,

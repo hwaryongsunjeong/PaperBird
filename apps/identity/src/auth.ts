@@ -40,11 +40,15 @@ export async function verifyPassword(password: string, encoded: string) {
 export class Identity implements OnModuleDestroy {
   readonly db = database('identity');
   readonly rateLimit = new AuthRateLimiter(this.db);
+  private nextCleanupAt = 0;
   async onModuleDestroy() {
     await this.db.end();
   }
   async throttle(req: Request) {
-    await this.rateLimit.cleanup();
+    if (Date.now() >= this.nextCleanupAt) {
+      this.nextCleanupAt = Date.now() + 60_000;
+      await this.rateLimit.cleanup();
+    }
     await this.rateLimit.consume('auth-ip', digest(req.ip ?? 'unknown'));
   }
   loginAttempt<T>(req: Request, email: string, action: () => Promise<T>) {
