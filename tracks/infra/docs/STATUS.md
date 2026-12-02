@@ -41,3 +41,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - 인프라 담당자는 root 간 비민감 output 전달을 Parameter Store로 확정했다. 또한 state와 plan의 S3 버킷을 분리해 각각 수동 생성하고, 검토한 저장 plan을 apply에서 사용하며 루트와 apply 역할이 plan을 읽는 방식으로 변경하기로 했다. 기존 AWS 구성은 변경 전이며 #49에서 구현·검증한다.
 - plan 전용 `paperbird-tfplan-prod` 버킷을 담당자가 수동 생성했다. 버전 관리·암호화·접근 및 보존 정책을 설정하고 저장 plan 생성과 역할별 읽기 경계를 검증했다. 담당자가 콘솔에서 단일 tfplan을 사용하는 저장 plan apply를 수동 실행해 무변경 적용과 빌드 로그 결과를 확인했다. 실제 리소스 변경 plan과 stale plan 거부는 미검증이며 운영 buildspec은 아직 전환하지 않았다.
 - 담당자 결정에 따라 현재 IAM 사용자 네 명의 CodeBuild plan·apply 로그 읽기를 허용했다. 향후 추가 사용자는 별도 제한한다. 결과 본문 출력은 PR에서 준비 중이며 현재 운영 buildspec에는 아직 반영되지 않았다. 기존 두 버킷의 plans/ 객체 버전은 모두 삭제했다.
+- CodeBuild apply 시험용 EC2의 생성·종료를 확인했으며 자원·state·임시 IAM 권한을 정리했다. 시험 전용 Terraform 선언을 제거한다. 실행 상세는 #49와 인프라 콘솔 문서 PR을 따른다.

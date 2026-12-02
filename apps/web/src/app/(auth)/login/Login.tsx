@@ -1,0 +1,133 @@
+'use client';
+import { Layout, Panel, Right, Brand } from '@/components/AuthLayout';
+
+import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { FormField } from '@/components/FormField';
+import { Button } from '@/components/Button';
+import { Input } from '@/components/Input';
+import { Checkbox } from '@/components/Checkbox';
+import { TextLink } from '@/components/TextLink';
+
+const subscribe = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
+export function Login({
+  preview,
+}: {
+  preview?: 'invalid' | 'loading' | 'server';
+}) {
+  const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
+  const router = useRouter();
+  const [errors, setErrors] = useState({
+    email: preview === 'invalid' ? '이메일 주소를 확인해 주세요.' : '',
+    password: '',
+  });
+  const [busy, setBusy] = useState(preview === 'loading');
+  const [failed, setFailed] = useState(preview === 'server');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const email = form.elements.namedItem('email') as HTMLInputElement;
+    const password = form.elements.namedItem('password') as HTMLInputElement;
+    const next = {
+      email: email.validity.valid ? '' : '이메일 주소를 확인해 주세요.',
+      password: password.value ? '' : '비밀번호를 입력해 주세요.',
+    };
+    setErrors(next);
+    setFailed(false);
+    if (next.email || next.password) {
+      (next.email ? email : password).focus();
+      return;
+    }
+    setBusy(true);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setBusy(false);
+    if (preview === 'server') {
+      setFailed(true);
+      return;
+    }
+    router.push('/');
+  }
+  return (
+    <Layout>
+      <Panel>
+        <h2>
+          <span>
+            게임사 보고서,
+            <br />
+            오목이와 함께 써요
+          </span>
+        </h2>
+        <p>
+          <span>
+            작성부터 검토, 매주 금요일 유저 반응 보고까지 한 곳에서 이어져요.
+          </span>
+        </p>
+      </Panel>
+      <Right>
+        <form
+          className="pb-login-login-form"
+          method="post"
+          noValidate
+          onSubmit={submit}
+        >
+          <header>
+            <Brand />
+            <h1>다시 만나서 반가워요</h1>
+            <p>회사 이메일로 로그인해 주세요.</p>
+          </header>
+          {(['email', 'password'] as const).map((id) => (
+            <FormField
+              key={id}
+              id={id}
+              label={id === 'email' ? '이메일' : '비밀번호'}
+              error={errors[id]}
+            >
+              <Input
+                id={id}
+                name={id}
+                type={id}
+                disabled={!ready}
+                required
+                autoComplete={id === 'email' ? 'username' : 'current-password'}
+                placeholder={
+                  id === 'email' ? 'name@company.com' : '비밀번호를 입력하세요'
+                }
+                aria-invalid={!!errors[id]}
+                aria-describedby={errors[id] ? id + '-message' : undefined}
+                onChange={() => {
+                  setErrors((old) => ({ ...old, [id]: '' }));
+                  setFailed(false);
+                }}
+              />
+            </FormField>
+          ))}
+          <div className="pb-login-login-options">
+            <Checkbox label="로그인 상태 유지" defaultChecked />
+            <TextLink href="/forgot-password">비밀번호를 잊으셨나요?</TextLink>
+          </div>
+          {failed && (
+            <p className="pb-login-login-errortext" role="alert">
+              이메일 또는 비밀번호가 맞지 않아요
+            </p>
+          )}
+          <Button type="submit" disabled={!ready || busy} aria-busy={busy}>
+            {busy ? (
+              <>
+                <span className="pb-login-login-spinner" /> 로그인 중
+              </>
+            ) : (
+              '로그인'
+            )}
+          </Button>
+          <footer>
+            아직 계정이 없나요? <TextLink href="/signup">회원가입</TextLink>
+          </footer>
+        </form>
+      </Right>
+    </Layout>
+  );
+}
