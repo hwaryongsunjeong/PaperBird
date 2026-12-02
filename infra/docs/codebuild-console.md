@@ -6,7 +6,7 @@
 
 - 2026-12-01 현재 `paperbird-terraform-plan` 프로젝트와 같은 이름의 서비스 역할은 이미 존재한다. 리전은 도쿄(`ap-northeast-1`)다. 새로 생성하지 말고 설정을 먼저 확인한다.
 - 기존 프로젝트는 `NO_SOURCE`에서 직접 저장소를 복제했다. 현재 plan·apply 프로젝트는 GitHub Source provider와 GitHub App 연결로 전환했다. 이전 방식의 선택 이유는 기록돼 있지 않다.
-- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. PR #107 병합 후 plan·apply 프로젝트 모두 `infra/operations/codebuild/terraform-runner/buildspec.yml` 경로를 사용한다.
+- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. 현재 AWS의 plan·apply 프로젝트는 이전 경로 `infra/operations/codebuild/terraform-runner/buildspec.yml`을 사용한다. 새 경로 `infra/operations/codebuild/buildspec.yml`은 PR 병합 후 두 프로젝트에 설정해야 한다.
 - `paperbird-terraform-apply` 프로젝트와 역할이 존재한다. 리소스 변경 권한은 해당 Terraform 자원에 맞춰 별도로 부여해야 한다. 시험용 EC2 권한은 검증 후 제거했다.
 
 ### 현재 운영 설정으로 실행한 시험
@@ -19,12 +19,12 @@
 
 ### PR 병합 후 buildspec 전환 절차
 
-1. PR이 `develop`에 병합된 것을 확인하고 병합된 커밋 SHA와 `infra/operations/codebuild/terraform-runner/buildspec.yml`이 해당 커밋에 존재하는지 확인한다.
-2. **CodeBuild → Build projects → 각 프로젝트 → Edit → Buildspec → Use a buildspec file**에서 위 경로를 지정한다. 임시로 직접 입력한 buildspec은 프로젝트별로 제거한다. apply의 경우 그 전에 #49의 역할 권한과 실행기 검증이 필요하다.
+1. buildspec 이동 PR이 `develop`에 병합된 것을 확인하고 병합된 커밋 SHA와 `infra/operations/codebuild/buildspec.yml`이 해당 커밋에 존재하는지 확인한다. 병합 직후 이전 경로가 없어지므로 다음 단계를 마칠 때까지 CodeBuild를 실행하지 않는다.
+2. **CodeBuild → Build projects → 각 프로젝트 → Edit → Buildspec → Use a buildspec file**에서 새 경로 `infra/operations/codebuild/buildspec.yml`을 지정하고 저장한다. plan과 apply 프로젝트를 모두 변경한다.
 3. 병합 SHA를 Source version으로 지정해 `foundation`과 `cluster` plan을 각각 실행하고 Resolved source version 및 실행 결과를 확인한다. 실패하면 적용을 시작하지 않고 기존 설정과 오류를 확인한다.
 4. 변경 일시, SHA와 검증 결과를 이 문서에 기록한다. 이 작업이 끝나기 전에는 임시 buildspec 제거와 전환이 완료된 것으로 처리하지 않는다.
 
-PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 buildspec 경로로 두 프로젝트를 전환했다. 그 SHA로 foundation·cluster plan이 각각 성공했다.
+PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 buildspec 경로로 두 프로젝트를 당시 경로로 전환했다. 그 SHA로 foundation·cluster plan이 각각 성공했다.
 
 시험용 EC2는 도쿄 기본 VPC, `t3.nano`, Amazon Linux, 퍼블릭 IP 없음으로 승인됐다. 시험 입력 `TF_VAR_codebuild_validation_ec2`는 기본값이 `false`다. 생성 plan은 EC2 한 개 추가를 표시했다. 생성 apply는 EC2를 만들었으나 `ec2:DescribeInstanceTypes` 권한 누락으로 실패했고, 해당 EC2는 state에 tainted로 기록됐다. 누락된 조회 권한을 보완하고 입력을 `false`로 변경해 종료 plan에서 해당 EC2 한 개만 삭제되는 것을 확인한 뒤 apply를 실행했다. 종료 apply는 성공했으며 EC2 `terminated`, state에서 제거, 루트 EBS 볼륨 삭제를 확인했다. 시험용 EC2 IAM 정책은 두 역할에서 제거했고, apply 결과를 저장하는 `apply-diagnostics-write` S3 쓰기 정책만 남겼다. 이후 같은 설정으로 재시험해 생성 apply 빌드 `05d17db3-b8e9-4751-af36-2bf28314b510`과 종료 apply 빌드 `7c554552-a296-426d-831c-34934a7a9910`이 모두 성공했다. 재시험 EC2의 종료, state에서 제거, EBS 볼륨 삭제 및 임시 IAM 정책 제거를 확인했다. 시험 전용 Terraform 코드는 별도 정리 PR로 제거한다.
 
@@ -188,7 +188,7 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 2. **Source provider → GitHub**를 선택하고 2단계의 GitHub App 연결을 선택한다. **Public repository**와 저장소 URL `https://github.com/hwaryongsunjeong/PaperBird.git`을 지정한다. Source version은 `develop`으로 설정한다. GitHub webhook/자동 빌드 이벤트는 활성화하지 않는다.
 3. **Environment**에서 Managed image, Linux, `aws/codebuild/standard:7.0`, `BUILD_GENERAL1_SMALL`을 선택하고 privileged mode를 끈다. VPC는 연결하지 않는다. Service role은 **Existing service role → `paperbird-terraform-plan`**을 선택한다.
 4. 환경 변수에 `STATE_BUCKET`(수동 생성한 버킷 이름)과 `EXPECTED_ACCOUNT_ID`(대상 계정 ID)를 넣는다. 두 값은 CodeBuild 콘솔에서 볼 수 있는 일반 텍스트다. 비밀번호·토큰·AWS 키를 넣지 않는다. `TF_ROOT`는 수동 실행할 때 지정한다.
-5. **Buildspec → Use a buildspec file**을 선택하고 `infra/operations/codebuild/terraform-runner/buildspec.yml` 경로를 입력한다. GitHub Source provider가 저장소에서 이 파일을 읽는다. 이 파일은 하나의 plan 진입점이며 CodeBuild가 받은 소스 SHA를 `develop`의 현재 SHA와 비교한다. 수동으로 git clone하는 두 번째 buildspec이나 별도 runner 스크립트를 등록하지 않는다.
+5. **Buildspec → Use a buildspec file**을 선택하고 `infra/operations/codebuild/buildspec.yml` 경로를 입력한다. GitHub Source provider가 저장소에서 이 파일을 읽는다. 이 파일은 하나의 plan 진입점이며 CodeBuild가 받은 소스 SHA를 `develop`의 현재 SHA와 비교한다. 수동으로 git clone하는 두 번째 buildspec이나 별도 runner 스크립트를 등록하지 않는다.
 6. **Artifacts → No artifacts**, CloudWatch Logs 활성화, 로그 그룹 `/paperbird/codebuild/terraform-plan`, 제한 시간 10분으로 설정한다. plan은 buildspec이 state 버킷의 `plans/`에 직접 암호화 저장하므로 CodeBuild 기본 artifact가 필요하지 않다. 로그 그룹의 기존 14일 보존 설정을 확인한다.
 7. 설정 저장 후 다음 수동 실행으로 검증한다. 이 절차는 GitHub 앱 승인과 대상 buildspec이 `develop`에 반영된 뒤 적용한다. 현재 운영의 NO_SOURCE 방식에서 전환하기 전에 기존 설정을 기록하고 롤백 경로를 보존한다.
 

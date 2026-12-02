@@ -36,3 +36,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 두 문서는 설계 초안이다. 프로젝트 기준은 [SPEC](../../../docs/SPEC.md)을 따른다. [작업 계획](./platform-plan.md)의 개발 환경 전제와 후속으로 분류한 범위는 두 아키텍처 문서와 작업마다 대조하며, 각 작업의 선행 조건·승인·완료 증거를 확인한다.
 
 - Terraform 구조와 변경관리 정리 후 GitHub Actions 검사 및 이미지 게시 경로를 진행한다. `.github/**`는 별도 harness 이슈와 팀장 리뷰를 따른다.
+- CodeBuild buildspec을 `infra/operations/codebuild/buildspec.yml`로 이동한다. PR 병합 후 plan·apply 프로젝트의 buildspec 경로를 바꾸고 실행 검증해야 한다. 병합 전 AWS 프로젝트는 기존 경로를 유지한다.
