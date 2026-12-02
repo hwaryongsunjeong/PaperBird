@@ -4,6 +4,7 @@ import { ArrowUp, ChevronLeft, X } from 'lucide-react';
 import { useStored } from '../workspace/useStored';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import '../../styles/omok-chat.css';
+import { OmokThinking } from './OmokThinking';
 const thinking = [
   '오목이가 답변을 적고 있어요..',
   '오목이가 몸에 묻은 물을 말리는 중',
@@ -36,7 +37,7 @@ export function OmokChat({
     if (!pending) return;
     const interval = setInterval(
       () => setPhase((n) => (n + 1) % thinking.length),
-      1000,
+      1600,
     );
     const timer = setTimeout(() => {
       const saved = saveMessages((current) => [
@@ -49,7 +50,7 @@ export function OmokChat({
       ]);
       if (!saved) setError('대화를 저장하지 못했어요. 다시 시도해 주세요.');
       setPending(false);
-    }, 3200);
+    }, 5000);
     return () => {
       clearInterval(interval);
       clearTimeout(timer);
@@ -152,15 +153,7 @@ export function OmokChat({
                   <p>{message.text}</p>
                 </div>
               ))}
-              {pending && (
-                <div className="floatingOmokThinking" role="status">
-                  <span className="omokAvatar" />
-                  <span>
-                    {thinking[phase]}
-                    <i>•••</i>
-                  </span>
-                </div>
-              )}
+              {pending && <OmokThinking message={thinking[phase]} />}
             </div>
             {error && <p role="alert">{error}</p>}
             <footer>
