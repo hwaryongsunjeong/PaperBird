@@ -5,7 +5,11 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Errors, webOrigin } from '@paperbird/server';
 import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
-@Module({ controllers: [IdentityController], providers: [Identity] })
+import { SettingsController } from './settings.js';
+@Module({
+  controllers: [IdentityController, SettingsController],
+  providers: [Identity],
+})
 class AppModule {}
 async function main() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

@@ -43,10 +43,15 @@ export class Identity implements OnModuleDestroy {
     await this.db.end();
   }
   throttle(req: Request, email: string) {
+    this.limit(digest((req.ip ?? 'unknown') + email));
+  }
+  throttlePassword(userId: string) {
+    this.limit(digest('password:' + userId));
+  }
+  private limit(key: string) {
     const now = Date.now();
     for (const [key, value] of this.attempts)
       if (value.until < now) this.attempts.delete(key);
-    const key = digest((req.ip ?? 'unknown') + email);
     const value = this.attempts.get(key) ?? {
       count: 0,
       until: now + 15 * 60 * 1000,
@@ -136,7 +141,7 @@ export class Identity implements OnModuleDestroy {
     );
     const spaces = await rows<Principal['spaces'][number]>(
       this.db,
-      "SELECT s.id,s.company_id AS companyId,s.name,s.color,s.game_id AS gameId,m.role,m.team_id AS teamId FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
+      "SELECT s.id,s.company_id AS companyId,s.name,s.color,s.game_id AS gameId,m.role,m.team_id AS teamId FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
       [user.id],
     );
     const requested = req.query.spaceId;

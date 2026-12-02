@@ -105,9 +105,20 @@ export class IdentityController {
     );
     if (!valid || !user)
       fail(401, 'LOGIN_FAILED', '이메일 또는 비밀번호가 올바르지 않습니다.');
-    const session = await transaction(this.identity.db, (db) =>
-      this.identity.session(db, req, user.id),
-    );
+    const session = await transaction(this.identity.db, async (db) => {
+      const [latest] = await rows<{ password_hash: string }>(
+        db,
+        "SELECT password_hash FROM users WHERE id=? AND status='active' FOR UPDATE",
+        [user.id],
+      );
+      if (
+        !latest ||
+        (latest.password_hash !== user.password_hash &&
+          !(await verifyPassword(b.password, latest.password_hash)))
+      )
+        fail(401, 'LOGIN_FAILED', '이메일 또는 비밀번호가 올바르지 않습니다.');
+      return this.identity.session(db, req, user.id);
+    });
     this.identity.setSession(res, session);
     return { userId: user.id, csrfToken: session.csrfToken };
   }
@@ -237,7 +248,7 @@ export class IdentityController {
     if (!member) fail(404, 'MEMBER_NOT_FOUND', '구성원을 찾을 수 없습니다.');
     const spaces = await rows<{ id: string }>(
       this.identity.db,
-      'SELECT sm.space_id AS id FROM space_memberships sm JOIN spaces s ON s.id=sm.space_id WHERE sm.user_id=? AND s.company_id=?',
+      'SELECT sm.space_id AS id FROM space_memberships sm JOIN spaces s ON s.id=sm.space_id WHERE sm.user_id=? AND s.company_id=? AND s.deleted_at IS NULL',
       [userId, companyId],
     );
     return { ...member, spaceIds: spaces.map((s) => s.id) };
@@ -316,7 +327,7 @@ export class IdentityController {
         for (const spaceId of new Set(b.spaceIds)) {
           const [space] = await rows(
             db,
-            'SELECT id FROM spaces WHERE company_id=? AND id=?',
+            'SELECT id FROM spaces WHERE company_id=? AND id=? AND deleted_at IS NULL',
             [companyId, spaceId],
           );
           if (!space)
@@ -371,7 +382,7 @@ export class IdentityController {
       for (const spaceId of new Set(b.spaceIds)) {
         const [space] = await rows(
           db,
-          'SELECT id FROM spaces WHERE id=? AND company_id=?',
+          'SELECT id FROM spaces WHERE id=? AND company_id=? AND deleted_at IS NULL',
           [spaceId, companyId],
         );
         if (!space)
@@ -450,7 +461,7 @@ export class IdentityController {
       );
       await write(
         db,
-        'INSERT INTO space_memberships (space_id,user_id) SELECT space_id,? FROM invite_spaces WHERE invite_id=?',
+        'INSERT INTO space_memberships (space_id,user_id) SELECT i.space_id,? FROM invite_spaces i JOIN spaces s ON s.id=i.space_id WHERE i.invite_id=? AND s.deleted_at IS NULL',
         [userId, invite.id],
       );
       await write(

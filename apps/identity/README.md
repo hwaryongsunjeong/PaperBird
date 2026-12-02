@@ -50,3 +50,30 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 이번 구현의 테스트·린트·독립 코드 리뷰는 팀장 요청으로 실행하지 않았다. build는 서비스를 실행하기 위한 컴파일이다.
 
 공개 계약: [OpenAPI v1](../../contracts/openapi/identity.v1.json).
+
+## 계정·스페이스 설정 확장 (2026-12-02 승인)
+
+`002_account_space_settings.sql`은 users.profile_json, spaces.settings_json/deleted_at을 추가한다. 활성 이름 생성 열과 회사별 고유 인덱스로 삭제된 이름의 재사용을 허용한다. 삭제 행·문서는 보존하며 새 스페이스는 새 UUID를 가진다. Document 접근 확인에는 삭제된 공간을 반환하지 않는다.
+
+| 경로 | 메서드 | 입력 / 결과 |
+|---|---|---|
+| `/v1/account/profile` | GET | 본인 `{id,name,job,bio,focus,hours,timezone,avatar,notifications}` |
+| 동일 | PATCH | 위 필드 중 id를 제외한 부분 수정. 이메일·비밀번호·임의 키 거부 |
+| `/v1/account/password` | POST | `{currentPassword,newPassword}` → `{ok:true}`. 현재 세션 유지·다른 세션 폐기 |
+| `/v1/spaces/:spaceId/settings` | GET | `{id,companyId,name,color,gameId,role,description,avatar,report}` |
+| 동일 | PATCH | 관리자: `{name?,color?,gameId?,description?,avatar?,report?}` → 저장된 설정 |
+| `/v1/spaces/:spaceId` | DELETE | 관리자: `{confirmName}` → `{ok:true}`. 저장된 이름과 일치해야 함 |
+
+프로필 예시(일부 필드만 변경 가능):
+
+```json
+{"name":"사용자","job":"서비스 기획","bio":"팀 소개","focus":"겨울 업데이트","hours":"09:00 – 18:00","timezone":"Asia/Seoul","avatar":"","notifications":{"documentStatus":true,"reportArrival":true,"comments":false}}
+```
+
+이름·직무·집중 업무 120자, 소개 1000자, 업무 시간 60자. 시간대는 Asia/Seoul, Asia/Tokyo, America/Los_Angeles, Europe/London, UTC. notifications의 세 키는 부분 병합한다. 스페이스 설명 1000자, 게임 ID 100자/null, 색상 #RRGGBB. report는 `{enabled:boolean,notify:boolean,language:"all"|"ko"|"en"}`이며 부분 병합한다. 이 값은 수신 설정이며 분석 서비스 실행을 뜻하지 않는다.
+
+avatar는 빈 문자열로 삭제하거나 PNG/JPEG/WebP base64 data URL로 설정한다. 디코딩 후 최대 256KiB, MIME·시그니처·정규 base64 확인, 외부 URL/SVG 거부. 웹은 320×320으로 자르며 서버는 전체 이미지 디코딩/리사이징을 하지 않는다. 운영 S3 업로드 계약은 별도다.
+
+새 비밀번호 12–128자, 현재와 동일한 값 거부. 계정별 프로세스 내 15분 10회 제한. 이름 확인 불일치·현재 비밀번호 불일치는 400, 비관리자 수정은 403, 삭제/범위 밖 공간은 404, 활성 이름 중복은 409다. 다른 탭의 변경을 덮어쓰지 않도록 필요한 필드만 PATCH한다.
+
+웹: 로그인한 `/me`와 `/spaces/<UUID>/settings`. `/workspace`의 사용자 이름·스페이스 설정 링크로 진입한다. `/me?preview=1` 및 demo/local 공간은 프리뷰다. 이번 확장 계약은 팀장 승인안에 따라 이 README에 기록하며 공통 OpenAPI 파일에는 아직 추가하지 않았다.
