@@ -1,6 +1,6 @@
 # AWS 콘솔에서 Terraform 실행 환경 구성하기
 
-> PR #106 병합 후 두 CodeBuild 프로젝트를 저장소 buildspec과 별도 plan 버킷으로 전환했다. 저장 plan의 일회성 수동 apply와 병합 후 기본 설정의 plan을 검증했다.
+> 현재 plan·apply 프로젝트는 담당자가 요청한 임시 state 전체 삭제와 backend 경로 변경을 위해 일시 중지돼 있다. 두 프로젝트는 실행 시 즉시 실패하는 임시 buildspec을 사용한다. 새 backend·입력 변경이 리뷰·병합되고 전환 조건을 확인하기 전에는 실행을 재개하지 않는다.
 
 > 빌드 로그 결정: 현재 IAM 사용자 네 명과 루트가 CodeBuild plan·apply 로그를 읽을 수 있다. `paperbird-usergroup`의 기존 `ReadOnlyAccess`에 대한 로그 차단 정책을 제거했고 네 사용자의 읽기 허용을 IAM 시뮬레이션으로 확인했다. 새 IAM 사용자가 생기면 Terraform 로그 접근은 별도로 제한한다. 새 buildspec의 결과 출력은 운영 프로젝트에 적용했고 plan 로그에서 확인했다.
 
@@ -10,7 +10,7 @@
 
 - 2026-12-01 현재 `paperbird-terraform-plan` 프로젝트와 같은 이름의 서비스 역할은 이미 존재한다. 리전은 도쿄(`ap-northeast-1`)다. 새로 생성하지 말고 설정을 먼저 확인한다.
 - 기존 프로젝트는 `NO_SOURCE`에서 직접 저장소를 복제했다. 현재 plan·apply 프로젝트는 GitHub Source provider와 GitHub App 연결로 전환했다. 이전 방식의 선택 이유는 기록돼 있지 않다.
-- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. 현재 AWS의 plan·apply 프로젝트는 `infra/operations/codebuild/buildspec.yml`을 사용하고 `PLAN_BUCKET=paperbird-tfplan-prod`가 설정돼 있다.
+- 담당자는 GitHub Source provider로 전환하고 buildspec 하나를 저장소에서 관리하기로 했다. GitHub 연결 `paperbird-github-source`는 담당자가 GitHub 앱을 승인해 `AVAILABLE` 상태다. plan·apply 프로젝트에는 `PLAN_BUCKET=paperbird-tfplan-prod`가 설정돼 있으며 정상 실행에 사용할 경로는 `infra/operations/codebuild/buildspec.yml`이다. 현재는 state 초기화 작업 때문에 임시 중지 buildspec으로 대체돼 있다.
 - `paperbird-terraform-apply` 프로젝트와 역할이 존재한다. 리소스 변경 권한은 해당 Terraform 자원에 맞춰 별도로 부여해야 한다. 시험용 EC2 권한은 검증 후 제거했다.
 
 ### 현재 운영 설정으로 실행한 시험
@@ -38,7 +38,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 ## 1. 준비물과 역할
 
-두 CodeBuild 프로젝트에 `TF_ROOT=foundation`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. cluster 작업에는 `TF_ROOT`를 `cluster`로 바꾼다. `TF_VAR_example`은 자리표시자로, 일치하는 Terraform 변수가 없어 무시된다. 현재 환경은 하나이며 별도의 환경 선택값을 입력하지 않는다. 리전 변경은 환경변수뿐 아니라 backend·검증·state 및 AWS 리소스 이관을 함께 검토해야 한다. 운영 buildspec은 아직 이전 네 개의 plan 식별 입력을 요구한다.
+두 CodeBuild 프로젝트에 `TF_ROOT=foundation`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. cluster 작업에는 `TF_ROOT`를 `cluster`로 바꾼다. `TF_VAR_example`은 자리표시자로, 일치하는 Terraform 변수가 없어 무시된다. 현재 환경은 하나이며 별도의 환경 선택값을 입력하지 않는다. 리전 변경은 환경변수뿐 아니라 backend·검증·state 및 AWS 리소스 이관을 함께 검토해야 한다. 중지 전 운영 buildspec은 네 개의 plan 식별 입력을 요구했으며, 새 파일명 입력 방식은 PR 배포 후 사용한다.
 
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
 2. 수동 생성한 Terraform state 버킷의 이름과 상태를 확인한다. 버전 관리, SSE-S3 암호화와 퍼블릭 액세스 차단이 필요하다. state·잠금과 결과물 보호 설정은 [Terraform 원격 state](./terraform-state.md)를 따른다.
@@ -53,11 +53,11 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 3. 생성 직후부터 접근 정책, 15일 수명 주기 및 CodeBuild 역할 권한이 설정·검증될 때까지 plan 파일을 저장하지 않는다. plan 빌드는 쓰기, apply 빌드는 승인된 버전 읽기가 필요하고 사람의 읽기는 루트에 한정한다. 구체 정책과 실행 연결은 #49에서 구현·검증한다. 버킷 정책의 명시적 거부가 남아 있으면 역할에 읽기 허용만 추가해도 접근할 수 없다.
 4. 담당자의 승인으로 기존 `paperbird-tfstate-prod`와 `paperbird-tfplan-prod`의 `plans/` 아래 과거 객체 버전을 모두 삭제했다. `plan-diagnostics/`와 실제 Terraform state는 삭제하지 않았다.
 
-담당자가 `paperbird-tfplan-prod`를 수동 생성했고 도쿄 리전, 버전 관리, SSE-S3, 네 가지 퍼블릭 액세스 차단을 확인했다. 아래 버킷 정책과 plan 역할의 `plan-bucket-write`, apply 역할의 `plan-bucket-read`를 적용했다. 선택한 새 구조에 맞춰 `foundation/`과 `cluster/` 수명 주기 규칙을 적용했다. 퍼블릭 정책 판정은 false다. 임시 객체와 일회성 CodeBuild 실행으로 plan 역할의 버전 읽기 거부와 apply 역할의 지정 버전 읽기 성공을 확인했고, 임시 권한과 객체 버전은 삭제했다. 두 운영 프로젝트는 PR #106 병합 후 새 buildspec과 plan 버킷을 사용하도록 전환됐다.
+담당자가 `paperbird-tfplan-prod`를 수동 생성했고 도쿄 리전, 버전 관리, SSE-S3, 네 가지 퍼블릭 액세스 차단을 확인했다. 아래 버킷 정책과 plan 역할의 `plan-bucket-write`, apply 역할의 `plan-bucket-read`를 적용했다. 선택한 새 구조에 맞춰 `foundation/`과 `cluster/` 수명 주기 규칙을 적용했다. 퍼블릭 정책 판정은 false다. 임시 객체와 일회성 CodeBuild 실행으로 plan 역할의 버전 읽기 거부와 apply 역할의 지정 버전 읽기 성공을 확인했고, 임시 권한과 객체 버전은 삭제했다. 두 프로젝트는 PR #106 병합 후 저장소 buildspec으로 전환했으나 현재 state 초기화를 위해 임시 중지돼 있다.
 
 일회성 plan buildspec override로 별도 버킷에 foundation 무변경 plan 번들을 생성했다 (빌드 `fdcfc1d1-4f28-4402-8d01-6a152655a0c2`). 번들의 SSE-S3 암호화·객체 버전을 확인했고 크기는 약 169MB였다. 인프라 담당자가 콘솔에서 일회성 override로 apply 빌드 `30410cbc-1b1d-4484-a08b-9bc928642084`를 직접 시작했다. 빌드가 위 plan 빌드와 S3 객체 버전을 확인해 다른 CodeBuild 실행 환경에서 저장 plan을 적용했고, 추가·변경·삭제 0개와 foundation state의 관리 리소스 0개를 확인했다. 시험용 buildspec S3 객체 버전은 삭제했다. 이것은 무변경 plan을 대상으로 한 검증이며 실제 자원 변경 plan이나 stale plan의 실제 거부는 아직 검증하지 않았다.
 
-다음은 새 버킷 정책의 전환 목표 예제다. `DenyPlanOverwriteWithoutCondition`은 단일 key로 검토한 plan이 바뀌지 않도록 하는 추가 정책이며 운영 적용 전이다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다.
+다음은 현재 적용된 plan 버킷 정책의 재구성 예제다. `DenyPlanOverwriteWithoutCondition`은 단일 key로 검토한 plan이 바뀌지 않도록 plan 역할의 조건 없는 쓰기를 거부한다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다.
 
 ```json
 {
@@ -158,7 +158,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 }
 ```
 
-3. **Permissions → Add permissions → Create inline policy → JSON**에서 아래 정책을 입력한다. `<ACCOUNT_ID>`와 `<STATE_BUCKET>`을 바꾼 뒤 정책 이름을 `state-and-logs`로 저장한다. state의 읽기·쓰기와 잠금 파일의 생성·조회·삭제만 허용하며, 버킷과 state 객체 삭제는 명시적으로 거부한다. 로그는 이 프로젝트의 로그 그룹으로 제한하고 기존 진단 경로에 쓰기만 허용한다. 이관 준비를 위해 이전 `prod/`와 새 root 경로의 state 권한이 모두 포함돼 있다. `verification/`은 최초 격리 시험에 사용한 범위다. 실제 AWS 인프라가 추가되면 plan 조회에 필요한 리소스별 읽기 권한을 별도로 검토해야 한다.
+3. **Permissions → Add permissions → Create inline policy → JSON**에서 아래 정책을 입력한다. `<ACCOUNT_ID>`와 `<STATE_BUCKET>`을 바꾼 뒤 정책 이름을 `state-and-logs`로 저장한다. state의 읽기·쓰기와 잠금 파일의 생성·조회·삭제만 허용하며, 버킷과 state 객체 삭제는 명시적으로 거부한다. 로그는 이 프로젝트의 로그 그룹으로 제한하고 기존 진단 경로에 쓰기만 허용한다. 임시 state 삭제 후 새 root 경로만 state 권한에 포함돼 있다. `verification/`은 최초 격리 시험에 사용한 범위다. 실제 AWS 인프라가 추가되면 plan 조회에 필요한 리소스별 읽기 권한을 별도로 검토해야 한다.
 
 ```json
 {
@@ -172,8 +172,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       "Condition": {
         "StringLike": {
           "s3:prefix": [
-            "prod/foundation/*",
-            "prod/cluster/*",
             "verification/codebuild-runner/*",
             "foundation/*",
             "cluster/*"
@@ -189,8 +187,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
         "s3:PutObject"
       ],
       "Resource": [
-        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
@@ -204,8 +200,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
         "s3:DeleteObject"
       ],
       "Resource": [
-        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate.tflock",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate.tflock"
@@ -227,8 +221,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
         "s3:DeleteObjectVersion"
       ],
       "Resource": [
-        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
@@ -293,7 +285,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 1. GitHub의 `develop` 최신 커밋 전체 SHA를 확인한다. CodeBuild의 **paperbird-terraform-plan → Start build with overrides**를 선택하고 Source version을 `develop` 또는 해당 최신 SHA로 지정한다. CodeBuild가 받은 SHA가 실행 시점의 `develop` HEAD와 다르면 실패한다.
 2. 환경 변수 override에 `TF_ROOT=foundation`을 넣고 **Start build**를 선택한다. `STATE_BUCKET`, `EXPECTED_ACCOUNT_ID`는 프로젝트에 설정된 값을 사용한다. buildspec 자체나 서비스 역할은 override하지 않는다.
-3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 변경 중인 buildspec에서는 **Build logs**에 plan 본문과 복사할 `PLAN_KEY` 파일명이 출력된다. plan 본문을 검토한 뒤 이 파일명을 기록한다. 현재 운영 buildspec은 네 개의 plan 식별 입력을 출력한다. 현재 운영 buildspec에서 plan 본문 출력을 확인했다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
+3. Build details에서 **Resolved source version**과 GitHub 최신 SHA가 일치하는지, 빌드 상태가 성공인지 확인한다. 변경 중인 buildspec에서는 **Build logs**에 plan 본문과 복사할 `PLAN_KEY` 파일명이 출력된다. plan 본문을 검토한 뒤 이 파일명을 기록한다. 중지 전 사용한 buildspec은 네 개의 plan 식별 입력을 출력했다. plan 본문 출력은 이전 기본 설정에서 확인했다. [AWS 콘솔 수동 실행](https://docs.aws.amazon.com/codebuild/latest/userguide/run-build-console.html)
 4. 저장 plan은 `paperbird-tfplan-prod`의 `foundation/<빌드 UUID>.tfplan`에 암호화 저장된다. plan에는 민감한 값이 포함될 수 있어 루트와 apply 역할만 객체를 읽는다. 현재 버전 만료 기준은 15일이다. 이전 `plans/` 객체 버전은 담당자 승인으로 삭제했다.
 5. `foundation`을 확인한 뒤 같은 절차로 `TF_ROOT=cluster`를 지정한다. `develop`이 바뀌었다면 최신 SHA로 두 plan을 다시 만든다. plan은 apply가 아니며 AWS 리소스를 생성하지 않는다.
 
@@ -314,8 +306,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
       "Condition": {
         "StringLike": {
           "s3:prefix": [
-            "prod/foundation/*",
-            "prod/cluster/*",
             "verification/codebuild-runner/*",
             "foundation/*",
             "cluster/*"
@@ -331,8 +321,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
         "s3:PutObject"
       ],
       "Resource": [
-        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]
@@ -346,8 +334,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
         "s3:DeleteObject"
       ],
       "Resource": [
-        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate.tflock",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate.tflock",
         "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate.tflock"
@@ -369,8 +355,6 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
         "s3:DeleteObjectVersion"
       ],
       "Resource": [
-        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
-        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/foundation/terraform.tfstate",
         "arn:aws:s3:::<STATE_BUCKET>/cluster/terraform.tfstate"
       ]

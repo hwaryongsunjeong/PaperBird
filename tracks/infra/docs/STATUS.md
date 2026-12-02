@@ -42,5 +42,7 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - plan 전용 `paperbird-tfplan-prod` 버킷을 담당자가 수동 생성했다. 버전 관리·암호화·접근 및 보존 정책을 설정하고 저장 plan 생성과 역할별 읽기 경계를 검증했다. 담당자가 콘솔에서 단일 tfplan을 사용하는 저장 plan apply를 수동 실행해 무변경 적용과 빌드 로그 결과를 확인했다. 실제 리소스 변경 plan과 stale plan 거부는 미검증이며 두 프로젝트의 운영 buildspec은 새 경로로 전환했다.
 - 담당자 결정에 따라 현재 IAM 사용자 네 명의 CodeBuild plan·apply 로그 읽기를 허용했다. 향후 추가 사용자는 별도 제한한다. 운영 buildspec의 plan 결과 본문 출력을 확인했다. 기존 두 버킷의 plans/ 객체 버전은 모두 삭제했다.
 - CodeBuild apply 시험용 EC2의 생성·종료를 확인했으며 자원·state·임시 IAM 권한을 정리했다. 시험 전용 Terraform 선언을 제거한다. 실행 상세는 #49와 인프라 콘솔 문서 PR을 따른다.
-- state key를 `foundation/terraform.tfstate`, `cluster/terraform.tfstate`로 단순화하는 변경을 준비했다. 실제 foundation state는 기존 `prod/` 경로에 있으며 새·기존 경로의 역할 권한 및 삭제 거부를 준비했다. 격리 state의 S3 복사와 새 backend 초기화는 성공했지만 운영 이관은 하지 않았다.
+- state key를 `foundation/terraform.tfstate`, `cluster/terraform.tfstate`로 단순화하는 변경을 준비했다. 기존 임시 state 버전은 담당자 요청으로 영구 삭제했고, 두 역할은 새 경로만 사용할 수 있도록 조정했다. 격리 state의 S3 복사와 새 backend 초기화는 성공했다. 운영 CodeBuild는 새 backend 배포 전까지 중지 상태다.
 - 두 CodeBuild 프로젝트에 `TF_ROOT=foundation`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을, apply 프로젝트에 `PLAN_KEY=example`을 추가했다. `TF_VAR_example`은 선언되지 않아 Terraform이 무시하는 예시다. apply에 `TF_ROOT`와 UUID 또는 tfplan 파일명 `PLAN_KEY`만 입력하도록 buildspec을 변경하고 모의시험했다. 전체 S3 key 입력의 실제 무변경 apply는 성공했으나, 최종 파일명 입력 변경은 담당자 요청대로 AWS에서 추가 시험하지 않았다. 운영 기본 설정은 아직 이전 방식이다.
+- 담당자 요청으로 관리 리소스가 없는 기존 foundation·cluster의 state 및 잠금 객체 버전·삭제 마커 72개를 영구 삭제했다. plan·apply CodeBuild는 새 backend 배포·검증 전까지 임시 중지했다. 새 state는 첫 적용 전까지 없다.
+- plan 버킷에 plan 역할의 조건부 쓰기를 강제해 같은 tfplan key 덮어쓰기를 막았다. CodeBuild 두 역할은 새 state 경로의 읽기·쓰기/잠금을 허용하고 state 삭제를 거부하며 이전 `prod/` state 쓰기는 허용하지 않음을 IAM 시뮬레이션으로 확인했다.
