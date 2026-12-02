@@ -1,7 +1,7 @@
 .pb-reports {
   padding: 0 4px;
   color: #18181b;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   min-width: 0;
 }
 .pb-reports * {
@@ -9,7 +9,7 @@
 }
 .reportBreadcrumb {
   color: #71717a;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 18px;
   margin: -7px 0 5px;
 }
@@ -25,14 +25,14 @@
 }
 .reportPageHeading h1 {
   margin: 0 0 4px;
-  font-size: 26px;
+  font-size: var(--pb-font-26);
   line-height: 32px;
   font-weight: 700;
   letter-spacing: -1px;
 }
 .reportPageHeading p {
   color: #71717a;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 18px;
   margin: 0;
 }
@@ -47,7 +47,7 @@
   min-height: 42px;
   padding: 0 15px;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -77,7 +77,7 @@
 }
 .reportCard h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 18px;
   font-weight: 600;
   color: #52525b;
@@ -99,14 +99,14 @@
   gap: 12px;
 }
 .reportMetric strong {
-  font-size: 36px;
+  font-size: var(--pb-font-36);
   line-height: 44px;
   font-weight: 700;
   letter-spacing: -1px;
 }
 .reportMetric strong small {
   margin-left: 4px;
-  font-size: 16px;
+  font-size: var(--pb-font-16);
   color: #71717a;
   font-weight: 500;
 }
@@ -119,7 +119,7 @@
 .reportDelta {
   padding: 2px 9px;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   white-space: nowrap;
 }
 .reportDelta.bad {
@@ -211,7 +211,7 @@
   align-items: center;
   min-height: 33px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: #52525b;
 }
 .sentimentRow:hover,
@@ -250,7 +250,7 @@
   padding: 13px 18px;
 }
 .reportReviewPair p {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 24px;
   margin: 7px 0 4px;
 }
@@ -290,7 +290,7 @@
   align-items: center;
   gap: 12px;
   min-height: 42px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: #52525b;
 }
 .reportRisingRow i {
@@ -321,7 +321,7 @@
   border: 1px solid #e4e4e7;
   border-radius: 20px;
   padding: 8px 13px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   white-space: nowrap;
 }
 .reportFilterTabs button[aria-selected='true'] {
@@ -352,7 +352,7 @@
   border: 0;
   background: none;
   color: #18181b;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .reportSpaceFilter {
   display: flex;
@@ -366,7 +366,7 @@
   border-radius: 10px;
   padding: 0 34px 0 12px;
   background: white;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .reportSpaceFilter svg {
   position: absolute;
@@ -383,7 +383,7 @@
   min-width: 960px;
   table-layout: fixed;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .reportListTable th {
   text-align: left;
@@ -503,7 +503,7 @@
   background: white;
   padding: 0 36px 0 12px;
   color: #18181b;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   font-weight: 600;
 }
 .reportWeekSelect svg {
@@ -580,7 +580,7 @@
   align-items: center;
   gap: 16px;
   min-height: 49px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: #52525b;
   border-radius: 5px;
 }
@@ -626,7 +626,7 @@
   font-size: 11px;
 }
 .reportComparisonSummary b {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   font-weight: 600;
 }
 .reportExportDialog {
@@ -636,15 +636,15 @@
 }
 .reportExportDialog > h2 {
   margin: 0 28px;
-  font-size: 20px;
+  font-size: var(--pb-font-20);
   line-height: 28px;
 }
 .reportExportDialog > .pb-workspace-styles-surface {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
 }
 .reportExportSubtitle {
   color: #71717a;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   margin: 4px 28px 21px;
 }
 .reportExportGrid {
@@ -656,7 +656,7 @@
   padding: 24px 28px;
 }
 .reportExportOptions h3 {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   font-weight: 600;
   margin: 0 0 12px;
 }
@@ -665,7 +665,7 @@
   align-items: center;
   min-height: 44px;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .reportExportOption input {
   width: 16px;
@@ -684,7 +684,7 @@
   margin: 0 0 22px;
 }
 .reportOrientation legend {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -706,7 +706,7 @@
   height: 48px;
   border: 1px solid #e4e4e7;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   cursor: pointer;
 }
 .reportOrientation input:checked + span {
@@ -721,7 +721,7 @@
 .reportFilename {
   display: grid;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   font-weight: 600;
 }
 .reportFilename input {
@@ -729,7 +729,7 @@
   border-radius: 10px;
   height: 44px;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   font-weight: 400;
   min-width: 0;
 }
@@ -745,7 +745,7 @@
 }
 .reportPreview > span {
   align-self: start;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: #71717a;
 }
 .reportPreview > small {
@@ -782,7 +782,7 @@
   margin: 12px 0;
 }
 .previewMetrics b {
-  font-size: 15px;
+  font-size: var(--pb-font-15);
 }
 .previewMetrics small {
   font-size: 7px;
@@ -833,7 +833,7 @@
 .reportExportFooter button {
   min-height: 38px;
   border-radius: 9px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 @media (max-width: 1200px) {
   .reportPageHeading {
@@ -844,7 +844,7 @@
     justify-content: end;
   }
   .reportPageHeading h1 {
-    font-size: 24px;
+    font-size: var(--pb-font-24);
   }
   .reportChartGrid {
     grid-template-columns: 1.6fr 1fr;
@@ -912,7 +912,7 @@
     min-height: 115px;
   }
   .reportMetric strong {
-    font-size: 29px;
+    font-size: var(--pb-font-29);
   }
   .reportMetric > div {
     align-items: start;
@@ -953,7 +953,7 @@
     margin-top: 0;
   }
   .reportPageHeading h1 {
-    font-size: 22px;
+    font-size: var(--pb-font-22);
     line-height: 29px;
     letter-spacing: -0.7px;
   }
@@ -981,7 +981,7 @@
     align-items: center;
   }
   .reportMetric strong {
-    font-size: 32px;
+    font-size: var(--pb-font-32);
   }
   .reportFilterTabs {
     width: 100%;
@@ -1059,7 +1059,7 @@
   }
   .reportExportDialog > h2 {
     margin: 0 20px;
-    font-size: 18px;
+    font-size: var(--pb-font-18);
   }
   .reportExportSubtitle {
     margin-left: 20px;
@@ -1131,10 +1131,10 @@
   margin-inline: 34px;
 }
 .reportReviewPair p {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
 }
 .reportListTable {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
 }
 .reportListTable td {
   padding-block: 0;
@@ -1244,11 +1244,11 @@
 .reportSpacePill {
   background: none;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .reportListTable td:last-child b {
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   margin-right: 3px;
 }
 .reportListTable td:last-child b.negativeDelta {
@@ -1361,10 +1361,10 @@
   }
 }
 .reportReviewPair p {
-  font-size: 14px;
+  font-size: var(--pb-font-14);
 }
 .reportReviewPair small {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .reportPageActions {
   align-self: flex-end;

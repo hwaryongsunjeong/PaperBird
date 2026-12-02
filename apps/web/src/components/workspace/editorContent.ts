@@ -1,8 +1,12 @@
+import { reusableBlockContent } from './reusableBlocks';
+import { industryContent } from './industryContent';
 import { findTemplate } from './templateCatalog';
 import type { EditorBlock as PartialBlock } from './editorSchema';
 import { blocks, blockSamples, defaultBody } from './fixtures';
 
 export function blockContent(name: string): PartialBlock[] {
+  const reusable = reusableBlockContent(name);
+  if (reusable) return reusable;
   const text = blockSamples[blocks.indexOf(name)] || name;
   switch (name) {
     case '체크리스트':
@@ -232,5 +236,7 @@ export function documentContent(blocks: PartialBlock[]) {
 }
 
 export function templateDocument(name: string) {
-  return documentContent(legacyBlocks(templateContent(name)));
+  return documentContent(
+    industryContent(name) ?? legacyBlocks(templateContent(name)),
+  );
 }

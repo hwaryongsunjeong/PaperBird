@@ -29,7 +29,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     white-space: nowrap;
   }
   .omokBreadcrumb span {
@@ -49,7 +49,7 @@
     gap: 16px;
   }
   .omokHeaderActions small {
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     color: var(--pb-text-muted);
   }
   .omokLayout {
@@ -70,7 +70,7 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 14px;
+    font-size: var(--pb-font-14);
     font-weight: 700;
     margin: 0 0 14px;
   }
@@ -121,7 +121,7 @@
     gap: 8px;
   }
   .omokRecommendation > div > b {
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     color: #967580;
     white-space: nowrap;
   }
@@ -148,11 +148,11 @@
     background: #ffeded;
   }
   .omokRecommendation > strong {
-    font-size: 15px;
+    font-size: var(--pb-font-15);
     margin: 12px 0 8px;
   }
   .omokRecommendation > p {
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     font-weight: 400;
     line-height: 1.5;
     color: var(--pb-text-muted);
@@ -203,21 +203,21 @@
     border-bottom: 1px solid #dfb5c0;
   }
   .omokDocumentPreview h2 {
-    font-size: 32px;
+    font-size: var(--pb-font-32);
     line-height: 1.4;
     letter-spacing: -0.025em;
     margin: 16px 0 18px;
     overflow-wrap: anywhere;
   }
   .omokDocumentPreview section h3 {
-    font-size: 20px;
+    font-size: var(--pb-font-20);
     line-height: 1.5;
     margin: 18px 0 10px;
   }
   .omokDocumentPreview section p {
     color: var(--pb-text-secondary);
     font-weight: 400;
-    font-size: 15px;
+    font-size: var(--pb-font-15);
     line-height: 1.8;
     margin: 10px 0;
     white-space: pre-wrap;
@@ -250,7 +250,7 @@
     border-bottom: 1px solid var(--pb-border-subtle);
   }
   .omokChatHeader h2 {
-    font-size: 15px;
+    font-size: var(--pb-font-15);
     margin: 0;
   }
   .omokChatHeader p {
@@ -270,7 +270,7 @@
     color: white;
     border-radius: 19px 19px 4px 19px;
     padding: 16px;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     line-height: 1.75;
     white-space: pre-wrap;
   }
@@ -291,7 +291,7 @@
     padding: 14px 16px;
     background: var(--pb-surface-muted);
     border-radius: 4px 20px 20px 20px;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     line-height: 1.8;
   }
   .omokProgressLine {
@@ -310,7 +310,7 @@
     padding: 3px;
   }
   .omokAssistantResponse p {
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     margin: 12px 0 0;
     color: var(--pb-text-tertiary);
   }
@@ -338,7 +338,7 @@
     border: 0;
     border-radius: 0;
     background: transparent;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     line-height: 1.7;
     box-shadow: none;
     outline: none;
@@ -426,7 +426,7 @@
   .omokSaveError {
     margin: 16px 0;
     color: var(--pb-brand);
-    font-size: 13px;
+    font-size: var(--pb-font-13);
   }
   .omokGuide {
     padding: 40px;
@@ -490,7 +490,7 @@
       margin-right: auto;
     }
     .omokDocumentPreview h2 {
-      font-size: 28px;
+      font-size: var(--pb-font-28);
     }
     .omokDocumentMeta {
       align-items: flex-start;
@@ -518,15 +518,15 @@
       padding: 24px 20px;
     }
     .omokDocumentPreview h2 {
-      font-size: 25px;
+      font-size: var(--pb-font-25);
     }
     .omokDocumentPreview section h3 {
-      font-size: 18px;
+      font-size: var(--pb-font-18);
     }
     .omokDocumentPreview section p {
       color: var(--pb-text-secondary);
       font-weight: 400;
-      font-size: 14px;
+      font-size: var(--pb-font-14);
     }
     .omokSkeletonCards {
       gap: 8px;
@@ -544,7 +544,7 @@
       font-size: 11px;
     }
     .omokBreadcrumb {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
     }
   }
 }

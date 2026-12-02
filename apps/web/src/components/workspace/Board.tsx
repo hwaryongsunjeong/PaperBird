@@ -239,7 +239,9 @@ export function Board({ space, base }: { space: string; base: string }) {
               >
                 <header className="mb-3 flex items-center gap-2 px-1 py-2">
                   <Icon className={'size-4 ' + tone} />
-                  <h2 className="m-0 text-[15px] font-bold">{status}</h2>
+                  <h2 className="m-0 text-[var(--pb-font-15)] font-bold">
+                    {status}
+                  </h2>
                   <Badge
                     variant="secondary"
                     className="rounded-full bg-background tabular-nums"

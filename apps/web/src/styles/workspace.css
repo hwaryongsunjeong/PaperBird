@@ -44,7 +44,7 @@
       @apply items-center;
       padding: 12px;
       border-radius: 6px;
-      font-size: 12px;
+      font-size: var(--pb-font-12);
     }
     footer {
       padding: 14px 16px;
@@ -67,7 +67,7 @@
     legend {
       padding: 0;
       margin-bottom: var(--pb-size-8);
-      font-size: var(--pb-size-13);
+      font-size: var(--pb-font-13);
       @apply font-semibold;
     }
     fieldset div {
@@ -99,7 +99,7 @@
     width: 64px;
     height: 64px;
     border-radius: var(--pb-size-18);
-    font-size: var(--pb-size-20);
+    font-size: var(--pb-font-20);
     font-weight: 700;
     color: var(--pb-surface);
   }
@@ -204,7 +204,7 @@
     &[data-view='오목이'] > h1 {
       @apply m-0;
       padding: 18px 28px;
-      font-size: 20px;
+      font-size: var(--pb-font-20);
     }
     .omokStage .tabs {
       @apply grid;
@@ -389,7 +389,7 @@
       margin: 20px 0;
     }
     .prose table {
-      font-size: 13px;
+      font-size: var(--pb-font-13);
     }
     .editorSplit {
       gap: 0 !important;
@@ -412,7 +412,7 @@
       border: 0 !important;
     }
     .documentStage input {
-      font-size: 28px !important;
+      font-size: var(--pb-font-28) !important;
       font-weight: 750;
     }
     .documentStage textarea {
@@ -428,7 +428,7 @@
       @apply overflow-hidden;
     }
     &[data-view='통합 검색'] h1 {
-      font-size: 18px;
+      font-size: var(--pb-font-18);
       color: var(--pb-text-muted);
     }
     &[data-view='통합 검색'] .toolbar,
@@ -471,17 +471,17 @@
       color: inherit;
     }
     h1 {
-      font-size: var(--pb-size-32);
+      font-size: var(--pb-font-32);
       line-height: 1.2;
       font-weight: 800;
       letter-spacing: -0.02em;
       margin: 12px 0 24px;
     }
     h2 {
-      font-size: var(--pb-size-17);
+      font-size: var(--pb-font-17);
     }
     h3 {
-      font-size: var(--pb-size-15);
+      font-size: var(--pb-font-15);
     }
     p {
       line-height: 1.65;
@@ -589,7 +589,7 @@
       background: var(--pb-brand-soft);
       color: var(--pb-brand);
       border-radius: 999px;
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       padding: 3px 10px;
       @apply font-semibold;
     }
@@ -626,7 +626,7 @@
       border-bottom: 1px solid var(--pb-border-subtle);
     }
     th {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       color: var(--pb-text-muted);
     }
     .paper {
@@ -692,7 +692,7 @@
     }
     @media (max-width: 600px) {
       h1 {
-        font-size: 26px;
+        font-size: var(--pb-font-26);
       }
       .report-grid {
         @apply grid-cols-1;
@@ -736,7 +736,7 @@
       gap: 12px;
     }
     .templateBanner h2 {
-      font-size: 22px;
+      font-size: var(--pb-font-22);
     }
     .gallery {
       gap: 20px;
@@ -749,7 +749,7 @@
       place-items: center;
     }
     .gallery.blocks .snippet {
-      font-size: 13px;
+      font-size: var(--pb-font-13);
       padding: 14px;
     }
     .gallery .sheet {
@@ -791,7 +791,7 @@
       overflow-wrap: anywhere;
     }
     .documentStage article.paper h2 {
-      font-size: 28px;
+      font-size: var(--pb-font-28);
       margin: 14px 0 24px;
     }
     .documentStage .field:has(input) {
@@ -804,7 +804,7 @@
       padding: 0;
     }
     .documentStage .paperMeta {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       color: var(--pb-text-muted);
     }
     .editorToolbar {
@@ -819,7 +819,7 @@
       border-radius: 8px;
     }
     .prose table {
-      font-size: 13px;
+      font-size: var(--pb-font-13);
     }
     .prose th,
     .prose td {
@@ -921,7 +921,7 @@
       border-color: var(--pb-brand);
     }
     .recommendations span {
-      font-size: 13px;
+      font-size: var(--pb-font-13);
       color: var(--pb-text-muted);
     }
     .skeletonCards i {
@@ -951,7 +951,7 @@
       height: 88px;
     }
     .profileCard > [data-slot='avatar'] > span {
-      font-size: 28px;
+      font-size: var(--pb-font-28);
     }
     .profileCard .chip {
       margin: 8px auto;
@@ -1052,7 +1052,7 @@
       text-align: center;
       color: var(--pb-text-muted);
       margin: 16px auto;
-      font-size: 13px;
+      font-size: var(--pb-font-13);
     }
     .reportFilters + .scroll a,
     .discoveryRow a {
@@ -1080,7 +1080,7 @@
       height: clamp(160px, 15vw, 280px);
     }
     .report-grid[data-print='주요 지표'] h2 {
-      font-size: 32px;
+      font-size: var(--pb-font-32);
     }
     .report-grid[data-print='주요 지표'] article {
       padding: 16px 20px;
@@ -1111,7 +1111,7 @@
     }
     .dayGroup {
       background: var(--pb-surface-muted);
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       color: var(--pb-text-muted);
     }
     .discoveryRow[data-read='false'] {
@@ -1140,7 +1140,7 @@
       width: auto;
       max-width: 100%;
       padding: 6px 8px;
-      font-size: 13px;
+      font-size: var(--pb-font-13);
     }
     .searchNote {
       margin: 16px 0;
@@ -1201,7 +1201,7 @@
     .blockTasks,
     .miniCode,
     .miniTable {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       line-height: 1.8;
     }
     .miniCode {

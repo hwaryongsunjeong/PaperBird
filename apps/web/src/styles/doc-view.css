@@ -26,7 +26,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
 }
 .docViewBreadcrumb a,
 .docViewBreadcrumb > span {
@@ -62,7 +62,7 @@
   color: var(--pb-approved-fg);
 }
 .docViewMetadata {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: var(--pb-text-muted);
   white-space: nowrap;
 }
@@ -79,7 +79,7 @@
   padding: 0 16px;
   border-radius: 11px;
   box-shadow: none;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
 }
 .docViewHeaderActions .docRejectButton {
   color: var(--pb-rejected-fg);
@@ -90,7 +90,7 @@
   background: var(--pb-rejected-bg);
 }
 .docViewStateNote {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: var(--pb-text-muted);
 }
 .docViewLayout {
@@ -116,7 +116,7 @@
 .docViewType {
   display: inline-flex;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 18px;
   padding: 3px 9px;
   background: var(--pb-surface-muted);
@@ -127,7 +127,7 @@
   color: var(--pb-improvement-fg);
 }
 .pb-workspace-styles-surface .docViewPaper > h2 {
-  font-size: 28px;
+  font-size: var(--pb-font-28);
   line-height: 38px;
   margin: 20px 0 16px;
   font-weight: 750;
@@ -135,7 +135,7 @@
 }
 .docViewPaper .paperbird-editor .bn-editor {
   padding: 0;
-  font-size: 14px;
+  font-size: var(--pb-font-14);
   line-height: 24px;
   color: var(--pb-text-secondary);
 }
@@ -147,7 +147,7 @@
   margin: 0 0 12px;
 }
 .pb-workspace-styles-surface .docViewPaper .bn-block-content h2 {
-  font-size: 18px;
+  font-size: var(--pb-font-18);
   line-height: 26px;
   margin: 0;
   font-weight: 700;
@@ -181,7 +181,7 @@
   border: 1px solid var(--pb-border);
   border-radius: 10px;
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--pb-font-14);
 }
 .docViewPaper .paperbird-editor table th,
 .docViewPaper .paperbird-editor table td {
@@ -193,7 +193,7 @@
   line-height: 24px;
 }
 .docViewPaper .paperbird-editor table p {
-  font-size: 14px;
+  font-size: var(--pb-font-14);
   line-height: 24px;
   margin: 0;
   padding: 0;
@@ -233,11 +233,11 @@
   background: var(--pb-rejected-bg);
   border-radius: 10px;
   color: var(--pb-rejected-fg);
-  font-size: 13px;
+  font-size: var(--pb-font-13);
 }
 .docCurrentReason h3 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--pb-font-14);
 }
 .docCurrentReason p,
 .docRejectionHistory p {
@@ -272,7 +272,7 @@
   border-bottom: 1px solid var(--pb-border-subtle);
 }
 .docComments > header h2 {
-  font-size: 14px;
+  font-size: var(--pb-font-14);
   line-height: 20px;
   font-weight: 700;
   margin: 0;
@@ -312,7 +312,7 @@
   gap: 7px;
   min-height: 22px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .docCommentMeta b {
   font-weight: 650;
@@ -338,14 +338,14 @@
   color: var(--pb-text-disabled);
 }
 .docThreadEntry p {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   line-height: 23px;
   margin: 5px 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .docThreadEntry sup {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: #c18a12;
   vertical-align: baseline;
   margin-right: 2px;
@@ -368,7 +368,7 @@
   position: static;
 }
 .docNoComments {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   color: var(--pb-text-muted);
 }
 .docCommentComposer {
@@ -385,7 +385,7 @@
   box-shadow: 0 0 0 2px var(--pb-brand-soft);
 }
 .pb-workspace-styles-surface .docCommentInput textarea {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 20px;
   min-height: 48px;
   height: 48px;
@@ -413,7 +413,7 @@
   color: var(--pb-text-disabled);
 }
 .docCommentInput footer button {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   height: 36px;
   min-height: 36px;
   padding: 0 14px;
@@ -425,15 +425,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: var(--pb-text-muted);
   margin-bottom: 8px;
 }
 .docReplyingTo button {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
 }
 .docViewError {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   line-height: 20px;
   color: var(--pb-brand);
   margin: 12px 0 0;
@@ -448,7 +448,7 @@
   border-radius: 12px;
   background: var(--pb-text-primary);
   color: white;
-  font-size: 14px;
+  font-size: var(--pb-font-14);
   z-index: 60;
 }
 .docReviewDialog {
@@ -460,13 +460,13 @@
   gap: 0;
 }
 .docReviewDialog [data-slot='dialog-title'] {
-  font-size: 20px;
+  font-size: var(--pb-font-20);
   line-height: 28px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 .docReviewDialog [data-slot='dialog-description'] {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   line-height: 23px;
   color: var(--pb-text-muted);
   margin: 8px 0 18px;
@@ -474,7 +474,7 @@
 }
 .docReasonLabel {
   display: block;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   line-height: 18px;
   font-weight: 600;
   margin-bottom: 8px;
@@ -489,7 +489,7 @@
   margin-bottom: 8px;
 }
 .docReasonChips button {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 18px;
   border-radius: 100px;
   height: 32px;
@@ -508,7 +508,7 @@
   border: 1px solid var(--pb-border);
   border-radius: 12px;
   resize: vertical;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   line-height: 24px;
 }
 .docReviewDialog textarea:focus-visible {
@@ -516,7 +516,7 @@
   outline-offset: 2px;
 }
 .docReasonCount {
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   color: var(--pb-text-disabled);
   text-align: right;
   margin: 6px 0 18px;
@@ -532,7 +532,7 @@
   height: 40px;
   border-radius: 10px;
   box-shadow: none;
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   padding: 0 16px;
 }
 .docReviewActions .docRejectSubmit {
@@ -569,12 +569,12 @@
 }
 .docDeliveredReason b {
   display: block;
-  font-size: 12px;
+  font-size: var(--pb-font-12);
   line-height: 16px;
   color: var(--pb-text-muted);
 }
 .docDeliveredReason p {
-  font-size: 13px;
+  font-size: var(--pb-font-13);
   line-height: 24px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -642,7 +642,7 @@
   }
   .docViewBreadcrumb {
     grid-column: 2 / -1;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     gap: 6px;
   }
   .docViewBreadcrumb strong {
@@ -675,11 +675,11 @@
     min-height: 0;
   }
   .pb-workspace-styles-surface .docViewPaper > h2 {
-    font-size: 24px;
+    font-size: var(--pb-font-24);
     line-height: 34px;
   }
   .docViewPaper .paperbird-editor .bn-editor {
-    font-size: 13px;
+    font-size: var(--pb-font-13);
   }
   .docComments > header,
   .docCommentList {
@@ -725,7 +725,7 @@
   margin: 18px 0 18px;
 }
 .docViewPaper .paperbird-editor .bn-inline-content {
-  font-size: 14px;
+  font-size: var(--pb-font-14);
   line-height: 24px;
 }
 .docViewPaper
@@ -784,7 +784,7 @@
   }
 }
 .docThreadEntry p {
-  font-size: 14px;
+  font-size: var(--pb-font-14);
 }
 .docViewPaper [data-style-type='backgroundColor'][data-value='yellow'] {
   background: #fff0ba;

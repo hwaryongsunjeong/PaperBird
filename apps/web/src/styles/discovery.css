@@ -24,7 +24,7 @@
     border-radius: 999px;
     background: white;
     padding: 6px 14px;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     line-height: 20px;
     font-weight: 400;
     white-space: nowrap;
@@ -49,13 +49,13 @@
     color: var(--pb-text-muted);
   }
   .discoveryEmpty h2 {
-    font-size: 18px;
+    font-size: var(--pb-font-18);
     color: var(--pb-text-primary);
     overflow-wrap: anywhere;
     margin: 0;
   }
   .discoveryEmpty p {
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     margin: 0;
   }
   @media (max-width: 760px) {
@@ -91,7 +91,7 @@
     flex: 1;
     width: 100%;
     min-width: 0;
-    font-size: 18px;
+    font-size: var(--pb-font-18);
     font-weight: 600;
     outline: none;
     box-shadow: none;
@@ -104,7 +104,7 @@
     background: none;
     border: 0;
     min-height: 32px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     font-weight: 400;
     color: #a1a1aa;
     white-space: nowrap;
@@ -125,7 +125,7 @@
   }
   .discoveryRecent p {
     margin: 0 8px 8px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     color: var(--pb-text-muted);
   }
   .discoveryRecent button {
@@ -138,7 +138,7 @@
     border-radius: 8px;
     text-align: left;
     background: transparent;
-    font-size: 14px;
+    font-size: var(--pb-font-14);
   }
   .discoveryRecent button:hover {
     background: var(--pb-surface-muted);
@@ -163,7 +163,7 @@
     min-height: 36px;
     padding: 6px 10px;
     border-radius: 11px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     font-weight: 500;
     background: white;
   }
@@ -209,14 +209,14 @@
   }
   .discoveryResult h2 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--pb-font-14);
     line-height: 22px;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
   .discoveryResult p {
     margin: 2px 0 6px;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     line-height: 20px;
     color: var(--pb-text-tertiary);
     overflow-wrap: anywhere;
@@ -231,7 +231,7 @@
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     color: #a1a1aa;
   }
   .discoveryStatus {
@@ -245,7 +245,7 @@
   .discoverySearchNote {
     margin: 14px 0 0;
     color: #a1a1aa;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
   }
   @media (max-width: 760px) {
     .discoverySearchForm {
@@ -253,7 +253,7 @@
       gap: 10px;
     }
     .discoverySearchForm input {
-      font-size: 16px;
+      font-size: var(--pb-font-16);
     }
     .searchClose span {
       display: none;
@@ -291,16 +291,16 @@
   .notificationHeading small {
     display: block;
     line-height: 18px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     color: var(--pb-text-muted);
   }
   .notificationHeading h2 {
-    font-size: 26px;
+    font-size: var(--pb-font-26);
     line-height: 32px;
     margin: 6px 0 2px;
   }
   .notificationHeading p {
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     color: var(--pb-text-muted);
     margin: 0;
   }
@@ -313,7 +313,7 @@
   .notificationHeading a {
     min-height: 40px;
     padding-inline: 14px;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
   }
   .notificationFilters {
     margin-bottom: 18px;
@@ -329,7 +329,7 @@
     background: #f9f9fb;
     padding: 9px 18px;
     line-height: 18px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     font-weight: 500;
     color: var(--pb-text-muted);
     border-bottom: 1px solid var(--pb-border-subtle);
@@ -398,7 +398,7 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 0;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     line-height: 16px;
   }
   .notificationCopy time {
@@ -422,7 +422,7 @@
   }
   .notificationCopy h4 {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--pb-font-14);
     line-height: 20px;
     font-weight: 400;
     overflow-wrap: anywhere;
@@ -432,7 +432,7 @@
   }
   .notificationCopy p {
     margin: 1px 0 0;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     line-height: 18px;
     color: var(--pb-text-muted);
     overflow-wrap: anywhere;
@@ -443,7 +443,7 @@
     border-radius: 11px;
     padding: 8px 14px;
     background: white;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     font-weight: 500;
   }
   .notificationUnread {

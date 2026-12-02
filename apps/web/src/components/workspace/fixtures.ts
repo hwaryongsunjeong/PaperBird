@@ -1,3 +1,4 @@
+import { reusableBlocks } from './reusableBlocks';
 import { templateCatalog } from './templateCatalog';
 export { templateCatalog };
 export const templates = templateCatalog.map((item) => item.name);
@@ -14,6 +15,7 @@ export const blocks = [
   '펼치기',
   '인용',
   '코드 블록',
+  ...reusableBlocks.map((item) => item.name),
 ];
 export const blockGroups = [
   '패널',
@@ -28,6 +30,7 @@ export const blockGroups = [
   '표·레이아웃',
   '텍스트',
   '텍스트',
+  ...reusableBlocks.map((item) => item.group),
 ];
 export const blockSamples = [
   '이번 주 배포는 12/1 점검 이후 진행돼요.',
@@ -42,6 +45,7 @@ export const blockSamples = [
   '상세 로그 보기',
   '저사양 기기에서 프레임이 많이 떨어져요.',
   '// 서버 점검 로그',
+  ...reusableBlocks.map((item) => item.description),
 ];
 export const people = ['이승열', '정하린', '김지훈', '안유진', '박서준'];
 export const defaultBody = `1. 이번 주 요약

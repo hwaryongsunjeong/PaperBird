@@ -4,7 +4,7 @@
     margin: auto;
     padding: clamp(20px, 5vw, 64px);
     h1 {
-      font-size: 32px;
+      font-size: var(--pb-font-32);
       margin-bottom: 4px;
     }
     header p {
@@ -29,7 +29,7 @@
       border-bottom: 1px solid var(--pb-border);
     }
     th {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       color: var(--pb-text-muted);
     }
     small {
@@ -42,7 +42,7 @@
     }
     span {
       white-space: nowrap;
-      font-size: 13px;
+      font-size: var(--pb-font-13);
     }
     @media (max-width: 620px) {
       table,
@@ -69,7 +69,7 @@
       td[data-label]::before {
         content: attr(data-label) ' · ';
         color: var(--pb-text-muted);
-        font-size: 12px;
+        font-size: var(--pb-font-12);
       }
     }
   }
@@ -87,7 +87,7 @@
     text-align: left;
     cursor: pointer;
     color: var(--pb-brand);
-    font-size: 12px;
+    font-size: var(--pb-font-12);
   }
   .directoryReference button:hover {
     background: var(--pb-surface-muted);
@@ -102,11 +102,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
   }
   .designCompareControls a {
     color: var(--pb-brand);
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     margin-left: auto;
   }
   .designCompareNote {
@@ -115,7 +115,7 @@
     background: #fbf5e6;
     color: #805817;
     border-radius: 10px;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
   }
   .designCompareScroll {
     overflow: auto;
@@ -136,7 +136,7 @@
     min-width: 0;
   }
   .designCompareColumns figcaption {
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     font-weight: 600;
     padding: 0 0 10px;
   }

@@ -17,14 +17,14 @@
     width: min(760px, calc(100% - 48px));
     margin: var(--pb-size-72) auto;
     h1 {
-      font-size: var(--pb-size-32);
+      font-size: var(--pb-font-32);
     }
     section {
       border-top: 1px solid var(--pb-border);
       padding: var(--pb-size-16) 0;
     }
     h2 {
-      font-size: var(--pb-size-17);
+      font-size: var(--pb-font-17);
     }
     aside {
       background: var(--pb-retrospective-bg);
@@ -44,7 +44,7 @@
       gap: 48px;
     }
     .hero h1 {
-      font-size: clamp(32px, 3vw, 52px);
+      font-size: clamp(var(--pb-font-32), 3vw, var(--pb-font-52));
       margin: 16px 0;
     }
     .hero button[aria-pressed='true'] {
@@ -59,7 +59,7 @@
     .body > h2 {
       @apply text-center;
       margin: 100px 0 40px;
-      font-size: 32px;
+      font-size: var(--pb-font-32);
     }
     .storageMap {
       @apply flex;
@@ -92,7 +92,7 @@
       color: white;
       border-radius: 20px;
       padding: 4px 12px;
-      font-size: 13px;
+      font-size: var(--pb-font-13);
     }
     .cards .card {
       padding: 36px 28px;
@@ -101,7 +101,7 @@
       align-items: stretch;
     }
     .cards h3 {
-      font-size: 38px;
+      font-size: var(--pb-font-38);
       margin: 30px 0 10px;
     }
     .cards ul {
@@ -169,7 +169,7 @@
       @apply flex;
       @apply items-center;
       gap: 8px;
-      font-size: 20px;
+      font-size: var(--pb-font-20);
     }
     nav,
     .actions {
@@ -208,12 +208,12 @@
       border-radius: 12px;
     }
     h1 {
-      font-size: clamp(32px, 4vw, 60px);
+      font-size: clamp(var(--pb-font-32), 4vw, var(--pb-font-60));
       letter-spacing: -0.04em;
       line-height: 1.15;
     }
     h2 {
-      font-size: 24px;
+      font-size: var(--pb-font-24);
     }
     .cards {
       @apply grid;
@@ -234,7 +234,7 @@
       max-width: 1100px;
     }
     .columns h1 {
-      font-size: 36px;
+      font-size: var(--pb-font-36);
     }
     .columns .primary {
       @apply w-full;
@@ -371,7 +371,7 @@
     padding: 22px 0;
   }
   .missingPage section h1 {
-    font-size: clamp(26px, 2.4vw, 44px);
+    font-size: clamp(var(--pb-font-26), 2.4vw, var(--pb-font-44));
   }
   .missingPage section p {
     line-height: 1.8;
@@ -413,7 +413,7 @@
   }
   .pb-components-policy-page-article .policyDate {
     color: var(--pb-text-muted);
-    font-size: 13px;
+    font-size: var(--pb-font-13);
   }
   .pb-components-policy-page-article h1 {
     margin-bottom: 8px;
@@ -433,14 +433,14 @@
     > a {
       text-decoration: none;
       color: #18181b;
-      font-size: 22px;
+      font-size: var(--pb-font-22);
       letter-spacing: -0.6px;
     }
     nav {
       gap: 28px;
     }
     nav a {
-      font-size: 13px;
+      font-size: var(--pb-font-13);
       color: #71717a;
       text-decoration: none;
       font-weight: 600;
@@ -465,7 +465,7 @@
   .policyContents {
     position: relative;
     color: var(--pb-text-muted);
-    font-size: 12px;
+    font-size: var(--pb-font-12);
   }
   .policyContents summary {
     cursor: pointer;
@@ -493,11 +493,11 @@
   }
   .pb-components-policy-page-article {
     color: #52525b;
-    font-size: 14px;
+    font-size: var(--pb-font-14);
     line-height: 28px;
   }
   .pb-components-policy-page-article h1 {
-    font-size: 36px;
+    font-size: var(--pb-font-36);
     color: #18181b;
     line-height: 44px;
   }
@@ -509,14 +509,14 @@
     padding: 11px 14px;
     color: #9a6700;
     background: #fbf5e6;
-    font-size: 12px;
+    font-size: var(--pb-font-12);
     line-height: 20px;
     border-radius: 12px;
     margin-bottom: 32px;
   }
   .pb-components-policy-page-article > p:not(.policyDate) {
     margin: 0 0 32px;
-    font-size: 15px;
+    font-size: var(--pb-font-15);
     line-height: 30px;
   }
   .pb-components-policy-page-article section {
@@ -525,7 +525,7 @@
   }
   .pb-components-policy-page-article section h2 {
     color: #18181b;
-    font-size: 18px;
+    font-size: var(--pb-font-18);
     line-height: 26px;
     margin: 0 0 10px;
   }
@@ -551,7 +551,7 @@
   }
   .pb-public-pricing-page details summary::after {
     content: '+';
-    font-size: 22px;
+    font-size: var(--pb-font-22);
   }
   .pb-public-pricing-page details[open] summary::after {
     content: '−';
@@ -585,13 +585,13 @@
       flex-wrap: wrap;
     }
     .pb-components-policy-page-header nav a {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
     }
     .pb-components-policy-page-article {
       margin: 36px auto;
     }
     .pb-components-policy-page-article h1 {
-      font-size: 28px;
+      font-size: var(--pb-font-28);
     }
   }
 }
@@ -628,7 +628,7 @@
     transform: rotate(2deg);
   }
   .missingPage section p {
-    font-size: 18px;
+    font-size: var(--pb-font-18);
     line-height: 1.8;
     margin: 20px 0 52px;
   }
@@ -642,7 +642,7 @@
     min-height: 52px;
     min-width: 124px;
     justify-content: center;
-    font-size: 14px;
+    font-size: var(--pb-font-14);
     font-weight: 600;
     border-radius: 14px;
   }
@@ -651,7 +651,7 @@
       padding: 20px;
     }
     .missingPage section p {
-      font-size: 15px;
+      font-size: var(--pb-font-15);
       margin-bottom: 32px;
     }
   }

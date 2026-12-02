@@ -1,3 +1,5 @@
+import { TemplateThumbnail } from './TemplateThumbnail';
+import type { TemplateContent } from './customTemplates';
 import { blockSamples, templateCatalog } from './fixtures';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import {
@@ -24,6 +26,7 @@ const tones = [
 ];
 export function GalleryCard({
   id,
+  content,
   name,
   template,
   index,
@@ -33,6 +36,7 @@ export function GalleryCard({
   toggleStar,
 }: {
   id?: string;
+  content?: TemplateContent;
   name: string;
   template: boolean;
   index: number;
@@ -55,19 +59,8 @@ export function GalleryCard({
         aria-pressed={selected}
       >
         <div className="preview" aria-hidden>
-          {template ? (
-            <div className="sheet">
-              <i style={{ background: tone, width: '38%' }} />
-              <i />
-              {(item?.previewSections ?? ['개요', '본문', '다음 단계']).map(
-                (heading, line) => (
-                  <i
-                    key={heading}
-                    style={{ width: [90, 72, 84, 55, 68][line % 5] + '%' }}
-                  />
-                ),
-              )}
-            </div>
+          {content && (template || index >= 12) ? (
+            <TemplateThumbnail content={content} name={name} tone={tone} />
           ) : index === 4 ? (
             <div className="blockLabels">
               {['진행 중', '검토대기', '완료', '반려'].map((label, i) => (

@@ -1,4 +1,5 @@
 'use client';
+import { findIndustryTemplate } from './industryTemplates';
 import { Button } from '../ui/button';
 import { useStored } from './useStored';
 import { GalleryCard } from './GalleryCard';
@@ -17,7 +18,7 @@ import {
   templateId,
   templateSearchText,
 } from './templateCatalog';
-import { blockGroups, blocks, templateCatalog } from './fixtures';
+import { blockGroups, blockSamples, blocks, templateCatalog } from './fixtures';
 import { useCustomTemplates } from './useCustomTemplates';
 import {
   customTemplate,
@@ -100,6 +101,8 @@ export function Library({
             (space === 'demo' && findTemplate(id)?.author === '이승열')))
       );
     if (selected === 'Popular') return (findTemplate(id)?.uses ?? 0) >= 20;
+    if (template && !['All', 'My Templates', 'Popular'].includes(selected))
+      return (findIndustryTemplate(id)?.category ?? '공통 업무') === selected;
     return (
       template ||
       selected === '전체' ||
@@ -115,7 +118,7 @@ export function Library({
             customTemplate(custom, id)?.name,
             customTemplate(custom, id)?.description,
           ].join(' ')
-        : id
+        : [id, blockSamples[blocks.indexOf(id)]].join(' ')
       )
         .toLocaleLowerCase()
         .includes(query) && inTab(id, tab),
@@ -180,8 +183,25 @@ export function Library({
     });
   }
   const tabs = template
-    ? ['All', 'My Templates', 'Popular']
-    : ['전체', '패널', '작업·상태', '표·레이아웃', '텍스트', '별표'];
+    ? [
+        'All',
+        'My Templates',
+        'Popular',
+        '게임 기획',
+        '개발·QA',
+        '라이브 운영',
+        '공통 업무',
+        '인사·운영',
+      ]
+    : [
+        '전체',
+        '패널',
+        '작업·상태',
+        '표·레이아웃',
+        '텍스트',
+        '게임 업무',
+        '별표',
+      ];
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
       <div className="libraryHead">
@@ -272,6 +292,11 @@ export function Library({
           {filtered.map((id) => (
             <GalleryCard
               id={id}
+              content={
+                template
+                  ? libraryContent(id, custom)
+                  : documentContent(blockContent(id))
+              }
               name={nameOf(id)}
               template={template}
               index={items.indexOf(id)}

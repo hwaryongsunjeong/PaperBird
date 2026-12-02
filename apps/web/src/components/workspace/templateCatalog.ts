@@ -1,3 +1,4 @@
+import { industryTemplates } from './industryTemplates';
 export const templateCatalog = [
   {
     id: 'weekly-report',
@@ -143,6 +144,20 @@ export const templateCatalog = [
     uses: 7,
     aliases: ['업데이트 일정'],
   },
+  ...industryTemplates.map((item) => ({
+    id: item.id,
+    name: item.name,
+    kind: item.category,
+    label: item.category,
+    description: item.description,
+    author: 'PaperBird',
+    color: item.scope === 'game' ? '#7A1F2E' : '#2B6CB0',
+    background: item.scope === 'game' ? '#F6E7EA' : '#EAF3FB',
+    previewSections: item.previewSections,
+    uses: 0,
+    aliases: [] as string[],
+    usable: true,
+  })),
 ];
 
 export function findTemplate(value: string) {

@@ -26,7 +26,8 @@ import { WorkspaceDialog } from './WorkspaceDialog';
 import { UserAvatar } from '../UserAvatar';
 import { useStored } from './useStored';
 import { templateCatalog, templateId } from './templateCatalog';
-import { blocks } from './fixtures';
+import { blocks, blockSamples } from './fixtures';
+import { TemplateThumbnail } from './TemplateThumbnail';
 import { libraryContent, type CustomTemplate } from './customTemplates';
 import type { Doc } from './useDocument';
 import { initialReviewMembers, type ReviewMember } from './reviewMembers';
@@ -117,7 +118,8 @@ export function EditorSidebar({
           : true;
   const filtered = items.filter(
     (item) =>
-      item.name
+      [item.name, item.description, item.label]
+        .join(' ')
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase()) &&
       matchesFilter(item, filter),
@@ -360,9 +362,15 @@ export function EditorSidebar({
                   </p>
                   <div className="writeBlockChoices">
                     {blocks
-                      .filter((name) => name.includes(query))
+                      .filter((name) =>
+                        [name, blockSamples[blocks.indexOf(name)]]
+                          .join(' ')
+                          .toLocaleLowerCase()
+                          .includes(query.trim().toLocaleLowerCase()),
+                      )
                       .map((name) => {
-                        const Icon = blockIcons[blocks.indexOf(name)];
+                        const Icon =
+                          blockIcons[blocks.indexOf(name)] ?? FileText;
                         return (
                           <button
                             type="button"
@@ -376,9 +384,12 @@ export function EditorSidebar({
                         );
                       })}
                   </div>
-                  {!blocks.some((name) => name.includes(query)) && (
-                    <p className="writePanelHint">맞는 블록이 없어요</p>
-                  )}
+                  {!blocks.some((name) =>
+                    [name, blockSamples[blocks.indexOf(name)]]
+                      .join(' ')
+                      .toLocaleLowerCase()
+                      .includes(query.trim().toLocaleLowerCase()),
+                  ) && <p className="writePanelHint">맞는 블록이 없어요</p>}
                   <Link
                     className="writeBlockPreviewLink"
                     href={base + '/blocks'}
@@ -411,21 +422,11 @@ export function EditorSidebar({
             <small>미리보기</small>
           </div>
           <div className="writePreviewSheet">
-            <article>
-              <h3>{selectedPreview.name}</h3>
-              {(selectedPreview.previewSections.length
-                ? selectedPreview.previewSections
-                : (libraryContent(selectedPreview.id, custom).sections?.map(
-                    (section) => section.heading,
-                  ) ?? ['내용'])
-              ).map((heading, index) => (
-                <section key={index}>
-                  <h4>{heading || '내용'}</h4>
-                  <i />
-                  <i />
-                </section>
-              ))}
-            </article>
+            <TemplateThumbnail
+              name={selectedPreview.name}
+              tone={selectedPreview.color}
+              content={libraryContent(selectedPreview.id, custom)}
+            />
           </div>
         </aside>
       )}

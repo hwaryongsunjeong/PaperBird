@@ -112,7 +112,7 @@
     }
     .libraryPreviewTitle h2 {
       margin: 0;
-      font-size: 20px;
+      font-size: var(--pb-font-20);
       overflow-wrap: anywhere;
     }
     .libraryPreview > p {
@@ -140,7 +140,7 @@
     }
     .libraryPreviewMeta {
       color: var(--pb-text-muted);
-      font-size: 12px;
+      font-size: var(--pb-font-12);
     }
     .libraryPreviewActions {
       margin: 0;
@@ -156,7 +156,7 @@
     .blockTasks {
       display: grid;
       gap: 6px;
-      font-size: 12px;
+      font-size: var(--pb-font-12);
     }
     .blockTasks > div {
       display: flex;
@@ -185,7 +185,7 @@
       border-radius: 10px;
       background: white;
       border: 1px solid var(--pb-border);
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       width: 100%;
     }
     .miniDecision > span {
@@ -199,7 +199,7 @@
       gap: 8px;
       border-left: 3px solid var(--pb-brand);
       padding: 8px 14px;
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       font-style: italic;
     }
     .miniColumns > div {
@@ -286,7 +286,7 @@
     }
     .libraryHead p {
       margin: 0;
-      font-size: 13px;
+      font-size: var(--pb-font-13);
       line-height: 20px;
     }
     .libraryHead > div {
@@ -362,11 +362,11 @@
       gap: 2px;
     }
     .gallery footer h3 {
-      font-size: 15px;
+      font-size: var(--pb-font-15);
       line-height: 24px;
     }
     .gallery footer > small:last-child {
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       line-height: 18px;
     }
     .gallery .blockLabels > span {
@@ -396,7 +396,7 @@
     }
     .gallery.blocks .snippet {
       padding: 12px 14px;
-      font-size: 12px;
+      font-size: var(--pb-font-12);
       border-radius: 10px;
     }
     .gallery.blocks .miniTable {
@@ -431,7 +431,7 @@
   .libraryFilters [role='tab'] {
     height: 38px;
     flex: none;
-    font-size: 13px;
+    font-size: var(--pb-font-13);
     padding: 0 14px;
     border: 1px solid var(--pb-border);
     box-shadow: none;
@@ -451,5 +451,148 @@
     background: #f5f5f7;
     border-radius: 16px;
     color: #71717a;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .libraryPreview {
+    animation: pb-library-reveal 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes pb-library-reveal {
+    from {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
+
+@layer components {
+  .pb-workspace-gallery-card-tile .preview:has(.templateThumb) {
+    padding: 18px 22px 0;
+    overflow: hidden;
+  }
+  .templateThumb {
+    width: 100%;
+    min-height: 180px;
+    padding: 14px;
+    border: 1px solid #ececef;
+    border-radius: 8px 8px 0 0;
+    background: white;
+    box-shadow: 0 2px 10px #18181b0a;
+    text-align: left;
+    color: #52525b;
+    overflow: hidden;
+  }
+  .thumbKicker {
+    color: var(--thumb-tone);
+    font-size: 7px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .thumbTitle {
+    display: block;
+    font-size: 10px;
+    color: #27272a;
+    line-height: 1.4;
+    margin-bottom: 9px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .thumbHeading,
+  .thumbSectionList b {
+    font-size: 7px;
+    display: block;
+    line-height: 1.5;
+  }
+  .thumbLines {
+    display: grid;
+    gap: 3px;
+    margin: 5px 0 8px;
+  }
+  .templateThumb i {
+    display: block;
+    height: 3px;
+    width: 88%;
+    background: #e7e7eb;
+    border-radius: 2px;
+  }
+  .templateThumb i:last-child {
+    width: 66%;
+  }
+  .templateThumb table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 5px 0;
+  }
+  .templateThumb td {
+    border: 1px solid #e6e6eb;
+    font-size: 6px;
+    height: 15px;
+    padding: 2px 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .templateThumb tr:first-child {
+    background: color-mix(in srgb, var(--thumb-tone) 9%, white);
+    color: var(--thumb-tone);
+    font-weight: 700;
+  }
+  .thumbCanvas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .thumbCanvas section {
+    min-height: 47px;
+    padding: 6px;
+    background: color-mix(in srgb, var(--thumb-tone) 5%, white);
+    border: 1px solid #ececef;
+    border-radius: 3px;
+  }
+  .thumbCanvas b {
+    display: block;
+    font-size: 7px;
+    line-height: 1.4;
+    margin-bottom: 6px;
+    color: var(--thumb-tone);
+  }
+  .thumbCanvas i {
+    margin-top: 3px;
+  }
+  .thumbChecks {
+    margin-top: 8px;
+    display: grid;
+    gap: 4px;
+  }
+  .thumbChecks div {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .thumbChecks span {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: 1px solid #c6c6ce;
+    border-radius: 2px;
+  }
+  .thumbSectionList > div {
+    margin: 7px 0;
+  }
+  .thumbSectionList i {
+    margin-top: 4px;
+  }
+  .libraryFilters .tabs {
+    row-gap: 8px;
   }
 }
