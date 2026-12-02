@@ -24,8 +24,12 @@ export type DocComment = {
   author: string;
   role: string;
   text: string;
+  createdAt?: string;
+  replyTo?: string;
+  kind?: 'rejection';
 };
 export type Doc = {
+  author?: string;
   title: string;
   body: string;
   sections?: { heading: string; blocks: PartialBlock[] }[];
@@ -65,6 +69,20 @@ export function transition(
     reviewer,
     history,
     reason: target === '반려' ? reason.trim() : '',
+    comments:
+      target === '반려'
+        ? [
+            ...doc.comments,
+            {
+              id: crypto.randomUUID(),
+              author: reviewer,
+              role: '리뷰어',
+              text: reason.trim(),
+              kind: 'rejection',
+              createdAt: new Date().toISOString(),
+            },
+          ]
+        : doc.comments,
   };
 }
 
@@ -135,6 +153,10 @@ Steam 추천 비율이 82%로 지난주보다 4%p 떨어졌다. ‘최적화’�
           : {
               body: delivered?.body || documentBodies[id] || defaultBody,
             }),
+    author:
+      seed || delivered
+        ? undefined
+        : load<{ name: string }>('profile', { name: '이승열' }).name,
     status: seed?.status || (delivered ? '확정' : '작성한 문서'),
     reviewer: writeExample || improvement ? '김도윤' : '',
     priority: seed?.priority ?? '높음',

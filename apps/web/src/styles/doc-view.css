@@ -821,3 +821,118 @@
   [data-style-type='backgroundColor'][data-value='yellow']::after {
   content: '2';
 }
+
+.docCommentThread {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #eeecf0;
+}
+.docCommentThread:last-child {
+  border-bottom: 0;
+}
+.docCommentThread .docThreadEntry {
+  margin-bottom: 0;
+}
+.docCommentThread .docThreadEntry[data-reply='true'] {
+  margin-top: 14px;
+  padding: 12px;
+  margin-left: 26px;
+  border-left: 2px solid #e6d3da;
+  border-radius: 0 10px 10px 0;
+  background: #faf7f8;
+}
+.docReplyFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 26px;
+  margin-top: 6px;
+}
+.docReplyFooter > small {
+  color: #96909b;
+  font-size: 10px;
+}
+.pb-workspace-styles-surface .docReplyAction {
+  opacity: 1;
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 2px 6px;
+  color: #7a1f2e;
+}
+.pb-workspace-styles-surface .docReplyAction:disabled {
+  color: #a9a4ad;
+  cursor: default;
+}
+.docViewerSelect {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 10px;
+  color: #8c8592;
+}
+.docViewerSelect select {
+  min-height: 30px;
+  padding: 4px 20px 4px 8px;
+  border: 1px solid #e9e5ec;
+  border-radius: 7px;
+  background: white;
+  color: #56505d;
+  font-size: 11px;
+}
+.docRejectionLabel {
+  display: inline-block;
+  margin-top: 8px;
+  color: #b15827;
+  font-size: 11px;
+}
+.docCommentHelp {
+  font-size: 12px;
+  color: #807785;
+  line-height: 1.8;
+}
+.docComments > header,
+.docComments > .docCommentComposer {
+  flex: none;
+}
+.docCommentList {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (min-width: 1101px) {
+  .pb-home-styles-main:has(> [data-view='문서 열람']) {
+    padding: 0;
+    gap: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pb-workspace-styles-surface[data-view='문서 열람'] {
+    margin: 0;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .docViewHeader {
+    flex: none;
+  }
+  .pb-workspace-styles-surface .docViewLayout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pb-workspace-styles-surface .docViewStage {
+    min-height: 0;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .docViewLayout > .docComments {
+    position: static;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    align-self: stretch;
+  }
+}

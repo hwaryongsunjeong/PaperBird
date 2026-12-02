@@ -5,110 +5,166 @@ import { UserAvatar } from '../UserAvatar';
 import { improvementComments } from './fixtures';
 import type { Doc, DocComment } from './useDocument';
 
-type ThreadComment = DocComment & { createdAt?: string; replyTo?: string };
 export function DocumentComments({
   doc,
   space,
   id,
   reviewer,
+  author,
   save,
 }: {
   doc: Doc;
   space: string;
   id: string;
   reviewer: string;
+  author: string;
   save: (comments: Doc['comments']) => boolean;
 }) {
-  const [text, setText] = useState(''),
-    [replyTo, setReplyTo] = useState(''),
-    [error, setError] = useState('');
-  const input = useRef<HTMLTextAreaElement>(null),
-    list = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState('');
+  const [replyTo, setReplyTo] = useState('');
+  const [error, setError] = useState('');
+  const [viewer, setViewer] = useState('리뷰어');
+  const input = useRef<HTMLTextAreaElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const sourceSample = space === 'demo' && id === '로딩 시간 최적화 개선 보고';
-  const comments: ThreadComment[] = doc.comments.map((entry, index) =>
-    typeof entry === 'string'
-      ? (sourceSample
-          ? improvementComments.find((c) => c.text === entry)
-          : undefined) || {
-          id: 'legacy-' + index,
-          author: '작성자 미기록',
-          role: '',
-          text: entry,
-        }
-      : entry,
+  const comments: DocComment[] = doc.comments.map((entry, index) => {
+    const comment =
+      typeof entry === 'string'
+        ? (sourceSample
+            ? improvementComments.find((c) => c.text === entry)
+            : undefined) || {
+            id: 'legacy-' + index,
+            author: '작성자 미기록',
+            role: '',
+            text: entry,
+          }
+        : entry;
+    return sourceSample && comment.id === 'sample-author'
+      ? { ...comment, replyTo: 'sample-reviewer' }
+      : comment;
+  });
+  if (
+    doc.reason &&
+    !comments.some((c) => c.kind === 'rejection' && c.text === doc.reason)
+  ) {
+    comments.push({
+      id:
+        'rejection-' +
+        Array.from(doc.reason).reduce(
+          (hash, c) => (hash * 31 + c.charCodeAt(0)) | 0,
+          0,
+        ),
+      author: reviewer,
+      role: '리뷰어',
+      text: doc.reason,
+      kind: 'rejection',
+    });
+  }
+  const actor =
+    viewer === '작성자' ? author : viewer === '참조자' ? doc.cc[0] : reviewer;
+  const canComment = viewer !== '작성자' && !!actor && actor !== author;
+  const roots = comments.filter(
+    (c) => !c.replyTo || !comments.some((parent) => parent.id === c.replyTo),
   );
-  const selected = comments.find((c) => c.id === replyTo);
+  const selected = roots.find((c) => c.id === replyTo);
+  const canReply =
+    viewer === '작성자' &&
+    !!selected &&
+    !comments.some((c) => c.replyTo === selected.id);
+  function entry(comment: DocComment, reply = false) {
+    return (
+      <article
+        className="docThreadEntry"
+        data-reply={reply}
+        id={'comment-' + comment.id}
+      >
+        <UserAvatar name={comment.author} />
+        <div>
+          <div className="docCommentMeta">
+            <b>{comment.author}</b>
+            <span data-role={comment.role}>{comment.role}</span>
+            {comment.createdAt && (
+              <time dateTime={comment.createdAt}>
+                {new Date(comment.createdAt).toLocaleTimeString('ko-KR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </time>
+            )}
+          </div>
+          {comment.kind === 'rejection' && (
+            <strong className="docRejectionLabel">반려 사유</strong>
+          )}
+          <p>{comment.text}</p>
+          {!reply && (
+            <div className="docReplyFooter">
+              {comments.some((c) => c.replyTo === comment.id) ? (
+                <small>작성자 답글 완료</small>
+              ) : (
+                <button
+                  type="button"
+                  className="docReplyAction"
+                  disabled={viewer !== '작성자'}
+                  onClick={() => {
+                    setReplyTo(comment.id);
+                    setError('');
+                    requestAnimationFrame(() =>
+                      input.current?.focus({ preventScroll: true }),
+                    );
+                  }}
+                >
+                  답글
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    );
+  }
   return (
     <aside className="docComments" aria-label="문서 정보와 코멘트">
       <header>
-        <h2>코멘트 {comments.length}</h2>
-        <span>리뷰어 · 참조자 · 작성자 답글</span>
+        <h2>코멘트 {roots.length}</h2>
+        <label className="docViewerSelect">
+          <span>프리뷰</span>
+          <select
+            aria-label="코멘트 작성 역할"
+            value={viewer}
+            onChange={(e) => {
+              setViewer(e.target.value);
+              setReplyTo('');
+              setError('');
+            }}
+          >
+            <option>리뷰어</option>
+            <option>작성자</option>
+            {doc.cc.length > 0 && <option>참조자</option>}
+          </select>
+        </label>
       </header>
       <div className="docCommentList" ref={list}>
-        {comments.length ? (
-          comments.map((comment) => {
-            const original =
-              sourceSample &&
-              improvementComments.some(
-                (c) => c.id === comment.id && c.text === comment.text,
-              );
-            const reply =
-              comment.replyTo ||
-              (original && comment.id === 'sample-author'
-                ? 'sample-reviewer'
-                : '');
-            const time = comment.createdAt
-              ? new Intl.DateTimeFormat('ko-KR', {
-                  hour: 'numeric',
-                  minute: '2-digit',
-                }).format(new Date(comment.createdAt))
-              : original
-                ? (
-                    {
-                      'sample-reviewer': '오전 10:12',
-                      'sample-author': '오전 10:30',
-                      'sample-cc': '어제',
-                    } as Record<string, string>
-                  )[comment.id]
-                : '';
-            return (
-              <article
-                key={comment.id}
-                className="docThreadEntry"
-                data-reply={Boolean(reply)}
-                id={'comment-' + comment.id}
-              >
-                <UserAvatar name={comment.author} />
-                <div>
-                  <div className="docCommentMeta">
-                    <b>{comment.author}</b>
-                    {comment.role && (
-                      <span data-role={comment.role}>{comment.role}</span>
-                    )}
-                    {time && <time dateTime={comment.createdAt}>{time}</time>}
-                  </div>
-                  <p>
-                    {original && comment.id !== 'sample-author' && (
-                      <sup>{comment.id === 'sample-reviewer' ? '1' : '2'}</sup>
-                    )}
-                    {comment.text}
-                  </p>
-                  <button
-                    type="button"
-                    className="docReplyAction"
-                    onClick={() => {
-                      setReplyTo(comment.id);
-                      input.current?.focus();
-                    }}
-                  >
-                    답글
-                  </button>
-                </div>
-              </article>
-            );
-          })
+        {roots.length ? (
+          roots.map((comment) => (
+            <section className="docCommentThread" key={comment.id}>
+              {entry(comment)}
+              {comments
+                .filter((c) => c.replyTo === comment.id)
+                .map((reply) => (
+                  <div key={reply.id}>{entry(reply, true)}</div>
+                ))}
+            </section>
+          ))
         ) : (
           <p className="docNoComments">아직 코멘트가 없어요.</p>
+        )}
+        {!!doc.history?.length && (
+          <details className="docRejectionHistory">
+            <summary>이전 반려 사유 ({doc.history.length})</summary>
+            {doc.history.map((note, i) => (
+              <p key={i}>{note}</p>
+            ))}
+          </details>
         )}
       </div>
       <form
@@ -116,32 +172,40 @@ export function DocumentComments({
         onSubmit={(event) => {
           event.preventDefault();
           if (!text.trim()) return;
-          const next: ThreadComment = {
+          if (replyTo ? !canReply : !canComment) {
+            setError(
+              replyTo
+                ? '작성자만 댓글당 답글 하나를 남길 수 있어요.'
+                : '리뷰어와 참조자만 코멘트를 남길 수 있어요.',
+            );
+            return;
+          }
+          const next: DocComment = {
             id: crypto.randomUUID(),
-            author: reviewer,
-            role: '리뷰어',
+            author: actor,
+            role: viewer,
             text: text.trim(),
             createdAt: new Date().toISOString(),
             ...(replyTo ? { replyTo } : {}),
           };
-          if (!save([...doc.comments, next])) {
+          if (!save([...comments, next])) {
             setError(
-              '코멘트를 저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.',
+              '저장하지 못했어요. 입력한 내용은 유지돼요. 다시 시도해 주세요.',
             );
             return;
           }
           setText('');
           setReplyTo('');
           setError('');
-          requestAnimationFrame(() =>
-            list.current?.scrollTo({
-              top: list.current.scrollHeight,
-              behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
-                .matches
-                ? 'auto'
-                : 'smooth',
-            }),
-          );
+          requestAnimationFrame(() => {
+            const target = document.getElementById('comment-' + next.id);
+            if (list.current && target) {
+              const offset =
+                target.getBoundingClientRect().top -
+                list.current.getBoundingClientRect().top;
+              list.current.scrollTop += offset - 40;
+            }
+          });
         }}
       >
         {selected && (
@@ -156,29 +220,44 @@ export function DocumentComments({
             </Button>
           </div>
         )}
-        <div className="docCommentInput">
-          <label className="sr-only" htmlFor="document-comment">
-            {selected ? '답글' : '코멘트'}
-          </label>
-          <textarea
-            id="document-comment"
-            ref={input}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setError('');
-            }}
-            placeholder={
-              selected ? '답글을 남겨 주세요' : '코멘트를 남겨 주세요'
-            }
-          />
-          <footer>
-            <small>리뷰어와 참조자만 코멘트를 쓸 수 있어요</small>
-            <Button type="submit" variant="outline" disabled={!text.trim()}>
-              등록
-            </Button>
-          </footer>
-        </div>
+        {viewer === '작성자' && !selected ? (
+          <p className="docCommentHelp">
+            답글을 남길 댓글의 ‘답글’을 눌러 주세요.
+            <br />
+            댓글마다 작성자 답글 하나를 남길 수 있어요.
+          </p>
+        ) : (
+          <div className="docCommentInput">
+            <label className="sr-only" htmlFor="document-comment">
+              {selected ? '답글' : '코멘트'}
+            </label>
+            <textarea
+              id="document-comment"
+              ref={input}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setError('');
+              }}
+              placeholder={
+                selected ? '작성자 답글을 남겨 주세요' : '코멘트를 남겨 주세요'
+              }
+              disabled={selected ? !canReply : !canComment}
+            />
+            <footer>
+              <small>
+                {actor} · {viewer}
+              </small>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={!text.trim() || (selected ? !canReply : !canComment)}
+              >
+                등록
+              </Button>
+            </footer>
+          </div>
+        )}
         {error && (
           <p role="alert" className="docViewError">
             {error}

@@ -59,16 +59,20 @@ export function DocumentView({
   const fixture = documents.find(
     (row) => sampleIds[row[2]] === space && row[0] === id,
   );
-  const author = sample
-    ? '안지호'
-    : fixture
-      ? (
-          { 이: '이승열', 정: '정하린', 김: '김민재', 안: '안지호' } as Record<
-            string,
-            string
-          >
-        )[fixture[7]] || '작성자'
-      : '작성자';
+  const author =
+    doc.author ||
+    (sample
+      ? '안지호'
+      : fixture
+        ? (
+            {
+              이: '이승열',
+              정: '정하린',
+              김: '김민재',
+              안: '안지호',
+            } as Record<string, string>
+          )[fixture[7]] || '작성자'
+        : '이승열');
   const reviewer = doc.reviewer || '김도윤';
   const [chosenDialog, setDialog] = useState<ReviewDialogState | undefined>();
   const dialog =
@@ -192,20 +196,6 @@ export function DocumentView({
               body={doc.body}
               sections={sections}
             />
-            {doc.status === '반려' && doc.reason && dialog !== 'done' && (
-              <section className="docCurrentReason">
-                <h3>반려 사유</h3>
-                <p>{doc.reason}</p>
-              </section>
-            )}
-            {!!doc.history?.length && (
-              <details className="docRejectionHistory">
-                <summary>이전 반려 사유 ({doc.history.length})</summary>
-                {doc.history.map((note, index) => (
-                  <p key={index}>{note}</p>
-                ))}
-              </details>
-            )}
           </article>
         </div>
         <DocumentComments
@@ -213,6 +203,7 @@ export function DocumentView({
           space={space}
           id={id}
           reviewer={reviewer}
+          author={author}
           save={(comments) => setDoc((current) => ({ ...current, comments }))}
         />
       </div>
