@@ -45,3 +45,4 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - PR #109 병합 후 두 CodeBuild 프로젝트를 저장소 buildspec으로 전환했다. 병합 SHA `d40ee46`으로 두 root plan이 성공했고 담당자가 foundation 저장 plan을 수동 apply해 새 `foundation/terraform.tfstate` 생성을 확인했다. 실제 AWS 리소스 변경은 없었다. 두 프로젝트의 `TF_ROOT` 기본값은 담당자 요청으로 `example`이다. 담당자가 같은 plan을 다시 실행하자 `Saved plan is stale`로 거부됐고 state 버전이 변하지 않았다. 문서 리뷰는 #49에서 남았다.
 - #47: root 간 비민감 output은 Parameter Store로 전달하기로 했으며 실제 파라미터와 권한은 자원 구현 시 검증한다. state·plan 버킷은 각각 수동 생성했다. 기존 임시 state·잠금의 72개 버전과 삭제 마커는 담당자 요청으로 영구 삭제했다.
 - #40: 풀스택이 사용하는 Node.js `26.13.1`과 pnpm `10.33.2`로 격리 checkout의 웹 format·lint·typecheck·test·build를 모두 확인했다. GitHub Actions 적용은 별도 하네스 이슈 #43의 선행 조건과 팀장 리뷰를 따른다. 웹 Dockerfile·ECR 대상과 나머지 서비스 입력은 후속 준비 사항이다.
+- #53: 담당자는 웹 ECR 이름 `paperbird/web`, 이미지 자동 삭제 없음, CI/CD 완료 후 보안 스캔 검토를 결정했다. foundation Terraform 선언을 준비했으며 AWS 적용과 게시 권한 검증은 아직 남았다. 웹 이미지는 ARM을 목표로 한다.
