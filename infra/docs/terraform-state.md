@@ -2,19 +2,30 @@
 
 > state와 plan은 별도의 수동 생성 S3 버킷에 둔다. 새 plan 버킷에는 루트·CodeBuild apply 역할만 읽도록 정책을 적용하고 실제 접근을 검증했다. 아래 정책은 기존 state 버킷에 현재 적용된 정책이다. 진단 파일의 읽기는 루트로 제한한다.
 
+> state 초기화 진행 중: 담당자 요청으로 기존 foundation·cluster의 state 및 잠금 객체 버전과 삭제 마커를 영구 삭제했다. 두 CodeBuild 프로젝트는 임시 중지했으며, 새 backend 경로의 배포 및 검증을 마칠 때까지 실행하지 않는다. 기존 state 버전의 별도 백업은 없다.
+
 [이슈 #46](https://github.com/hwaryongsunjeong/PaperBird/issues/46)의 작업 기록이다. state용 S3 버킷은 인프라 담당자가 직접 최초 생성한다. Terraform에서 버킷을 생성·import하는 별도 root는 없다. 기존 state가 생긴 경우 이관 방법은 실제 초기화 전에 확인한다.
 
 ## 버킷과 state 경계
 
-버킷을 `ap-northeast-1`에 직접 만들고 이름을 팀 내부에서 관리한다. 버킷 버전 관리, 서버 측 암호화와 퍼블릭 액세스 차단 네 가지 설정을 활성화한다. 버킷과 state는 클러스터 종료·복구 시 보존한다. 암호화 방식에 따라 추가 KMS 권한이 필요한 경우 별도로 확인한다.
+인프라 담당자가 수동 생성한 `paperbird-tfstate-prod` 버킷은 도쿄 리전에서 버전 관리·SSE-S3·퍼블릭 액세스 차단을 사용한다. state와 잠금은 클러스터 종료·복구 시 보존한다.
 
-| Root | 기본 workspace의 state key | 잠금 객체 |
+| Root | 목표 state key | 잠금 객체 |
 | --- | --- | --- |
-| foundation | `prod/foundation/terraform.tfstate` | `prod/foundation/terraform.tfstate.tflock` |
-| cluster | `prod/cluster/terraform.tfstate` | `prod/cluster/terraform.tfstate.tflock` |
-| data | 후속 root에서 별도 `prod/data/` key 확정 | 해당 key의 `.tflock` |
+| foundation | `foundation/terraform.tfstate` | `foundation/terraform.tfstate.tflock` |
+| cluster | `cluster/terraform.tfstate` | `cluster/terraform.tfstate.tflock` |
+| data | 후속 root에서 `data/` key 확정 | 해당 key의 `.tflock` |
 
-현재 두 backend는 S3 암호화와 `use_lockfile = true`를 설정한다. 버킷명은 backend 설정 파일로 외부에서 전달한다. `region`·key를 바꾸려면 각 root의 backend와 대상 입력을 함께 검토하고 state 이관 절차를 적용한다. Terraform workspace로 환경을 구분하는 방식은 사용하지 않는다. [S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3)
+2026-12-02 인프라 담당자가 임시 state 전체의 영구 삭제를 지시했다. 사전 확인에서 현재 foundation state의 관리 리소스는 0개였고 cluster 현재 state, 실행 중 빌드, 활성 잠금은 없었다. plan·apply 프로젝트를 임시 차단하고 `prod/foundation/`·`prod/cluster/`와 새 root 경로의 정확한 state·잠금 key를 확인한 후 **state와 잠금의 객체 버전·삭제 마커 72개를 영구 삭제**했다. 두 기존 경로와 두 새 경로에 state·잠금 버전이 남지 않았음을 확인했다. state는 새 경로의 첫 적용 전까지 없으며 초기화·plan만으로 state 객체가 생성된다고 가정하지 않는다. 진단·다른 S3 객체는 삭제하지 않았다.
+
+### 재개 순서
+
+1. 이 변경을 리뷰하고 `foundation/terraform.tfstate`, `cluster/terraform.tfstate` backend가 반영된 커밋을 확인한다. 인프라 담당자가 새 state에 기존 운영 리소스가 빠져 있지 않은지 확인한다.
+2. 저장 plan 버킷의 조건부 쓰기 보호와 CodeBuild의 새 buildspec·환경변수를 검증한 뒤, plan·apply 프로젝트의 임시 차단을 해제한다.
+3. 두 root의 plan을 각각 확인한다. state 초기 상태라 output 추가가 표시될 수 있다. 실제 apply는 인프라 담당자가 저장 plan을 검토한 뒤 수동 시작한다.
+4. 실제 관리 리소스가 추가된 후에는 state를 다시 지우거나 버전을 복사하지 않는다. 향후 경로 변경은 잠금·백업·AWS 실자원과 state를 별도 대조한다.
+
+격리된 합성 state로 S3 복사 후 새 backend를 초기화해 lineage·serial·output이 유지되는 시험은 성공했다(빌드 `44fa1674-749e-484d-b8bf-03dec854ae72`). `terraform init -migrate-state`를 사용한 다른 격리 시험에서는 예상 lineage가 유지되지 않아 그 방법을 채택하지 않았다. 이 시험은 이미 삭제한 기존 운영 state의 복구 수단이 아니다.
 
 ## 접근과 보호 기준
 

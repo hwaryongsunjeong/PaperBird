@@ -10,26 +10,29 @@ phases:
         set -euo pipefail
         umask 077
 
+        # 1. CodeBuild 프로젝트에 고정한 계정·버킷과 자동 소스 정보를 검증한다.
         : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${TF_ROOT:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}" "${PLAN_BUCKET:?}" "${CODEBUILD_BUILD_ID:?}"
         APPROVED_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
         [[ "$APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid commit' >&2; exit 1; }
         [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo 'Invalid account' >&2; exit 1; }
         [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo 'Plan and state buckets must differ' >&2; exit 1; }
-        case "$TF_ROOT" in foundation|cluster) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
         [[ "$CODEBUILD_BUILD_ID" =~ ^[a-zA-Z0-9_-]+:[0-9a-f-]{36}$ ]] || { echo 'Invalid build ID' >&2; exit 1; }
+        # 2. 두 프로젝트 모두 TF_ROOT로 root를 선택한다. apply의 PLAN_KEY는 UUID 또는 파일명만 받는다.
+        case "$TF_ROOT" in foundation|cluster) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
         case "${CODEBUILD_BUILD_ID%%:*}" in
-          paperbird-terraform-plan) action=plan ;;
+          paperbird-terraform-plan)
+            action=plan
+            ;;
           paperbird-terraform-apply)
             action=apply
-            : "${EXPECTED_COMMIT:?}" "${PLAN_BUILD_ID:?}" "${PLAN_VERSION_ID:?}" "${PLAN_SHA256:?}"
-            [[ "$EXPECTED_COMMIT" == "$APPROVED_COMMIT" ]] || { echo 'Expected commit mismatch' >&2; exit 1; }
-            [[ "$PLAN_BUILD_ID" =~ ^paperbird-terraform-plan:[0-9a-f-]{36}$ ]] || { echo 'Invalid plan build ID' >&2; exit 1; }
-            [[ "$PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid plan hash' >&2; exit 1; }
-            [[ "$PLAN_VERSION_ID" != None && "$PLAN_VERSION_ID" != null ]] || { echo 'Invalid plan version' >&2; exit 1; }
+            : "${PLAN_KEY:?}"
+            [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || { echo 'Invalid plan filename' >&2; exit 1; }
+            export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
             ;;
           *) echo 'Unexpected CodeBuild project' >&2; exit 1 ;;
         esac
 
+        # 3. 검토한 develop SHA와 실제 AWS 계정이 일치하는지 확인한다.
         repo_dir="$CODEBUILD_SRC_DIR"
         [[ -d "$repo_dir/infra/terraform/$TF_ROOT" ]] || { echo 'Terraform root missing' >&2; exit 1; }
         remote_head=$(git ls-remote https://github.com/hwaryongsunjeong/PaperBird.git refs/heads/develop)
@@ -41,6 +44,7 @@ phases:
         unset TF_CLI_CONFIG_FILE TF_PLUGIN_CACHE_DIR
         export TF_WORKSPACE=default
 
+        # 4. 두 빌드가 같은 절대 경로와 고정 Terraform 버전을 사용하도록 준비한다.
         work_dir=$(mktemp -d)
         execution_dir=/tmp/paperbird-terraform-execution
         mkdir "$execution_dir"
@@ -65,37 +69,49 @@ phases:
           exit 1
         }
 
+        # 5. 한 번의 GET으로 저장 plan과 해당 버전의 메타데이터를 함께 받는다.
+        # 사람이 선택한 TF_ROOT와 파일명으로 S3 key를 조합하고, 소스·계정·생성 빌드·해시는 실행기가 검증한다.
         if [[ "$action" == apply ]]; then
-          plan_key="$TF_ROOT/${PLAN_BUILD_ID##*:}.tfplan"
-          aws s3api get-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$plan_key" --version-id "$PLAN_VERSION_ID" "$execution_dir/plan.tfplan" >"$work_dir/download.json"
-          echo "$PLAN_SHA256  $execution_dir/plan.tfplan" | sha256sum --check >/dev/null
-          python3 - "$work_dir/download.json" <<'PY'
-        import json, os, pathlib, sys
+          plan_key="$TF_ROOT/$PLAN_KEY"
+          aws s3api get-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$plan_key" "$execution_dir/plan.tfplan" >"$work_dir/download.json"
+          plan_version=$(python3 - "$work_dir/download.json" "$execution_dir/plan.tfplan" <<'PYTHON'
+        import hashlib, json, os, pathlib, re, sys
         response = json.loads(pathlib.Path(sys.argv[1]).read_text())
-        expected = {"commit": os.environ["CODEBUILD_RESOLVED_SOURCE_VERSION"], "root": os.environ["TF_ROOT"], "account": os.environ["EXPECTED_ACCOUNT_ID"], "state-bucket": os.environ["STATE_BUCKET"], "plan-build-id": os.environ["PLAN_BUILD_ID"], "sha256": os.environ["PLAN_SHA256"], "terraform": "1.17.2", "platform": "linux_amd64"}
-        if response.get("VersionId") != os.environ["PLAN_VERSION_ID"] or any(response.get("Metadata", {}).get(k) != v for k, v in expected.items()):
+        plan_id = os.environ["PLAN_KEY"].removesuffix(".tfplan")
+        metadata = response.get("Metadata", {})
+        expected = {"commit": os.environ["CODEBUILD_RESOLVED_SOURCE_VERSION"], "root": os.environ["TF_ROOT"], "account": os.environ["EXPECTED_ACCOUNT_ID"], "state-bucket": os.environ["STATE_BUCKET"], "plan-build-id": "paperbird-terraform-plan:" + plan_id, "terraform": "1.17.2", "platform": "linux_amd64"}
+        version = response.get("VersionId")
+        if not isinstance(version, str) or not version or version in ("None", "null") or any(metadata.get(k) != v for k, v in expected.items()):
             raise SystemExit("Saved plan metadata mismatch")
-        PY
+        digest = metadata.get("sha256", "")
+        if not re.fullmatch(r"[0-9a-f]{64}", digest) or hashlib.sha256(pathlib.Path(sys.argv[2]).read_bytes()).hexdigest() != digest:
+            raise SystemExit("Saved plan hash mismatch")
+        print(version)
+        PYTHON
+          )
         fi
 
+        # 6. 같은 소스를 고정 경로로 복사하고 lockfile의 provider를 다시 준비한다.
         mkdir "$execution_dir/source"
         tar -C "$repo_dir" --exclude='./.git' -cf - . | tar -C "$execution_dir/source" -xf -
         "$terraform" -chdir="$root" init -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]" >"$work_dir/init.log" 2>&1 || save_failure init
+        # 7. apply는 선택한 저장 plan만 적용한다. 재계획하거나 자동으로 다른 plan을 고르지 않는다.
         if [[ "$action" == apply ]]; then
           "$terraform" -chdir="$root" apply -no-color "$execution_dir/plan.tfplan" >"$work_dir/apply.log" 2>&1 || save_failure apply
           cat "$work_dir/apply.log"
           key="plan-diagnostics/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/apply.log"
           version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/apply.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
           [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo 'Apply log version missing; check state before retrying' >&2; exit 1; }
-          printf 'apply_succeeded commit=%s root=%s plan_build_id=%s plan_version=%s diagnostic_key=%s version=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$PLAN_BUILD_ID" "$PLAN_VERSION_ID" "$key" "$version"
+          printf 'apply_succeeded commit=%s root=%s PLAN_KEY=%s plan_version=%s diagnostic_key=%s version=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$PLAN_KEY" "$plan_version" "$key" "$version"
           exit 0
         fi
 
+        # 8. plan 결과는 로그로 보여주고 tfplan 하나만 저장한다. 같은 key 덮어쓰기는 거부한다.
         "$terraform" -chdir="$root" plan -no-color -out="$execution_dir/plan.tfplan" >"$work_dir/plan.log" 2>&1 || save_failure plan
         "$terraform" -chdir="$root" show -no-color "$execution_dir/plan.tfplan" >"$work_dir/plan.txt" 2>"$work_dir/show.log" || save_failure show
         cat "$work_dir/plan.txt"
         plan_sha=$(sha256sum "$execution_dir/plan.tfplan" | cut -d ' ' -f 1)
         plan_key="$TF_ROOT/${CODEBUILD_BUILD_ID##*:}.tfplan"
-        version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$plan_key" --body "$execution_dir/plan.tfplan" --server-side-encryption AES256 --metadata "sha256=$plan_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT,account=$EXPECTED_ACCOUNT_ID,state-bucket=$STATE_BUCKET,plan-build-id=$CODEBUILD_BUILD_ID,terraform=1.17.2,platform=linux_amd64" --query VersionId --output text)
+        version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$plan_key" --if-none-match '*' --body "$execution_dir/plan.tfplan" --server-side-encryption AES256 --metadata "sha256=$plan_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT,account=$EXPECTED_ACCOUNT_ID,state-bucket=$STATE_BUCKET,plan-build-id=$CODEBUILD_BUILD_ID,terraform=1.17.2,platform=linux_amd64" --query VersionId --output text)
         [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo 'Plan version missing' >&2; exit 1; }
-        printf 'commit=%s root=%s PLAN_BUILD_ID=%s PLAN_VERSION_ID=%s PLAN_SHA256=%s key=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$CODEBUILD_BUILD_ID" "$version" "$plan_sha" "$plan_key"
+        printf 'commit=%s root=%s PLAN_KEY=%s plan_version=%s plan_sha256=%s s3_key=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "${CODEBUILD_BUILD_ID##*:}.tfplan" "$version" "$plan_sha" "$plan_key"
