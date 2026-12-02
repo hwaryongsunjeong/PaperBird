@@ -89,3 +89,10 @@ export function useBoardDocuments(space: string) {
     rows.set(doc.id, doc);
   return Array.from(rows.values());
 }
+
+export function readBoardDocuments(space: string): BoardDocument[] {
+  const rows = new Map(seedDocuments(space).map((doc) => [doc.id, doc]));
+  for (const doc of JSON.parse(storedDocuments(space)) as BoardDocument[])
+    rows.set(doc.id, doc);
+  return Array.from(rows.values());
+}
