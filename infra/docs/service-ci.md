@@ -47,4 +47,4 @@
 
 ## 웹 컨테이너와 이미지 게시
 
-웹 Dockerfile은 `apps/web/Dockerfile`, 빌드 컨텍스트는 저장소 루트다. lockfile 기반 의존성 다운로드 계층과 빌드·실행 계층을 분리한다. `.github/workflows/web.yml`은 `apps/web/**` 변경에만 실행한다. PR 빌드는 `web-pr`과 `web-publish` 캐시를 읽고 `web-pr`에만 쓴다. develop 게시 빌드는 `web-publish` 캐시만 사용한다. PR job에는 AWS 권한이 없다.
+웹 Dockerfile은 `apps/web/Dockerfile`, 빌드 컨텍스트는 저장소 루트다. lockfile 기반 의존성 다운로드 계층과 빌드·실행 계층을 분리한다. `.github/workflows/web.yml`은 `develop`에 push할 때 `apps/web/**`가 변경된 경우에만 실행한다. PR에서는 실행하지 않는다. 웹 검사 성공 후 ARM 이미지를 빌드해 ECR에 게시하며 `web-publish` 캐시를 사용한다. 게시 job에만 AWS OIDC 권한을 부여한다.
