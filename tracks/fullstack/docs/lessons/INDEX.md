@@ -13,3 +13,4 @@
 - [저장된 리뷰어 이름과 현재 검토 요청 자격을 구분한다](2026-12-01-reviewer-membership.md) — L1
 
 - [플로팅 UI는 기존 페이지와 스타일 범위를 공유하지 않는다](2026-12-02-css-scope-and-viewport.md) — L0
+- [반응형 주축 변경과 지연 이미지의 크기를 명시한다](2026-12-02-flex-axis-and-image-dimensions.md) — L0

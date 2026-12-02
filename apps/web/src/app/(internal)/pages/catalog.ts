@@ -1,4 +1,6 @@
 export const pages = [
+  ['공개', 'PaperBird 메인', '/welcome'],
+  ['공개', '서비스 소개', '/about'],
   ['서버 연결', '회사·문서 워크스페이스', '/workspace'],
   ['협업', '홈', '/'],
   ['협업', '캘린더', '/calendar?preview=1'],
@@ -67,6 +69,9 @@ export const pages = [
   ],
 ] as const;
 const verifiedPages = [
+  '/welcome',
+  '/about',
+  '/guide',
   '/',
   '/preview/home',
   '/spaces/demo/board',
@@ -163,4 +168,21 @@ export const references: Record<string, string> = {
     '20-doc-reject',
   '/spaces/demo/docs/로딩%20시간%20최적화%20개선%20보고?done=1&preview=rejected':
     '20-doc-reject-done',
+};
+
+export const latestScreens: Record<string, string> = {
+  '/welcome': 'welcome',
+  '/about': 'about',
+  '/pricing': 'pricing',
+  '/guide': 'guide',
+  '/terms': 'terms',
+  '/privacy': 'privacy',
+  '/contact': 'contact',
+  '/missing-page': 'missing',
+  '/verify-email': 'verify',
+  '/spaces/demo/members': 'members',
+  '/me': 'me',
+  '/spaces/demo/board': 'board',
+  '/spaces/demo/settings': 'settings',
+  '/spaces/new': 'create',
 };

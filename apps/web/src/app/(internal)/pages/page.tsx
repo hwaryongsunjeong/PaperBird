@@ -2,7 +2,13 @@
 import Link from 'next/link';
 
 import { useState } from 'react';
-import { pages, implemented, responsive, references } from './catalog';
+import {
+  pages,
+  implemented,
+  responsive,
+  references,
+  latestScreens,
+} from './catalog';
 import { captures } from './review';
 import { DesignComparison } from './DesignComparison';
 
@@ -23,6 +29,11 @@ export default function Directory() {
           실제 화면을 비교할 수 있어요. 작업 화면 41개 항목의 PC·모바일 캡처를
           2026-12-02에 갱신했어요. 최신 수정 요청은 원본 시안보다 우선하며, 각
           캡처 날짜는 대조 창에서 확인할 수 있어요.
+        </p>
+        <p>
+          12월 2일 후속: 메인·소개·요금제·가이드와 수정 화면 14개의 최신
+          PC·모바일 캡처를 각 행에 추가했어요. 별도 시안 대조 캡처보다
+          최신입니다.
         </p>
       </header>
       <input
@@ -90,6 +101,32 @@ export default function Directory() {
                     </div>
                   ) : (
                     '별도 시안 없음'
+                  )}
+                  {latestScreens[url] && (
+                    <div className="directoryReference">
+                      <a
+                        href={
+                          '/design-review/latest/' +
+                          latestScreens[url] +
+                          '-desktop.jpg'
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        최신 PC
+                      </a>
+                      <a
+                        href={
+                          '/design-review/latest/' +
+                          latestScreens[url] +
+                          '-mobile.jpg'
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        최신 모바일
+                      </a>
+                    </div>
                   )}
                 </td>
               </tr>
