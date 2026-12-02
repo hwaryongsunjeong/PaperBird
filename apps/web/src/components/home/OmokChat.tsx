@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, ChevronLeft, X } from 'lucide-react';
+import { ArrowUp, X } from 'lucide-react';
 import { useStored } from '../workspace/useStored';
 import { Dialog, DialogContent, DialogTitle } from '../ui/dialog';
 import '../../styles/omok-chat.css';
+import { OmokProfileSheet } from './OmokProfileSheet';
 import { OmokThinking } from './OmokThinking';
 const thinking = [
   '오목이가 답변을 적고 있어요..',
@@ -87,105 +88,92 @@ export function OmokChat({
         showOverlay={false}
         showCloseButton={false}
         onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          if (profile) {
+            event.preventDefault();
+            setProfile(false);
+          }
+        }}
         aria-describedby={undefined}
       >
-        <header>
-          <button
-            className="floatingOmokChatIdentity"
-            onClick={() => setProfile(!profile)}
-            aria-label={profile ? '대화로 돌아가기' : '오목이 프로필 보기'}
-          >
-            {profile && <ChevronLeft size={16} />}
-            <span className="omokAvatar" />
-            <span>
-              <DialogTitle>오목이</DialogTitle>
-              <small>문서를 찾아주는 작은 동료</small>
-            </span>
-          </button>
-          <button onClick={onClose} aria-label="오목이 대화 닫기">
-            <X size={18} />
-          </button>
-        </header>
-        {profile ? (
-          <section className="floatingOmokProfile">
-            <span className="omokAvatar" />
-            <h2>오목이</h2>
-            <p>
-              문서 사이를 부지런히 날아다니는
-              <br />
-              PaperBird의 작은 도우미예요.
-            </p>
-            <dl>
-              <dt>특기</dt>
-              <dd>문서 찾기 · 내용 정리하기</dd>
-              <dt>좋아하는 것</dt>
-              <dd>잘 정리된 보고서와 따뜻한 햇살</dd>
-            </dl>
-            <button onClick={() => setProfile(false)}>대화로 돌아가기</button>
-          </section>
-        ) : (
-          <>
-            <div
-              ref={list}
-              className="floatingOmokMessages"
-              role="log"
-              aria-live="polite"
+        <div className="floatingOmokConversation" inert={profile}>
+          <header>
+            <button
+              className="floatingOmokChatIdentity"
+              onClick={() => setProfile(!profile)}
+              aria-label={profile ? '대화로 돌아가기' : '오목이 프로필 보기'}
             >
-              {!messages.length && (
-                <div className="floatingOmokWelcome">
-                  <span className="omokAvatar" />
-                  <h2>
-                    안녕하세요.
-                    <br />
-                    무엇을 도와드릴까요?
-                  </h2>
-                  <p>찾고 싶은 문서나 궁금한 내용을 물어보세요.</p>
-                </div>
-              )}
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={'floatingOmokMessage ' + message.role}
-                >
-                  {message.role === 'assistant' && (
-                    <span className="omokAvatar" />
-                  )}
-                  <p>{message.text}</p>
-                </div>
-              ))}
-              {pending && <OmokThinking message={thinking[phase]} />}
-            </div>
-            {error && <p role="alert">{error}</p>}
-            <footer>
-              <div className="floatingOmokComposer">
-                <textarea
-                  aria-label="오목이에게 메시지"
-                  placeholder="궁금한 문서를 물어보세요!"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === 'Enter' &&
-                      !e.shiftKey &&
-                      !e.nativeEvent.isComposing
-                    ) {
-                      e.preventDefault();
-                      send();
-                    }
-                  }}
-                />
-                <button
-                  aria-label="메시지 전송"
-                  disabled={!draft.trim() || pending}
-                  onClick={send}
-                >
-                  <ArrowUp size={18} />
-                </button>
+              <span className="omokAvatar" />
+              <span>
+                <DialogTitle>오목이</DialogTitle>
+                <small>문서를 찾아주는 작은 동료</small>
+              </span>
+            </button>
+            <button onClick={onClose} aria-label="오목이 대화 닫기">
+              <X size={18} />
+            </button>
+          </header>
+          <div
+            ref={list}
+            className="floatingOmokMessages"
+            role="log"
+            aria-live="polite"
+          >
+            {!messages.length && (
+              <div className="floatingOmokWelcome">
+                <span className="omokAvatar" />
+                <h2>
+                  안녕하세요.
+                  <br />
+                  무엇을 도와드릴까요?
+                </h2>
+                <p>찾고 싶은 문서나 궁금한 내용을 물어보세요.</p>
               </div>
-              <small>Enter 전송 · Shift+Enter 줄바꿈</small>
-            </footer>
-          </>
-        )}
+            )}
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={'floatingOmokMessage ' + message.role}
+              >
+                {message.role === 'assistant' && (
+                  <span className="omokAvatar" />
+                )}
+                <p>{message.text}</p>
+              </div>
+            ))}
+            {pending && <OmokThinking message={thinking[phase]} />}
+          </div>
+          {error && <p role="alert">{error}</p>}
+          <footer>
+            <div className="floatingOmokComposer">
+              <textarea
+                aria-label="오목이에게 메시지"
+                placeholder="궁금한 문서를 물어보세요!"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+              />
+              <button
+                aria-label="메시지 전송"
+                disabled={!draft.trim() || pending}
+                onClick={send}
+              >
+                <ArrowUp size={18} />
+              </button>
+            </div>
+            <small>Enter 전송 · Shift+Enter 줄바꿈</small>
+          </footer>
+        </div>
+        {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}
       </DialogContent>
     </Dialog>
   );

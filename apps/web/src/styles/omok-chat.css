@@ -12,7 +12,7 @@
   overflow: hidden;
   box-shadow: 0 20px 80px #18181b30;
 }
-.floatingOmokChat > header {
+.floatingOmokConversation > header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -233,19 +233,19 @@
   font-family: inherit;
   cursor: pointer;
 }
-.floatingOmokChat > header button,
+.floatingOmokConversation > header button,
 .floatingOmokProfile > button {
   background: transparent;
   padding: 0;
 }
-.floatingOmokChat > header > button:last-child {
+.floatingOmokConversation > header > button:last-child {
   width: 32px;
   height: 32px;
   border-radius: 8px;
   display: grid;
   place-items: center;
 }
-.floatingOmokChat > header > button:last-child:hover {
+.floatingOmokConversation > header > button:last-child:hover {
   background: #f5f5f7;
 }
 .floatingOmokChat textarea {
@@ -288,6 +288,176 @@
 .floatingOmokChatIdentity h2 {
   white-space: nowrap;
 }
-.floatingOmokChat > header {
+.floatingOmokConversation > header {
   flex: none;
+}
+
+.floatingOmokConversation {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.floatingOmokConversation > footer {
+  flex: none;
+}
+.omokProfileOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+}
+.omokProfileDim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #18151c80;
+  backdrop-filter: blur(2px);
+}
+.omokProfileSheet {
+  position: absolute;
+  inset: auto 0 0;
+  height: 80%;
+  border-radius: 24px 24px 0 0;
+  background: white;
+  overflow: auto;
+  box-shadow: 0 -10px 40px #25121e24;
+}
+.omokProfileCover {
+  position: relative;
+  height: 120px;
+  background: #f4e8e4 url('/images/login.webp') center 36% / cover;
+}
+.omokProfileCover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #6a183855, transparent);
+  pointer-events: none;
+}
+.omokProfileHandle {
+  position: absolute;
+  width: 32px;
+  height: 4px;
+  background: #fff9;
+  top: 10px;
+  left: calc(50% - 16px);
+  border-radius: 4px;
+  z-index: 1;
+}
+.omokProfileCover > button {
+  position: absolute;
+  right: 14px;
+  top: 20px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #29252d;
+  background: #ffffffe6;
+  z-index: 1;
+}
+.omokProfileTag {
+  position: absolute;
+  left: 20px;
+  top: 22px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  z-index: 1;
+}
+.omokProfileBody {
+  position: relative;
+  padding: 42px 24px 22px;
+}
+.omokProfilePortrait {
+  position: absolute;
+  top: -38px;
+  left: 24px;
+  width: 72px;
+  height: 72px;
+  border: 4px solid white;
+  box-shadow: 0 3px 12px #22112514;
+}
+.omokProfileOnline {
+  position: absolute;
+  right: 24px;
+  top: 15px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: #77727d;
+}
+.omokProfileOnline i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #43a877;
+}
+.omokProfileBody h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 23px;
+  font-weight: 750;
+  color: #242027;
+}
+.omokProfileBody h2 svg {
+  color: #9c435b;
+}
+.omokProfileUsername {
+  font-size: 11px;
+  color: #8c8491;
+}
+.omokProfileBody > p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #655e6a;
+  margin: 16px 0;
+}
+.omokProfileInterests {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.omokProfileInterests span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #eee5e9;
+  border-radius: 99px;
+  padding: 6px 9px;
+  font-size: 10px;
+  color: #865263;
+}
+.omokProfileAbout {
+  border-top: 1px solid #efedf1;
+  margin-top: 20px;
+  padding-top: 16px;
+  font-size: 12px;
+}
+.omokProfileAbout p {
+  color: #827887;
+  line-height: 1.8;
+  margin-top: 6px;
+}
+.floatingOmokChat .omokProfileChatButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #7a1f2e;
+  color: white;
+  font-size: 12px;
+  font-weight: 650;
 }
