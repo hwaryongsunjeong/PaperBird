@@ -38,11 +38,9 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - Terraform 구조와 변경관리 정리 후 GitHub Actions 검사 및 이미지 게시 경로를 진행한다. `.github/**`는 별도 harness 이슈와 팀장 리뷰를 따른다.
 - CodeBuild buildspec을 `infra/operations/codebuild/buildspec.yml`로 이동하고 PR #106 병합 후 두 프로젝트의 buildspec 경로·plan 버킷을 전환했다. 기본 설정으로 두 root plan이 성공했으며 cluster는 output 추가가 남았다.
 - #47에서 격리된 합성 state의 이전 S3 버전을 복원하고 시험 버전을 정리했다. 별도 격리 key에서 복원 state의 CodeBuild Terraform 초기화·읽기도 검증했다. 비민감 값 전달에는 인프라 담당자가 Parameter Store 방식을 선택했다. 파라미터·권한 구현과 운영 state·실자원 복구는 미검증이다.
-- 인프라 담당자는 root 간 비민감 output 전달을 Parameter Store로 확정했다. 또한 state와 plan의 S3 버킷을 분리해 각각 수동 생성하고, 검토한 저장 plan을 apply에서 사용하며 루트와 apply 역할이 plan을 읽는 방식으로 변경하기로 했다. 기존 AWS 구성은 변경 전이며 #49에서 구현·검증한다.
-- plan 전용 `paperbird-tfplan-prod` 버킷을 담당자가 수동 생성했다. 버전 관리·암호화·접근 및 보존 정책을 설정하고 저장 plan 생성과 역할별 읽기 경계를 검증했다. 담당자가 콘솔에서 단일 tfplan을 사용하는 저장 plan apply를 수동 실행해 무변경 적용과 빌드 로그 결과를 확인했다. 실제 리소스 변경 plan과 stale plan 거부는 미검증이며 두 프로젝트의 운영 buildspec은 새 경로로 전환했다.
 - 담당자 결정에 따라 현재 IAM 사용자 네 명의 CodeBuild plan·apply 로그 읽기를 허용했다. 향후 추가 사용자는 별도 제한한다. 운영 buildspec의 plan 결과 본문 출력을 확인했다. 기존 두 버킷의 plans/ 객체 버전은 모두 삭제했다.
 - CodeBuild apply 시험용 EC2의 생성·종료를 확인했으며 자원·state·임시 IAM 권한을 정리했다. 시험 전용 Terraform 선언을 제거한다. 실행 상세는 #49와 인프라 콘솔 문서 PR을 따른다.
-- state key를 `foundation/terraform.tfstate`, `cluster/terraform.tfstate`로 단순화하는 변경을 준비했다. 기존 임시 state 버전은 담당자 요청으로 영구 삭제했고, 두 역할은 새 경로만 사용할 수 있도록 조정했다. 격리 state의 S3 복사와 새 backend 초기화는 성공했다. 운영 CodeBuild는 새 backend 배포 전까지 중지 상태다.
-- 두 CodeBuild 프로젝트에 `TF_ROOT=foundation`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을, apply 프로젝트에 `PLAN_KEY=example`을 추가했다. `TF_VAR_example`은 선언되지 않아 Terraform이 무시하는 예시다. apply에 `TF_ROOT`와 UUID 또는 tfplan 파일명 `PLAN_KEY`만 입력하도록 buildspec을 변경하고 모의시험했다. 전체 S3 key 입력의 실제 무변경 apply는 성공했으나, 최종 파일명 입력 변경은 담당자 요청대로 AWS에서 추가 시험하지 않았다. 운영 기본 설정은 아직 이전 방식이다.
-- 담당자 요청으로 관리 리소스가 없는 기존 foundation·cluster의 state 및 잠금 객체 버전·삭제 마커 72개를 영구 삭제했다. plan·apply CodeBuild는 새 backend 배포·검증 전까지 임시 중지했다. 새 state는 첫 적용 전까지 없다.
 - plan 버킷에 plan 역할의 조건부 쓰기를 강제해 같은 tfplan key 덮어쓰기를 막았다. CodeBuild 두 역할은 새 state 경로의 읽기·쓰기/잠금을 허용하고 state 삭제를 거부하며 이전 `prod/` state 쓰기는 허용하지 않음을 IAM 시뮬레이션으로 확인했다.
+
+- PR #109 병합 후 두 CodeBuild 프로젝트를 저장소 buildspec으로 전환했다. 병합 SHA `d40ee46`으로 두 root plan이 성공했고 담당자가 foundation 저장 plan을 수동 apply해 새 `foundation/terraform.tfstate` 생성을 확인했다. 실제 AWS 리소스 변경은 없었다. 두 프로젝트의 `TF_ROOT` 기본값은 담당자 요청으로 `example`이다. 담당자가 같은 plan을 다시 실행하자 `Saved plan is stale`로 거부됐고 state 버전이 변하지 않았다. 문서 리뷰는 #49에서 남았다.
+- #47: root 간 비민감 output은 Parameter Store로 전달하기로 했으며 실제 파라미터와 권한은 자원 구현 시 검증한다. state·plan 버킷은 각각 수동 생성했다. 기존 임시 state·잠금의 72개 버전과 삭제 마커는 담당자 요청으로 영구 삭제했다.
