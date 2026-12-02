@@ -2,8 +2,12 @@ name: Web CI and ECR
 
 on:
   pull_request:
+    paths:
+      - apps/web/**
   push:
     branches: [develop]
+    paths:
+      - apps/web/**
 
 permissions:
   contents: read
@@ -40,7 +44,9 @@ jobs:
           file: infra/containers/web/Dockerfile
           platforms: linux/arm64
           push: false
-          cache-from: type=gha,scope=web-pr
+          cache-from: |
+            type=gha,scope=web-pr
+            type=gha,scope=web-publish
           cache-to: type=gha,mode=max,scope=web-pr
 
   publish:
