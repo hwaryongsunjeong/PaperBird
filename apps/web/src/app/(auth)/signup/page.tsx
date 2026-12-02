@@ -30,11 +30,7 @@ const fields = [
     'new-password',
   ],
 ] as const;
-const terms = [
-  '[필수] 서비스 이용약관',
-  '[필수] 개인정보 수집·이용',
-  '[선택] 제품 소식 메일 받기',
-];
+const terms = ['[필수] 서비스 이용약관', '[필수] 개인정보 수집·이용'];
 const subscribe = () => () => {};
 export default function Signup() {
   const ready = useSyncExternalStore(
@@ -58,7 +54,7 @@ export default function Signup() {
     Partial<Record<'name' | 'email' | 'password' | 'confirm', boolean>>
   >({});
   const [editedAgreements, setAgreements] = useState<boolean[] | null>(null);
-  const agreements = editedAgreements ?? saved.agreements;
+  const agreements = (editedAgreements ?? saved.agreements).slice(0, 2);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
   const errors = {
@@ -123,7 +119,6 @@ export default function Signup() {
             <AuthBrand />
             <AccountSteps current={1} />
             <h1>회원가입</h1>
-            <p>먼저 내 계정을 만들어요.</p>
           </header>
           {fields.map(([id, label, placeholder, type, autoComplete]) => {
             const error = seen[id] ? errors[id] : undefined;
@@ -177,32 +172,33 @@ export default function Signup() {
               전체 동의
             </label>
             {terms.map((term, i) => (
-              <label key={term}>
-                <input
-                  type="checkbox"
-                  checked={agreements[i]}
-                  onChange={(e) =>
-                    setAgreements(
-                      agreements.map((v, j) =>
-                        i === j ? e.target.checked : v,
-                      ),
-                    )
-                  }
-                />
-                {term}
-              </label>
+              <div className="agreementRow" key={term}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={agreements[i]}
+                    required
+                    onChange={(e) =>
+                      setAgreements(
+                        agreements.map((value, index) =>
+                          index === i ? e.target.checked : value,
+                        ),
+                      )
+                    }
+                  />
+                  {term}
+                </label>
+                <TextLink
+                  href={i === 0 ? '/terms' : '/privacy'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={term + ' 보기'}
+                >
+                  보기
+                </TextLink>
+              </div>
             ))}
           </fieldset>
-          <nav aria-label="약관 전문">
-            약관 전문 보기 ·{' '}
-            <TextLink href="/terms" target="_blank" rel="noopener noreferrer">
-              이용약관
-            </TextLink>{' '}
-            ·{' '}
-            <TextLink href="/privacy" target="_blank" rel="noopener noreferrer">
-              개인정보 처리방침
-            </TextLink>
-          </nav>
           {saveError && (
             <p className="authFormError" role="alert">
               {saveError}
@@ -214,7 +210,7 @@ export default function Signup() {
             aria-busy={busy}
           >
             {busy && <span className="pb-login-login-spinner" aria-hidden />}
-            다음 · 이메일 인증　→
+            다음
           </Button>
           <footer>
             이미 계정이 있나요? <TextLink href="/login">로그인</TextLink>

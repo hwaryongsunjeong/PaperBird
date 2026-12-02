@@ -193,9 +193,6 @@ export function AccountFlow({
               <p className="notice" role="status">
                 등록된 이메일이라면 재설정 안내를 받을 수 있어요.
               </p>
-              <p className="authFootnote">
-                화면 미리보기에서는 실제 메일을 발송하지 않아요.
-              </p>
             </>
           ) : (
             <>

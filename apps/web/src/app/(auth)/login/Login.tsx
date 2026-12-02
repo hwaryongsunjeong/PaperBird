@@ -165,7 +165,7 @@ export function Login({
           </footer>
         </form>
         {resetPreview && (
-          <AuthToast message="변경 화면을 확인했어요. 미리보기에서는 실제 비밀번호가 바뀌지 않아요." />
+          <AuthToast message="이메일과 비밀번호를 입력해 로그인해 주세요." />
         )}
       </Right>
     </Layout>

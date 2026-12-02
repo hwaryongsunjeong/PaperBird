@@ -16,7 +16,7 @@ type SignupPreview = { name: string; email: string; agreements: boolean[] };
 const fallback: SignupPreview = {
   name: '',
   email: '',
-  agreements: [true, true, false],
+  agreements: [true, true],
 };
 
 export function useSignupPreview(): SignupPreview {
@@ -30,8 +30,8 @@ export function useSignupPreview(): SignupPreview {
           name: data.name,
           email: data.email,
           agreements:
-            Array.isArray(data.agreements) && data.agreements.length === 3
-              ? data.agreements.map(Boolean)
+            Array.isArray(data.agreements) && data.agreements.length >= 2
+              ? data.agreements.slice(0, 2).map(Boolean)
               : fallback.agreements,
         }
       : fallback;

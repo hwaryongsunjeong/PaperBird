@@ -782,3 +782,47 @@
     }
   }
 }
+
+@layer components {
+  .pb-components-form-field-field {
+    position: relative;
+    padding-bottom: 0;
+    margin-bottom: 8px;
+  }
+  .pb-components-form-field-field > small {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    height: 26px;
+    margin: 0;
+    font-size: 11px;
+    line-height: 13px;
+    animation: none;
+  }
+  .authRequired {
+    color: var(--pb-brand);
+  }
+  .pb-components-account-steps-steps li[aria-current] > b {
+    background: var(--pb-brand);
+    color: white;
+  }
+  .pb-signup-page-agreements .agreementRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pb-signup-page-agreements .agreementRow label {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  .pb-signup-page-agreements .agreementRow > a {
+    flex: none;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--pb-text-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
