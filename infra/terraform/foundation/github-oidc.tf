@@ -16,7 +16,7 @@ resource "aws_iam_role" "github_web_ecr" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:hwaryongsunjeong/PaperBird:ref:refs/heads/develop"
+          "token.actions.githubusercontent.com:sub" = "repo:hwaryongsunjeong@360544457/PaperBird@1469735675:ref:refs/heads/develop"
         }
       }
     }]
