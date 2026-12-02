@@ -1380,3 +1380,44 @@ a[href],
 .pb-home-styles-rail .mascot {
   background: #faf3e9 url('/images/login.webp') 44% 47% / 340% auto;
 }
+
+.pb-home-styles-shell[data-compact='true'] .pb-home-styles-side > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+}
+.pb-home-styles-shell[data-compact='true'] .shellLogo {
+  flex: 0 0 24px;
+  width: 24px;
+}
+.pb-home-styles-shell[data-compact='true'] .shellLogo img {
+  width: 24px;
+  height: 28px;
+}
+.pb-home-styles-shell[data-compact='true'] .collapseButton {
+  position: static;
+  transform: none;
+  width: 24px;
+  height: 28px;
+  min-width: 24px;
+  flex: none;
+}
+.pb-shell-menu [data-slot='dropdown-menu-separator'] {
+  background: #49454e;
+  height: 1px;
+  border: 0;
+}
+
+.pb-home-styles-shell[data-compact='true'] .pb-home-styles-side > header {
+  flex-direction: row;
+  width: 52px;
+  min-width: 0;
+  max-width: 52px;
+  margin-inline: 0;
+}
+.pb-home-styles-shell[data-compact='true'] .collapseButton {
+  width: 24px;
+  height: 24px;
+}

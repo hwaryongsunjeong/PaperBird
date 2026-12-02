@@ -82,7 +82,7 @@ export function OmokChat({
       }}
     >
       <DialogContent
-        className="omokChat"
+        className="floatingOmokChat"
         showOverlay={false}
         showCloseButton={false}
         onInteractOutside={(e) => e.preventDefault()}
@@ -90,7 +90,7 @@ export function OmokChat({
       >
         <header>
           <button
-            className="omokChatIdentity"
+            className="floatingOmokChatIdentity"
             onClick={() => setProfile(!profile)}
             aria-label={profile ? '대화로 돌아가기' : '오목이 프로필 보기'}
           >
@@ -106,7 +106,7 @@ export function OmokChat({
           </button>
         </header>
         {profile ? (
-          <section className="omokProfile">
+          <section className="floatingOmokProfile">
             <span className="omokAvatar" />
             <h2>오목이</h2>
             <p>
@@ -126,12 +126,12 @@ export function OmokChat({
           <>
             <div
               ref={list}
-              className="omokMessages"
+              className="floatingOmokMessages"
               role="log"
               aria-live="polite"
             >
               {!messages.length && (
-                <div className="omokWelcome">
+                <div className="floatingOmokWelcome">
                   <span className="omokAvatar" />
                   <h2>
                     안녕하세요.
@@ -142,7 +142,10 @@ export function OmokChat({
                 </div>
               )}
               {messages.map((message) => (
-                <div key={message.id} className={'omokMessage ' + message.role}>
+                <div
+                  key={message.id}
+                  className={'floatingOmokMessage ' + message.role}
+                >
                   {message.role === 'assistant' && (
                     <span className="omokAvatar" />
                   )}
@@ -150,7 +153,7 @@ export function OmokChat({
                 </div>
               ))}
               {pending && (
-                <div className="omokThinking" role="status">
+                <div className="floatingOmokThinking" role="status">
                   <span className="omokAvatar" />
                   <span>
                     {thinking[phase]}
@@ -161,7 +164,7 @@ export function OmokChat({
             </div>
             {error && <p role="alert">{error}</p>}
             <footer>
-              <div className="omokComposer">
+              <div className="floatingOmokComposer">
                 <textarea
                   aria-label="오목이에게 메시지"
                   placeholder="궁금한 문서를 물어보세요!"

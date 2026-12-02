@@ -558,3 +558,45 @@
     animation: none !important;
   }
 }
+
+@media (min-width: 1001px) {
+  .pb-workspace-styles-surface[data-view='오목이'] {
+    height: calc(100dvh - 104px);
+    display: flex;
+    flex-direction: column;
+  }
+  .pb-workspace-styles-surface[data-view='오목이'] > .omokHeader {
+    flex: none;
+  }
+  .pb-workspace-styles-surface[data-view='오목이'] .omokLayout {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .omokWorkspace {
+    overflow: auto;
+    min-height: 0;
+  }
+  .omokChat {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .omokChatHeader,
+  .omokComposer {
+    flex: none;
+  }
+  .omokConversation {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+@media (min-width: 1001px) {
+  .pb-workspace-styles-surface[data-view='오목이'] .omokChatHeader {
+    flex-shrink: 0;
+  }
+  .pb-workspace-styles-surface[data-view='오목이'] .omokComposer {
+    flex-shrink: 0;
+  }
+}

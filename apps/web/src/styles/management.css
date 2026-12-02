@@ -1307,8 +1307,8 @@
 .memberOrgChart b {
   font-size: 14px;
 }
-.memberOrgChart span,
-.memberOrgChart small {
+.memberOrgChart article > div > span,
+.memberOrgChart article > div > small {
   font-size: 12px;
   color: #71717d;
   overflow-wrap: anywhere;
@@ -1367,5 +1367,59 @@
   }
   .memberOrgChart section > div {
     grid-template-columns: 1fr;
+  }
+}
+
+.memberOrgChart {
+  gap: 0;
+  position: relative;
+}
+.memberOrgChart section {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px 0;
+  border: 0;
+  border-radius: 0;
+}
+.memberOrgChart section + section {
+  border-top: 1px solid #eeeef2;
+}
+.memberOrgChart section > h2 {
+  align-self: start;
+  padding-top: 16px;
+}
+.memberOrgChart section > div {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  align-items: start;
+}
+.memberOrgChart article {
+  max-width: 360px;
+  min-height: 92px;
+  background: white;
+  border: 1px solid #e7e7ec;
+  box-shadow: 0 2px 6px #18181b04;
+}
+.memberOrgChart article > div {
+  flex: 1;
+}
+.memberOrgChart [data-slot='avatar'] {
+  width: 36px;
+  height: 36px;
+}
+.memberOrgChart [data-slot='avatar-fallback'] {
+  color: white;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .memberOrgChart section {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .memberOrgChart section > h2 {
+    padding-top: 0;
+  }
+  .memberOrgChart article {
+    max-width: none;
   }
 }

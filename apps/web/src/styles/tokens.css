@@ -46,9 +46,9 @@
   --color-card-foreground: var(--pb-text-primary);
 }
 :root {
-  --pb-font-12: 11px;
-  --pb-font-13: 12px;
-  --pb-font-14: 13px;
+  --pb-font-12: 12px;
+  --pb-font-13: 13px;
+  --pb-font-14: 14px;
   --pb-font-15: 14px;
   --pb-font-16: 14px;
   --pb-font-17: 15px;
@@ -265,5 +265,26 @@
   }
   [data-slot='scroll-area-thumb']:hover {
     background-color: #8f6974;
+  }
+}
+
+@layer base {
+  button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  a {
+    text-decoration: none;
+  }
+  input,
+  textarea,
+  select {
+    color: var(--pb-text-primary);
+  }
+  button:disabled {
+    cursor: not-allowed;
   }
 }

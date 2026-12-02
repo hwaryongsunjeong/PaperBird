@@ -11,3 +11,5 @@
 - [편집기의 내부 폼은 바깥 저장 폼과 분리한다](2026-12-01-editor-form-boundaries.md) — L3 (파일 패널 Escape 재발 포함)
 - [기존 본문 표의 첫 행을 제목과 구분한다](2026-12-01-legacy-table-header.md) — L3
 - [저장된 리뷰어 이름과 현재 검토 요청 자격을 구분한다](2026-12-01-reviewer-membership.md) — L1
+
+- [플로팅 UI는 기존 페이지와 스타일 범위를 공유하지 않는다](2026-12-02-css-scope-and-viewport.md) — L0
