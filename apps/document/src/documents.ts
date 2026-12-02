@@ -392,6 +392,13 @@ export class Documents implements OnModuleDestroy {
         'INSERT INTO review_events (id,document_id,actor_id,from_status,to_status,reason) VALUES (?,?,?,?,?,?)',
         [randomUUID(), id, actor.user.id, doc.status, next, reason],
       );
+      if (reason) {
+        await write(
+          db,
+          'INSERT INTO comments (id,document_id,author_id,parent_id,body) VALUES (?,?,?,NULL,?)',
+          [randomUUID(), id, actor.user.id, '반려 사유: ' + reason],
+        );
+      }
       await this.audit(db, actor, 'document.' + action, id);
       return this.output(db, await this.get(db, actor, id));
     });
@@ -427,13 +434,49 @@ export class Documents implements OnModuleDestroy {
           '작성자는 기존 코멘트에 답글을 달 수 있습니다.',
         );
       if (b.parentId) {
-        const [parent] = await rows(
+        if (doc.author_id !== actor.user.id)
+          fail(
+            403,
+            'AUTHOR_REPLY_REQUIRED',
+            '답글은 문서 작성자만 남길 수 있습니다.',
+          );
+        const [parent] = await rows<{ id: string; parent_id: string | null }>(
           db,
-          'SELECT id FROM comments WHERE id=? AND document_id=?',
+          'SELECT id,parent_id FROM comments WHERE id=? AND document_id=?',
           [b.parentId, id],
         );
         if (!parent)
           fail(404, 'COMMENT_NOT_FOUND', '답글 대상을 찾을 수 없습니다.');
+        if (parent.parent_id)
+          fail(
+            400,
+            'ROOT_COMMENT_REQUIRED',
+            '원댓글에만 답글을 남길 수 있습니다.',
+          );
+        // get(..., true)의 문서 잠금 안에서 검사·삽입해 동시 요청도 직렬화한다.
+        const existing = await rows(
+          db,
+          'SELECT id FROM comments WHERE document_id=? AND parent_id=?',
+          [id, b.parentId],
+        );
+        if (existing.length)
+          fail(
+            409,
+            'REPLY_EXISTS',
+            '이 댓글에는 이미 작성자의 답글이 있습니다.',
+          );
+      } else if (doc.reviewer_id !== actor.user.id) {
+        const refs = await rows(
+          db,
+          'SELECT user_id FROM document_references WHERE document_id=? AND user_id=?',
+          [id, actor.user.id],
+        );
+        if (!refs.length)
+          fail(
+            403,
+            'COMMENT_ROLE_REQUIRED',
+            '리뷰어와 참조자만 댓글을 남길 수 있습니다.',
+          );
       }
       const commentId = randomUUID();
       await write(

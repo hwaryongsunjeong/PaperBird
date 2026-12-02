@@ -151,11 +151,6 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
           return true;
         }}
       />
-      {doc.currentReason && (
-        <p className="rounded-lg bg-red-50 p-4 text-sm">
-          반려 사유: {doc.currentReason}
-        </p>
-      )}
       <div className="flex flex-wrap gap-3">
         {canEdit && (
           <Button
@@ -234,19 +229,65 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
       </details>
       <section className="space-y-3 border-t pt-4">
         <h3 className="font-semibold">코멘트</h3>
-        {comments.map((c) => (
-          <div key={c.id} className="rounded-lg bg-muted p-3 text-sm">
-            <strong>
-              {members.find((m) => m.id === c.authorId)?.name ?? '구성원'}
-            </strong>
-            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-              {c.body}
-            </p>
-            <button className="mt-2 underline" onClick={() => setReplyTo(c.id)}>
-              답글
-            </button>
-          </div>
-        ))}
+        <div className="max-h-[420px] overflow-y-auto overscroll-contain space-y-3">
+          {doc.currentReason &&
+            !comments.some(
+              (c) => c.body === '반려 사유: ' + doc.currentReason,
+            ) && (
+              <p className="rounded-lg bg-orange-50 p-4 text-sm text-orange-900">
+                반려 사유: {doc.currentReason}
+              </p>
+            )}
+          {comments
+            .filter((c) => !c.parentId)
+            .map((c) => {
+              const replies = comments.filter((r) => r.parentId === c.id);
+              return (
+                <article key={c.id} className="rounded-xl border p-4 text-sm">
+                  <strong>
+                    {members.find((m) => m.id === c.authorId)?.name ?? '구성원'}
+                  </strong>
+                  <p className="my-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                    {c.body}
+                  </p>
+                  {replies.map((reply) => (
+                    <div
+                      key={reply.id}
+                      className="ml-4 mt-3 rounded-lg border-l-2 border-primary bg-muted p-4"
+                    >
+                      <strong>
+                        {members.find((m) => m.id === reply.authorId)?.name ??
+                          '작성자'}{' '}
+                        · 답글
+                      </strong>
+                      <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                        {reply.body}
+                      </p>
+                    </div>
+                  ))}
+                  <div className="mt-3 flex justify-end">
+                    {replies.length ? (
+                      <small className="text-muted-foreground">
+                        작성자 답글 완료
+                      </small>
+                    ) : doc.authorId === account.user!.id ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setReplyTo(c.id)}
+                      >
+                        답글
+                      </Button>
+                    ) : (
+                      <small className="text-muted-foreground">
+                        작성자만 답글을 남길 수 있어요
+                      </small>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+        </div>
         <form
           className="space-y-2"
           onSubmit={(e) => {
@@ -283,6 +324,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
             </Button>
           )}
           <textarea
+            disabled={busy || (doc.authorId === account.user.id && !replyTo)}
             name="body"
             required
             maxLength={8000}

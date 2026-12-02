@@ -12,11 +12,13 @@ export function TemplateEditorDialog({
 }: {
   initial: CustomTemplate;
   onClose: () => void;
-  onSave: (template: CustomTemplate) => boolean;
+  onSave: (template: CustomTemplate) => boolean | Promise<boolean>;
   nameTaken: (name: string) => boolean;
 }) {
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const formId = useId();
   const editorRoot = useRef<HTMLDivElement>(null);
   const invalid = !draft.name.trim() || nameTaken(draft.name.trim());
@@ -68,7 +70,7 @@ export function TemplateEditorDialog({
     <WorkspaceDialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !savingRef.current) onClose();
       }}
       title={
         initial.name
@@ -91,7 +93,7 @@ export function TemplateEditorDialog({
             <DynamicEditor
               body={draft.body}
               sections={draft.sections}
-              editable
+              editable={!saving}
               toolbar
               onChange={(content) => {
                 setDraft((current) => ({ ...current, ...content }));
@@ -103,28 +105,42 @@ export function TemplateEditorDialog({
         <aside className="templateComposerMeta">
           <form
             id={formId}
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               if (e.target !== e.currentTarget) return;
               e.preventDefault();
-              if (invalid) return;
-              if (
-                onSave({
+              if (invalid || savingRef.current) return;
+              savingRef.current = true;
+              setSaving(true);
+              setError('');
+              try {
+                const ok = await onSave({
                   ...draft,
                   name: draft.name.trim(),
                   description: draft.description.trim(),
-                })
-              )
-                onClose();
-              else
+                });
+                if (ok) onClose();
+                else
+                  setError(
+                    '양식을 저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.',
+                  );
+              } catch (error) {
                 setError(
-                  '템플릿을 저장하지 못했어요. 입력한 내용을 유지했으니 다시 시도해 주세요.',
+                  error instanceof Error
+                    ? error.message
+                    : '저장하지 못했어요. 다시 시도해 주세요.',
                 );
+              } finally {
+                savingRef.current = false;
+                setSaving(false);
+              }
             }}
           >
             <label className="field">
               양식 이름 *
               <input
                 required
+                disabled={saving}
+                maxLength={120}
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               />
@@ -133,6 +149,8 @@ export function TemplateEditorDialog({
               설명
               <textarea
                 rows={2}
+                disabled={saving}
+                maxLength={1000}
                 value={draft.description}
                 onChange={(e) =>
                   setDraft({ ...draft, description: e.target.value })
@@ -145,11 +163,20 @@ export function TemplateEditorDialog({
           )}
           {error && <p role="alert">{error}</p>}
           <div className="actions mt-auto">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              onClick={onClose}
+            >
               취소
             </Button>
-            <Button type="submit" form={formId} disabled={invalid}>
-              {initial.kind === 'block' ? '블록 저장' : '템플릿 저장'}
+            <Button type="submit" form={formId} disabled={invalid || saving}>
+              {saving
+                ? '저장 중…'
+                : initial.kind === 'block'
+                  ? '블록 저장'
+                  : '템플릿 저장'}
             </Button>
           </div>
         </aside>

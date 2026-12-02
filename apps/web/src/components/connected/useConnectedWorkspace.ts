@@ -125,6 +125,7 @@ export function useConnectedWorkspace() {
       await loadSpace(selected);
       setSpaceId(selected.id);
       setDoc(null);
+      setReplyTo('');
       setPreview(null);
       setDirty(false);
       setConflict(false);
@@ -139,6 +140,7 @@ export function useConnectedWorkspace() {
         api<{ items: typeof comments }>('document', base + '/comments'),
         api<{ items: typeof history }>('document', base + '/history'),
       ]);
+      setReplyTo('');
       setDoc(value);
       setComments(replies.items);
       setHistory(events.items);
@@ -161,6 +163,7 @@ export function useConnectedWorkspace() {
       );
       setDoc(value);
       setDirty(false);
+      setReplyTo('');
       setConflict(false);
       setComments([]);
       setHistory([]);
@@ -219,6 +222,12 @@ export function useConnectedWorkspace() {
         `/spaces/${space.id}/documents/${doc.id}/history`,
       );
       setHistory(events.items);
+      const replies = await api<{ items: typeof comments }>(
+        'document',
+        `/spaces/${space.id}/documents/${doc.id}/comments`,
+      );
+      setComments(replies.items);
+      setReplyTo('');
       setNotice('문서 상태를 변경했어요.');
     });
   }

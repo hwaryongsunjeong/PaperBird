@@ -3,12 +3,14 @@ import Link from 'next/link';
 import { FileText, Plus, LogOut, RefreshCw, Send } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ConnectedAuth } from './ConnectedAuth';
+import { ConnectedMembers } from './ConnectedMembers';
 import { ConnectedCatalog } from './ConnectedCatalog';
 import { api } from '../../lib/server-api/client';
 import { inputClass, statusNames } from './fields';
 import { useConnectedWorkspace } from './useConnectedWorkspace';
 import { ConnectedDocument } from './ConnectedDocument';
 import { InviteAccept } from './InviteAccept';
+import { PageHelp } from '../PageHelp';
 
 export function ConnectedWorkspace() {
   const state = useConnectedWorkspace();
@@ -94,6 +96,7 @@ export function ConnectedWorkspace() {
     );
   return (
     <main className="min-h-dvh bg-[#f7f7f9] text-foreground">
+      <PageHelp />
       <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-white px-5 py-4">
         <Link
           href="/workspace"
@@ -277,6 +280,13 @@ export function ConnectedWorkspace() {
               )}
             </form>
           )}
+          {company && (
+            <ConnectedMembers
+              account={account}
+              companyId={company.id}
+              onChanged={refreshAccount}
+            />
+          )}
           {space && space.role !== 'admin' && !doc && (
             <>
               <div className="flex justify-between">
@@ -322,6 +332,7 @@ export function ConnectedWorkspace() {
           <ConnectedDocument state={state} />
           {space && (
             <ConnectedCatalog
+              state={state}
               catalogTab={catalogTab}
               setCatalogTab={setCatalogTab}
               templates={templates}
