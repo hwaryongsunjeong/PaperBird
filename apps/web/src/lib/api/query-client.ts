@@ -51,3 +51,21 @@ export function invalidateSpace(
       q.queryKey[3].startsWith('/spaces/' + spaceId + '/'),
   });
 }
+
+/** Remove both pending and settled results before leaving a deleted space. */
+export async function removeSpaceQueries(
+  client: QueryClient,
+  userId: string,
+  spaceId: string,
+) {
+  const filters = {
+    predicate: (q: { queryKey: readonly unknown[] }) =>
+      q.queryKey[0] === 'private' &&
+      q.queryKey[1] === userId &&
+      typeof q.queryKey[3] === 'string' &&
+      (q.queryKey[3].startsWith('/spaces/' + spaceId + '/') ||
+        q.queryKey[3].includes('spaceId=' + spaceId)),
+  };
+  await client.cancelQueries(filters);
+  client.removeQueries(filters);
+}

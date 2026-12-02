@@ -87,3 +87,32 @@ it('권한 오류의 HTTP 상태와 서비스 코드를 유지한다', async () 
     code: 'ADMIN_REQUIRED',
   });
 });
+
+it('AbortSignal.any가 없는 브라우저에서도 요청과 취소를 처리한다', async () => {
+  const original = Object.getOwnPropertyDescriptor(AbortSignal, 'any');
+  Object.defineProperty(AbortSignal, 'any', {
+    value: undefined,
+    configurable: true,
+  });
+  try {
+    const controller = new AbortController();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url, options) =>
+          new Promise((_resolve, reject) =>
+            options.signal.addEventListener('abort', () =>
+              reject(options.signal.reason),
+            ),
+          ),
+      ),
+    );
+    const result = expect(
+      api('identity', '/auth/me', { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    controller.abort();
+    await result;
+  } finally {
+    if (original) Object.defineProperty(AbortSignal, 'any', original);
+  }
+});

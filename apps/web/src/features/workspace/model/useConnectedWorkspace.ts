@@ -1,5 +1,7 @@
+import { useWorkspaceDrafts } from '@/providers/DraftProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSession, refreshSession } from '@/features/auth/api/session';
+import { readAllPages } from '@/lib/api/pagination';
 import { readApi, clearPrivateQueries } from '@/lib/api/query-client';
 import {
   useCallback,
@@ -21,16 +23,20 @@ export function useConnectedWorkspace() {
   const session = useSession();
   const account = session.account;
   const queryClient = useQueryClient();
-  const [spaceId, setSpaceId] = useState(''),
+  const drafts = useWorkspaceDrafts();
+  const [restored] = useState(() =>
+    account?.user ? drafts.get(account.user.id) : undefined,
+  );
+  const [spaceId, setSpaceId] = useState(restored?.spaceId ?? ''),
     [docs, setDocs] = useState<ServerDocument[]>([]),
     [templates, setTemplates] = useState<CatalogItem[]>([]),
     [blocks, setBlocks] = useState<CatalogItem[]>([]),
     [members, setMembers] = useState<Member[]>([]),
-    [doc, setDoc] = useState<ServerDocument | null>(null);
+    [doc, setDoc] = useState<ServerDocument | null>(restored?.doc ?? null);
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
-    [dirty, setDirty] = useState(false),
+    [dirty, setDirty] = useState(!!restored),
     [conflict, setConflict] = useState(false),
     [signup, setSignup] = useState(false),
     [inviteUrl, setInviteUrl] = useState(''),
@@ -50,6 +56,12 @@ export function useConnectedWorkspace() {
       }[]
     >([]);
   const editorActions = useRef<EditorActions | null>(null);
+  useEffect(() => {
+    if (!account?.user) return;
+    if (dirty && doc) drafts.set(account.user.id, { spaceId, doc });
+    else drafts.delete(account.user.id);
+  }, [account?.user, dirty, doc, spaceId, drafts]);
+  const [pageCursor, setPageCursor] = useState<string | undefined>(undefined);
   const lock = useRef(false),
     dirtyRef = useRef(false);
   useEffect(() => {
@@ -115,8 +127,16 @@ export function useConnectedWorkspace() {
   const canLeave = () =>
     !dirtyRef.current ||
     window.confirm('저장하지 않은 변경을 버리고 이동할까요?');
-  async function loadSpace(selected: Space, cursor?: string, fresh = true) {
+  async function loadSpace(
+    selected: Space,
+    cursor?: string | null,
+    fresh = true,
+  ) {
     const base = '/spaces/' + selected.id;
+    const requestedCursor =
+      cursor === undefined && selected.id === spaceId
+        ? pageCursor
+        : (cursor ?? undefined);
     const read = <T>(service: 'identity' | 'document', path: string) =>
       readApi<T>(
         queryClient,
@@ -126,11 +146,15 @@ export function useConnectedWorkspace() {
         fresh || path.includes('/documents?'),
       );
     const [catalog, reusable, people, documents] = await Promise.all([
-      read<{ items: CatalogItem[] }>('document', base + '/templates?limit=100'),
-      read<{ items: CatalogItem[] }>('document', base + '/blocks?limit=100'),
-      read<{ items: Member[] }>(
-        'identity',
+      readAllPages<CatalogItem>(base + '/templates?limit=100', (path) =>
+        read('document', path),
+      ),
+      readAllPages<CatalogItem>(base + '/blocks?limit=100', (path) =>
+        read('document', path),
+      ),
+      readAllPages<Member>(
         `/companies/${selected.companyId}/members?limit=100&spaceId=${selected.id}`,
+        (path) => read('identity', path),
       ),
       selected.role === 'admin'
         ? Promise.resolve({ items: [] as ServerDocument[], nextCursor: null })
@@ -138,9 +162,12 @@ export function useConnectedWorkspace() {
             'document',
             base +
               '/documents?limit=30' +
-              (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+              (requestedCursor
+                ? '&cursor=' + encodeURIComponent(requestedCursor)
+                : ''),
           ),
     ]);
+    setPageCursor(requestedCursor);
     setTemplates(catalog.items);
     setBlocks(reusable.items);
     setMembers(people.items);
@@ -150,7 +177,7 @@ export function useConnectedWorkspace() {
   async function selectSpace(selected: Space) {
     if (!canLeave()) return;
     await run(async () => {
-      await loadSpace(selected, undefined, false);
+      await loadSpace(selected, null, false);
       setSpaceId(selected.id);
       setDoc(null);
       setReplyTo('');
@@ -266,6 +293,7 @@ export function useConnectedWorkspace() {
 
   return {
     account,
+    restored: !!restored,
     spaceId,
     setSpaceId,
     docs,
@@ -293,6 +321,7 @@ export function useConnectedWorkspace() {
     preview,
     setPreview,
     nextCursor,
+    hasPreviousPage: !!pageCursor,
     comments,
     setComments,
     replyTo,

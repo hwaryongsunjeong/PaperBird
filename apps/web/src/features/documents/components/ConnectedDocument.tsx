@@ -2,7 +2,9 @@ import { ArrowLeft, Save, Send, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
 import { documentContent } from '@/features/editor/model/editorContent';
-import { api } from '@/lib/api/client';
+import { useState, useRef } from 'react';
+import { submitComment } from '@/features/documents/model/submitComment';
+import { api, ApiError } from '@/lib/api/client';
 import { inputClass, statusNames } from '@/features/workspace/model/fields';
 import type { ConnectedState } from '@/features/workspace/model/useConnectedWorkspace';
 export function ConnectedDocument({ state }: { state: ConnectedState }) {
@@ -18,6 +20,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
     setConflict,
     comments,
     setComments,
+    setError,
     replyTo,
     setReplyTo,
     history,
@@ -33,6 +36,12 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
     transition,
     update,
   } = state;
+  const [uncertain, setUncertain] = useState<{
+    body: string;
+    parentId: string | null;
+    previous: string[];
+  } | null>(null);
+  const composer = useRef<HTMLFormElement>(null);
   if (!space || !doc || !account?.user) return null;
   return (
     <section className="space-y-4 rounded-xl border bg-white p-5">
@@ -288,31 +297,84 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
             })}
         </div>
         <form
+          ref={composer}
           className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;
-            const body = new FormData(form).get('body');
+            if (uncertain) return;
+            const body = String(new FormData(form).get('body') ?? '').trim();
+            const parentId = replyTo || null;
+            const previous = comments.map((c) => c.id);
             void run(async () => {
-              await api(
-                'document',
-                `/spaces/${space.id}/documents/${doc.id}/comments`,
-                {
-                  method: 'POST',
-                  csrf,
-                  body: { body, parentId: replyTo || null },
-                },
-              );
-              const result = await api<{ items: typeof comments }>(
-                'document',
-                `/spaces/${space.id}/documents/${doc.id}/comments`,
-              );
-              setComments(result.items);
-              setReplyTo('');
-              form.reset();
+              try {
+                const result = await submitComment(
+                  `/spaces/${space.id}/documents/${doc.id}/comments`,
+                  csrf!,
+                  body,
+                  parentId,
+                  (comment) => {
+                    form.reset();
+                    setReplyTo('');
+                    setComments((current) => [...current, comment]);
+                  },
+                );
+                if (result.items) setComments(result.items);
+                else
+                  setError(
+                    '댓글은 저장됐지만 목록을 갱신하지 못했어요. 다시 등록하지 말고 목록을 새로 확인해 주세요.',
+                  );
+              } catch (error) {
+                if (
+                  error instanceof ApiError &&
+                  (error.status === 0 ||
+                    error.status >= 500 ||
+                    error.code === 'INVALID_RESPONSE')
+                )
+                  setUncertain({ body, parentId, previous });
+                throw error;
+              }
             });
           }}
         >
+          {uncertain && (
+            <div role="alert" className="rounded-lg bg-amber-50 p-3 text-sm">
+              등록 결과를 확인하지 못했어요. 중복 등록을 막기 위해 전송을 잠시
+              막았습니다. 입력 내용은 유지됩니다.
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    const result = await api<{ items: typeof comments }>(
+                      'document',
+                      `/spaces/${space.id}/documents/${doc.id}/comments`,
+                    );
+                    setComments(result.items);
+                    if (
+                      result.items.some(
+                        (c) =>
+                          !uncertain.previous.includes(c.id) &&
+                          c.authorId === account.user!.id &&
+                          c.body === uncertain.body &&
+                          c.parentId === uncertain.parentId,
+                      )
+                    ) {
+                      composer.current?.reset();
+                      setReplyTo('');
+                      setUncertain(null);
+                    } else
+                      setError(
+                        '아직 등록 여부를 확인할 수 없어요. 잠시 후 목록을 다시 확인해 주세요.',
+                      );
+                  })
+                }
+              >
+                등록 여부 확인
+              </Button>
+            </div>
+          )}
           {replyTo && (
             <Button
               type="button"
@@ -323,7 +385,11 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
             </Button>
           )}
           <textarea
-            disabled={busy || (doc.authorId === account.user.id && !replyTo)}
+            disabled={
+              busy ||
+              !!uncertain ||
+              (doc.authorId === account.user.id && !replyTo)
+            }
             name="body"
             required
             maxLength={8000}
@@ -331,7 +397,11 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
             className={inputClass}
           />
           <Button
-            disabled={busy || (doc.authorId === account.user.id && !replyTo)}
+            disabled={
+              busy ||
+              !!uncertain ||
+              (doc.authorId === account.user.id && !replyTo)
+            }
           >
             {replyTo ? '답글 등록' : '코멘트 등록'}
           </Button>

@@ -85,3 +85,35 @@ it('권한 오류는 자동 재시도하지 않는다', async () => {
   expect(fetcher).toHaveBeenCalledTimes(1);
   client.clear();
 });
+
+it('삭제한 공간의 캐시만 제거하고 다른 공간과 사용자 데이터는 유지한다', async () => {
+  const { removeSpaceQueries } = await import('./query-client');
+  const client = createQueryClient();
+  client.setQueryData(['private', 'alice', 'identity', '/spaces/a/settings'], {
+    name: 'old',
+  });
+  client.setQueryData(['private', 'alice', 'document', '/spaces/a/documents'], {
+    items: [1],
+  });
+  client.setQueryData(
+    ['private', 'alice', 'identity', '/companies/c/members?spaceId=a'],
+    { items: [1] },
+  );
+  client.setQueryData(['private', 'alice', 'document', '/spaces/b/documents'], {
+    items: [2],
+  });
+  client.setQueryData(['private', 'bob', 'document', '/spaces/a/documents'], {
+    items: [3],
+  });
+  await removeSpaceQueries(client, 'alice', 'a');
+  expect(
+    client
+      .getQueryCache()
+      .getAll()
+      .map((q) => q.queryKey),
+  ).toEqual([
+    ['private', 'alice', 'document', '/spaces/b/documents'],
+    ['private', 'bob', 'document', '/spaces/a/documents'],
+  ]);
+  client.clear();
+});

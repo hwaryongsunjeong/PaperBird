@@ -3,7 +3,12 @@ import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { apiKey, invalidateSpace, sessionKey } from '@/lib/api/query-client';
+import {
+  apiKey,
+  invalidateSpace,
+  removeSpaceQueries,
+  sessionKey,
+} from '@/lib/api/query-client';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Settings, UserRound, ShieldCheck } from 'lucide-react';
 import { api, type Account } from '@/lib/api/client';
@@ -553,6 +558,17 @@ export function ServerSettings({
                 csrf: account.csrfToken,
                 body: { confirmName },
               });
+              await removeSpaceQueries(queryClient, account.user!.id, spaceId!);
+              queryClient.setQueryData<Account>(sessionKey, (current) =>
+                current
+                  ? {
+                      ...current,
+                      spaces: current.spaces?.filter(
+                        (item) => item.id !== spaceId,
+                      ),
+                    }
+                  : current,
+              );
               setDeleted(true);
               setDeleteOpen(false);
               router.replace('/workspace');

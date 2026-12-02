@@ -23,6 +23,7 @@ function ConnectedWorkspaceSession() {
   const state = useConnectedWorkspace();
   const {
     account,
+    restored,
     spaceId,
     setSpaceId,
     docs,
@@ -35,6 +36,7 @@ function ConnectedWorkspaceSession() {
     busy,
     notice,
     setNotice,
+    dirty,
     setDirty,
     signup,
     setSignup,
@@ -46,6 +48,7 @@ function ConnectedWorkspaceSession() {
     preview,
     setPreview,
     nextCursor,
+    hasPreviousPage,
     editorActions,
     space,
     company,
@@ -103,6 +106,41 @@ function ConnectedWorkspaceSession() {
     );
   return (
     <main className="min-h-dvh bg-[#f7f7f9] text-foreground">
+      {dirty && doc && (restored || !space) && (
+        <div
+          role="status"
+          className="m-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm"
+        >
+          {space
+            ? '저장하지 않은 문서 초안을 복원했어요. 서버의 최신 상태와 비교한 뒤 저장해 주세요.'
+            : '스페이스 접근 상태가 변경됐어요. 미저장 초안은 이 탭에 보관 중입니다.'}
+          <Button
+            variant="outline"
+            className="ml-3"
+            onClick={() => {
+              const url = URL.createObjectURL(
+                new Blob(
+                  [
+                    JSON.stringify(
+                      { title: doc.title, content: doc.content },
+                      null,
+                      2,
+                    ),
+                  ],
+                  { type: 'application/json' },
+                ),
+              );
+              const anchor = document.createElement('a');
+              anchor.href = url;
+              anchor.download = 'paperbird-unsaved-draft.json';
+              anchor.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }}
+          >
+            초안 내려받기
+          </Button>
+        </div>
+      )}
       <PageHelp />
       <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-white px-5 py-4">
         <Link
@@ -342,6 +380,15 @@ function ConnectedWorkspaceSession() {
                   아직 참여한 문서가 없어요. 새 문서나 템플릿으로 시작해 보세요.
                 </p>
               )}
+              {hasPreviousPage && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => run(() => loadSpace(space, null))}
+                >
+                  처음 문서
+                </Button>
+              )}
               {nextCursor && (
                 <Button
                   variant="outline"
@@ -353,7 +400,7 @@ function ConnectedWorkspaceSession() {
               )}
             </>
           )}
-          <ConnectedDocument state={state} />
+          <ConnectedDocument key={doc?.id} state={state} />
           {space && (
             <ConnectedCatalog
               state={state}

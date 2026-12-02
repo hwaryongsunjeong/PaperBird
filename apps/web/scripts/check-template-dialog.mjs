@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
     });
     await p.route('https://**', (r) => r.abort());
     p.setDefaultTimeout(12000);
-    const base = process.env.PB_UI_URL || 'http://localhost:3961';
+    const base = process.env.PB_UI_URL || 'http://localhost:3960';
     const errors = [];
     p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(base + '/spaces/demo/templates');

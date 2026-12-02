@@ -47,10 +47,14 @@ export async function api<T>(
     () => timeout.abort(new DOMException('Request timed out', 'TimeoutError')),
     options.timeoutMs ?? 15000,
   );
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, timeout.signal])
-    : timeout.signal;
+  const request = new AbortController();
+  const cancel = () => request.abort(options.signal?.reason);
+  const expire = () => request.abort(timeout.signal.reason);
+  const signal = request.signal;
   try {
+    if (options.signal?.aborted) cancel();
+    else options.signal?.addEventListener('abort', cancel, { once: true });
+    timeout.signal.addEventListener('abort', expire, { once: true });
     const response = await fetch(origins[service] + '/v1' + path, {
       method,
       credentials: 'include',
@@ -117,5 +121,7 @@ export async function api<T>(
     );
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener('abort', cancel);
+    timeout.signal.removeEventListener('abort', expire);
   }
 }
