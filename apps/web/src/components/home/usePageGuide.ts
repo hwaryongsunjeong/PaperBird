@@ -6,6 +6,185 @@ import 'driver.js/dist/driver.css';
 
 type Hint = [string, string, string];
 function hints(path: string): Hint[] {
+  if (path === '/verify-email')
+    return [
+      [
+        '.pb-components-account-steps-steps',
+        '계정 인증 단계',
+        '계정 인증을 마치면 회사 정보를 입력해요.',
+      ],
+      [
+        '.pb-verify-email-page-content',
+        '이메일 확인',
+        '가입한 주소와 스팸함을 확인해 주세요. 현재 화면은 인증 안내 프리뷰이며 실제 메일 전송은 아직 연결되지 않았어요.',
+      ],
+    ];
+  if (path === '/spaces/new' || path === '/onboarding/space')
+    return [
+      [
+        '.spaceAvatarPicker',
+        '스페이스 이미지',
+        '사진을 업로드하고 프레임에 맞게 자르세요. 사진을 적용하면 색상 선택이 잠기고 삭제하면 다시 선택할 수 있어요.',
+      ],
+      [
+        'form',
+        '스페이스 만들기',
+        '스페이스 이름을 입력하세요. 게임 연결은 선택 사항이고, 첫 스페이스는 건너뛸 수 있어요.',
+      ],
+    ];
+  if (
+    path === '/login' ||
+    path.startsWith('/login/') ||
+    path === '/signup' ||
+    path === '/forgot-password' ||
+    path === '/reset-password'
+  )
+    return [
+      [
+        'form',
+        '계정 정보 입력',
+        path === '/signup'
+          ? '이름·이메일·비밀번호와 필수 동의를 입력하세요. 작성 내용은 다음 단계로 이어집니다.'
+          : '화면의 안내에 따라 계정 정보를 입력하세요. 비밀번호 옆 눈 아이콘으로 입력 내용을 확인할 수 있어요.',
+      ],
+    ];
+  if (path.startsWith('/onboarding/') || path.startsWith('/invite/'))
+    return [
+      [
+        'form',
+        '팀과 함께 시작하기',
+        '회사나 초대 정보를 확인하고 필요한 항목을 입력하세요. 표시된 필수 입력을 완료한 뒤 다음 단계로 이동해요.',
+      ],
+      [
+        'main h1',
+        '현재 단계',
+        '현재 화면의 안내를 확인하세요. 뒤로 이동하거나 초대를 건너뛰어 나중에 이어갈 수도 있어요.',
+      ],
+    ];
+  if (path === '/workspace')
+    return [
+      [
+        'main aside',
+        '서버 스페이스',
+        '참여 중인 스페이스를 선택하세요. 관리자 계정은 회사 구성원과 초대를 관리할 수 있어요.',
+      ],
+      [
+        'main section',
+        '문서와 양식',
+        '문서 작성·검토·코멘트와 회사 템플릿을 서버에 저장합니다. 저장 실패 안내가 있으면 입력을 유지한 채 다시 시도하세요.',
+      ],
+      [
+        'form',
+        '계정으로 연결',
+        '계정으로 로그인하거나 회사를 생성해 실제 서버 데이터를 사용하세요.',
+      ],
+    ];
+  if (path === '/contact')
+    return [
+      [
+        '.contactTypeChoices',
+        '문의 분류',
+        '사용 방법·오류·계정 등 문의할 주제를 선택하세요.',
+      ],
+      [
+        '.contactFormFields',
+        '문의 내용',
+        '재현 상황과 스크린샷을 첨부할 수 있어요. 현재는 화면 프리뷰이며 실제 문의를 전송하지 않아요.',
+      ],
+    ];
+  if (path === '/welcome')
+    return [
+      [
+        '.welcomeCopy',
+        'PaperBird 시작하기',
+        '문서 작성·검토·공유를 연결하는 팀 협업 플랫폼이에요. 시작하기로 가입하거나 소개에서 실제 화면을 살펴보세요.',
+      ],
+      [
+        '.marketWorkflow',
+        '하나로 이어지는 작업',
+        '작성, 검토, 전달, 발견 순서로 문서의 흐름을 확인하세요.',
+      ],
+      [
+        '.marketBento',
+        '기능 둘러보기',
+        '보드, 템플릿과 블록, 오목이의 역할을 알아볼 수 있어요.',
+      ],
+    ];
+  if (path === '/about')
+    return [
+      [
+        '.aboutHero',
+        '서비스 이해하기',
+        'PaperBird가 문서를 팀의 지식으로 연결하는 과정을 소개해요.',
+      ],
+      [
+        '.aboutAnchorNav',
+        '원하는 기능으로 이동',
+        '작성·검토·공유·발견을 눌러 실제 제품 화면과 설명을 함께 살펴보세요.',
+      ],
+    ];
+  if (path === '/pricing')
+    return [
+      [
+        '.billingSwitch',
+        '결제 주기',
+        '월간·연간 예시 금액을 비교할 수 있어요.',
+      ],
+      [
+        '.pricingCards',
+        '팀에 맞는 플랜',
+        '팀 규모별 제공량을 비교하세요. 결제 버튼은 준비 중 안내만 표시하며 결제하지 않아요.',
+      ],
+      [
+        '.planComparison',
+        '상세 비교',
+        '각 플랜의 기능과 수량을 한눈에 확인하세요.',
+      ],
+    ];
+  if (path === '/terms' || path === '/privacy')
+    return [
+      [
+        '.policyNav',
+        '필요한 조항 찾기',
+        '목차에서 조항을 누르면 해당 내용으로 이동해요.',
+      ],
+      [
+        '.policyBody',
+        '정책 읽기',
+        '현재 정책은 검토용 초안이에요. 확정 문서는 출시 전에 안내합니다.',
+      ],
+    ];
+  if (path === '/guide')
+    return [
+      [
+        '.guideSearch',
+        '사용법 검색',
+        '궁금한 기능 이름으로 가이드를 찾아보세요.',
+      ],
+      [
+        '.guideFilters',
+        '주제 선택',
+        '시작하기·문서 작성·검토·보고서로 범위를 좁혀보세요.',
+      ],
+      [
+        '.guideGrid',
+        '따라 해보기',
+        '단계별로 알아보기를 펼친 뒤 제품 화면으로 이동해 직접 사용해 보세요.',
+      ],
+    ];
+  if (path === '/calendar')
+    return [
+      [
+        '.calendarMain > header',
+        '일정의 범위',
+        '이전·다음 달로 이동하거나 오늘로 돌아오세요.',
+      ],
+      [
+        '.calendarGrid, .calendarPage',
+        '날짜별 일정',
+        '날짜를 선택하면 해당 일의 검토 마감·보고서·팀 일정을 확인할 수 있어요.',
+      ],
+    ];
   if (path.includes('/templates') || path.includes('/blocks'))
     return [
       [
@@ -45,7 +224,7 @@ function hints(path: string): Hint[] {
         '검색과 필터로 확인할 문서를 좁혀보세요.',
       ],
       [
-        '[data-radix-scroll-area-viewport]',
+        '.boardLanes',
         '문서 진행 상태',
         '각 열에서 초안·검토·확정·반려 상태를 확인하세요. 카드 메뉴에서 가능한 상태 변경을 선택할 수 있어요.',
       ],
@@ -53,12 +232,12 @@ function hints(path: string): Hint[] {
   if (path.includes('/members'))
     return [
       [
-        '[role="tablist"]',
+        '.memberToolbar',
         '구성원 관리',
         '구성원 목록과 관리 메뉴에서 소속과 역할을 살펴보세요.',
       ],
       [
-        'table',
+        '.memberOrgChart, .memberTable:not([hidden])',
         '구성원 목록',
         '이름과 역할을 확인하고 권한에 맞게 관리하세요.',
       ],
@@ -119,19 +298,19 @@ function hints(path: string): Hint[] {
     ];
   return [
     [
-      '.pb-home-styles-spaces',
+      '.folderShelf',
       '스페이스 선택',
       '참여 중인 스페이스를 열어 문서 작업을 시작하세요.',
     ],
     [
-      '.documents-table-scroll',
+      '.homeV3Recent, .documents-table-scroll',
       '내 문서 확인',
       '문서 제목을 선택해 본문을 읽고 현재 검토 상태를 확인하세요.',
     ],
     [
-      '.pb-home-styles-main .right',
-      '보고서 확인',
-      '유저 반응과 전달받은 보고서를 살펴보세요.',
+      '.homeMonth',
+      '일정 확인',
+      '날짜를 선택해 검토 마감과 팀 일정을 확인하세요. 월 제목으로 전체 캘린더를 열 수 있어요.',
     ],
   ];
 }
@@ -166,7 +345,7 @@ export function usePageGuide() {
       });
     active.current = driver({
       steps,
-      animate: false,
+      animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       showProgress: true,
       nextBtnText: '다음',
       prevBtnText: '이전',

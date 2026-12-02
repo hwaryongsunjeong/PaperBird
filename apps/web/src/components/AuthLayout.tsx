@@ -2,12 +2,20 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 import Image from 'next/image';
-export function Layout({ className, ...props }: ComponentProps<'main'>) {
+import { PageHelp } from './PageHelp';
+export function Layout({
+  className,
+  children,
+  ...props
+}: ComponentProps<'main'>) {
   return (
     <main
       {...props}
       className={cn('pb-components-auth-layout-layout', className)}
-    />
+    >
+      {children}
+      <PageHelp />
+    </main>
   );
 }
 export function Panel({ className, ...props }: ComponentProps<'aside'>) {
