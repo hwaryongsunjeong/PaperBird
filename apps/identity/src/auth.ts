@@ -1,0 +1,190 @@
+import { randomUUID, randomBytes, scrypt } from 'node:crypto';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import type { Request, Response } from 'express';
+import {
+  database,
+  rows,
+  write,
+  cookies,
+  token,
+  digest,
+  equal,
+  cookie,
+  fail,
+  origin,
+  type Sql,
+  type Principal,
+} from '@paperbird/server';
+const lifetime = 7 * 24 * 60 * 60 * 1000;
+const derive = (password: string, salt: string) =>
+  new Promise<Buffer>((resolve, reject) =>
+    scrypt(
+      password,
+      salt,
+      64,
+      { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 },
+      (error, key) => (error ? reject(error) : resolve(key)),
+    ),
+  );
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString('hex');
+  return `scrypt$${salt}$${(await derive(password, salt)).toString('hex')}`;
+}
+export async function verifyPassword(password: string, encoded: string) {
+  const [algorithm, salt, key] = encoded.split('$');
+  if (algorithm !== 'scrypt' || !salt || !key) return false;
+  return equal((await derive(password, salt)).toString('hex'), key);
+}
+@Injectable()
+export class Identity implements OnModuleDestroy {
+  readonly db = database('identity');
+  private attempts = new Map<string, { count: number; until: number }>();
+  async onModuleDestroy() {
+    await this.db.end();
+  }
+  throttle(req: Request, email: string) {
+    const now = Date.now();
+    for (const [key, value] of this.attempts)
+      if (value.until < now) this.attempts.delete(key);
+    const key = digest((req.ip ?? 'unknown') + email);
+    const value = this.attempts.get(key) ?? {
+      count: 0,
+      until: now + 15 * 60 * 1000,
+    };
+    if (value.count >= 10 || this.attempts.size >= 10000)
+      fail(429, 'AUTH_RATE_LIMIT', '잠시 후 다시 시도해 주세요.');
+    value.count++;
+    this.attempts.set(key, value);
+  }
+  async user(req: Request, db: Sql = this.db) {
+    const session = cookies(req).pb_session;
+    if (!session) return null;
+    const [row] = await rows<{
+      id: string;
+      name: string;
+      email: string;
+      csrf_hash: string;
+    }>(
+      db,
+      "SELECT u.id,u.name,u.email,s.csrf_hash FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP(3) AND u.status='active'",
+      [digest(session)],
+    );
+    return row ?? null;
+  }
+  async require(req: Request, db: Sql = this.db) {
+    const user = await this.user(req, db);
+    if (!user) fail(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+    return user;
+  }
+  async mutation(req: Request) {
+    origin(req);
+    const csrf = req.get('x-csrf-token') ?? '',
+      jar = cookies(req);
+    if (!csrf || !jar.pb_csrf || !equal(csrf, jar.pb_csrf))
+      fail(403, 'CSRF_INVALID', '페이지를 새로고침한 뒤 다시 시도해 주세요.');
+    const user = await this.user(req);
+    if (user && !equal(digest(csrf), user.csrf_hash))
+      fail(403, 'CSRF_INVALID', '세션이 변경됐습니다. 다시 시도해 주세요.');
+  }
+  async session(db: Sql, req: Request, userId: string) {
+    const sessionToken = token(),
+      csrfToken = token();
+    const old = cookies(req).pb_session;
+    if (old)
+      await write(db, 'DELETE FROM sessions WHERE token_hash=?', [digest(old)]);
+    await write(
+      db,
+      'INSERT INTO sessions (token_hash,user_id,expires_at,csrf_hash) VALUES (?,?,?,?)',
+      [
+        digest(sessionToken),
+        userId,
+        new Date(Date.now() + lifetime),
+        digest(csrfToken),
+      ],
+    );
+    return { sessionToken, csrfToken };
+  }
+  setSession(
+    res: Response,
+    session: { sessionToken: string; csrfToken: string },
+  ) {
+    cookie(res, 'pb_session', session.sessionToken, lifetime);
+    cookie(res, 'pb_csrf', session.csrfToken, lifetime);
+  }
+  async me(
+    req: Request,
+    res: Response,
+  ): Promise<Principal | { user: null; csrfToken: string }> {
+    res.setHeader('Cache-Control', 'no-store');
+    const user = await this.user(req);
+    let csrfToken = cookies(req).pb_csrf ?? '';
+    if (!csrfToken || (user && !equal(digest(csrfToken), user.csrf_hash))) {
+      csrfToken = token();
+      cookie(res, 'pb_csrf', csrfToken, lifetime);
+      if (user)
+        await write(
+          this.db,
+          'UPDATE sessions SET csrf_hash=? WHERE token_hash=?',
+          [digest(csrfToken), digest(cookies(req).pb_session)],
+        );
+    }
+    if (!user) return { user: null, csrfToken };
+    const companies = await rows<Principal['companies'][number]>(
+      this.db,
+      "SELECT c.id,c.name,m.role FROM companies c JOIN memberships m ON m.company_id=c.id WHERE m.user_id=? AND m.status='active'",
+      [user.id],
+    );
+    const spaces = await rows<Principal['spaces'][number]>(
+      this.db,
+      "SELECT s.id,s.company_id AS companyId,s.name,s.color,s.game_id AS gameId,m.role,m.team_id AS teamId FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
+      [user.id],
+    );
+    const requested = req.query.spaceId;
+    const space =
+      typeof requested === 'string'
+        ? spaces.find((s) => s.id === requested)
+        : undefined;
+    if (requested && !space)
+      fail(404, 'SPACE_NOT_FOUND', '스페이스를 찾을 수 없습니다.');
+    return {
+      user: { id: user.id, name: user.name, email: user.email },
+      csrfToken,
+      companies,
+      spaces,
+      space,
+    };
+  }
+  async membership(
+    req: Request,
+    companyId: string,
+    admin = false,
+    db: Sql = this.db,
+  ) {
+    const user = await this.require(req, db);
+    const [member] = await rows<{ id: string; role: string }>(
+      db,
+      "SELECT id,role FROM memberships WHERE user_id=? AND company_id=? AND status='active'",
+      [user.id, companyId],
+    );
+    if (!member) fail(404, 'COMPANY_NOT_FOUND', '회사를 찾을 수 없습니다.');
+    if (admin && member.role !== 'admin')
+      fail(403, 'ADMIN_REQUIRED', '관리자만 변경할 수 있습니다.');
+    return { ...user, role: member.role };
+  }
+  async team(db: Sql, companyId: string, teamName?: string) {
+    if (!teamName) return null;
+    const [existing] = await rows<{ id: string }>(
+      db,
+      'SELECT id FROM teams WHERE company_id=? AND name=?',
+      [companyId, teamName],
+    );
+    if (existing) return existing.id;
+    const id = randomUUID();
+    await write(db, 'INSERT INTO teams (id,company_id,name) VALUES (?,?,?)', [
+      id,
+      companyId,
+      teamName,
+    ]);
+    return id;
+  }
+}

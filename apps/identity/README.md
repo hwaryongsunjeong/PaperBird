@@ -1,5 +1,52 @@
-# Identity
+# Identity API
 
-풀스택이 담당하는 NestJS API다. 사용자, 인증, 워크스페이스, 팀과 역할을 관리하며 MySQL `identity` 스키마를 소유한다. Document에 문서 권한 판단에 필요한 사용자·팀·역할 정보를 제공한다.
+NestJS / MySQL `identity`. 회사·팀·멤버십·초대·세션만 소유한다. Document DB에 접근하지 않는다.
 
-현재는 README만 있다. 서비스 경계는 [SPEC](../../docs/SPEC.md)을 따른다.
+## 로컬 실행
+
+저장소 루트에서:
+
+```sh
+pnpm install
+pnpm --filter @paperbird/server build
+pnpm --filter @paperbird/identity --filter @paperbird/document build
+node apps/identity/scripts/local-services.mjs
+```
+
+Docker Desktop이 실행 중이어야 한다. 런처는 `paperbird-local-mysql` 컨테이너를 만들고 자기 소유 라벨을 확인한 뒤 재사용한다. MySQL은 `127.0.0.1:33071`, Identity는 `127.0.0.1:4010`, Document는 `127.0.0.1:4020`이다. 웹은 기존 `http://localhost:3960/workspace`를 사용한다.
+
+DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로세스에만 전달한다. 비밀번호·SQL·쿠키를 로그에 출력하지 않는다. 런처 종료 시 서비스 프로세스만 종료하며 MySQL 데이터는 컨테이너에 남는다. 재실행하면 해당 로컬 DB 사용자 비밀번호를 교체한다. 기존 서비스가 실행 중이면 포트 검사에서 종료한다. 기존 팀 DB와 배포 환경은 수정하지 않는다.
+
+외부 DB에는 서비스별 `IDENTITY_DB_HOST`, `IDENTITY_DB_PORT`, `IDENTITY_DB_NAME`, `IDENTITY_DB_USER`, `IDENTITY_DB_PASSWORD`를 실행 환경에서 제공한다. 원격/production은 인증서 검증 TLS가 필요하며 선택적으로 공개 CA를 `IDENTITY_DB_CA`로 제공한다. 공개키 자동 조회는 비production 루프백 DB에만 허용한다. 런처는 개발용이며 production 배포 도구가 아니다.
+
+## 사용자 API
+
+모든 응답은 `Cache-Control: no-store`. 먼저 `GET /v1/auth/me`로 CSRF 토큰을 받는다. 로그인 전에는 `{user:null,csrfToken}`, 로그인 후에는 `{user,csrfToken,companies,spaces}`를 반환한다. `spaceId` 쿼리가 있으면 해당 스페이스에 접근할 수 있을 때만 `space` 사실을 추가한다.
+
+상태 변경 요청은 `Origin: WEB_ORIGIN`과 `X-CSRF-Token`을 요구한다. 브라우저는 `credentials: include`를 사용한다. `pb_session`·`pb_csrf` 쿠키는 HttpOnly / SameSite=Lax이며 production에서는 Secure다. 비밀번호는 scrypt, DB의 세션/초대/CSRF 값은 SHA-256 해시다. 세션은 7일 후 만료한다. 인증 시도는 프로세스별 15분·10회 제한이다. 분산 환경의 공통 제한 저장소는 배포 단계에서 별도 구성해야 한다.
+
+| 경로 | 메서드 | 입력 / 결과 |
+|---|---|---|
+| `/v1/auth/signup` | POST | `{email,password,name,companyName}` → 관리자 전용 계정·회사·세션 생성 |
+| `/v1/auth/login` | POST | `{email,password}` → 세션 교체 |
+| `/v1/auth/logout` | POST | 세션 삭제·쿠키 만료 |
+| `/v1/auth/me` | GET | 사용자·활성 회사·접근 가능한 스페이스 |
+| `/v1/companies/:companyId/spaces` | GET | 접근 가능한 스페이스 |
+| 동일 | POST | 관리자: `{name,color?,gameId?,memberIds?}`. 게임 선택은 필수 아님 |
+| `/v1/companies/:companyId/members` | GET | `cursor?,limit?,q?`로 구성원 조회 |
+| `/v1/companies/:companyId/members/:userId` | GET | 같은 회사의 역할·팀·상태·스페이스 ID 사실 |
+| 동일 | PATCH | 관리자: `{role?,status?,teamName?,spaceIds?}`. 마지막 관리자 해제·비활성화 금지 |
+| `/v1/companies/:companyId/invites` | POST | 관리자: `{email,role,teamName?,spaceIds?}` → `{id,token,expiresAt,delivery:'manual'}` |
+| `/v1/invites/:token/accept` | POST | 기존 로그인: `{email}`. 신규: `{email,name,password}`. 지정 이메일·7일 만료·단일 사용 |
+
+역할 값은 `admin/member/leader/executive`, 상태는 `active/disabled`. 관리자 계정은 일반 업무 역할을 겸임하지 않는다. 초대 가능한 역할은 member/leader/executive다. 회원가입 비밀번호는 12–128자다. 기존 계정의 초대 수락은 로그인이 필요하다. 실제 이메일 발송·이메일 인증·비밀번호 재설정은 미연동이다.
+
+## SQL 적용과 오류
+
+`pnpm --filter @paperbird/identity migrate`. 파일 순서대로 실행하며 DB별 advisory lock과 적용 파일 체크섬을 사용한다. MySQL DDL은 암묵 커밋하므로 전체 롤백을 주장하지 않는다. 중간 실패 시 적용되지 않은 DDL을 확인하고 복구한 다음 재실행한다. 기존 적용 파일의 체크섬이 바뀌면 중단한다.
+
+오류: `{code,message,fieldErrors?}`. 400 입력, 401 인증, 403 권한/CSRF, 404 범위 밖, 409 충돌, 429 인증 시도 제한, 503 저장소/의존 서비스 오류. DB 장애에 메모리 대체 저장은 없다.
+
+이번 구현의 테스트·린트·독립 코드 리뷰는 팀장 요청으로 실행하지 않았다. build는 서비스를 실행하기 위한 컴파일이다.
+
+공개 계약: [OpenAPI v1](../../contracts/openapi/identity.v1.json).
