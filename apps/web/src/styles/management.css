@@ -2094,3 +2094,22 @@
     flex: 0 1 auto;
   }
 }
+@media (max-width: 600px) {
+  .memberOrgBranch:is([data-role='관리자'], [data-role='임원'])
+    .memberOrgIdentity {
+    padding-top: 20px;
+  }
+  .memberOrgBranch:is([data-role='관리자'], [data-role='임원']) .memberMore {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
+  .memberOrgBranch:is([data-role='관리자'], [data-role='임원'])
+    .memberActionSpace {
+    display: none;
+  }
+}
