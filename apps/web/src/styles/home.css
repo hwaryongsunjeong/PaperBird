@@ -1317,3 +1317,66 @@
     }
   }
 }
+
+button:not(:disabled),
+a[href],
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+.pb-home-styles-side > header {
+  height: 48px;
+  align-items: center;
+  position: relative;
+}
+.pb-home-styles-side header .collapseButton {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  aspect-ratio: 1;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex: none;
+}
+.pb-home-styles-side .shellLogo {
+  height: 40px;
+  align-items: center;
+}
+.pb-home-styles-side .shellLogo img {
+  width: 38px;
+  height: 30px;
+  object-fit: contain;
+}
+.pb-home-styles-side .shellLogo strong {
+  font-size: 21px;
+}
+.pb-home-styles-side .sidebarSubmenu a[aria-current='page'] {
+  background: #3a3035;
+  color: #fff;
+  border-radius: 8px;
+  box-shadow: inset 3px 0 #ba6575;
+}
+.pb-shell-menu.spaceMenu,
+.pb-shell-menu.profileMenu {
+  background: #2b282f;
+  color: #f4f1f4;
+  border: 1px solid #454149;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 12px 35px #0003;
+}
+.pb-shell-menu.spaceMenu [data-slot='dropdown-menu-item']:focus,
+.pb-shell-menu.spaceMenu a:hover {
+  background: #423a45;
+  color: white;
+}
+.pb-home-styles-rail .tool.brand,
+.pb-home-styles-rail .mascot {
+  border-radius: 50%;
+}
+.pb-home-styles-rail .mascot {
+  background: #faf3e9 url('/images/login.webp') 44% 47% / 340% auto;
+}

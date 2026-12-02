@@ -13,6 +13,7 @@ import {
   Undo2,
   UserRound,
 } from 'lucide-react';
+import { OmokChat } from './OmokChat';
 import { Rail } from './styles';
 import { useStored } from '../workspace/useStored';
 import { usePageGuide } from './usePageGuide';
@@ -66,6 +67,7 @@ export function ShellTools({
     initialReadNotifications,
   );
   const startGuide = usePageGuide();
+  const [chat, setChat] = useState(false);
   const [toast, setToast] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -145,13 +147,14 @@ export function ShellTools({
           </HoverCard.Portal>
         </HoverCard.Root>
         <ShellTooltip label="오목이 AI 챗봇">
-          <Link
+          <button
+            type="button"
             className="tool brand"
-            href={base + '/omok'}
+            onClick={() => setChat(true)}
             aria-label="오목이 AI 챗봇"
           >
             <span className="mascot" aria-hidden />
-          </Link>
+          </button>
         </ShellTooltip>
         <ShellTooltip label="알아보기">
           <button
@@ -183,6 +186,12 @@ export function ShellTools({
           <ArrowUpToLine size={18} />
         </button>
       </Rail>
+      <OmokChat
+        key={base}
+        open={chat}
+        onClose={() => setChat(false)}
+        space={base}
+      />
       {toast && (
         <div className="pb-shell-toast" role="status">
           준비 중이에요

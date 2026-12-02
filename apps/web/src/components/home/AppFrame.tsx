@@ -106,7 +106,7 @@ export function AppFrame({
   role = '임원',
 }: {
   children: ReactNode;
-  spaces: readonly { name: string; color: string }[];
+  spaces: readonly { name: string; color: string; id?: string }[];
   base: string;
   sample?: boolean;
   home?: boolean;
@@ -150,6 +150,20 @@ export function AppFrame({
     null,
   );
   const compact = preferredCompact ?? narrow;
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverOpen = (name: string) => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    setOpened(name);
+  };
+  const hoverClose = () => {
+    hoverTimer.current = setTimeout(() => setOpened(''), 180);
+  };
+  useEffect(
+    () => () => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    },
+    [],
+  );
   const [opened, setOpened] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [profile] = useStored('profile', {
@@ -300,7 +314,7 @@ export function AppFrame({
                 ) : (
                   <>
                     <Layers size={18} />
-                    <span className="wide">내 스페이스</span>
+                    <span className="wide">스페이스 없음</span>
                   </>
                 )}
                 <ChevronsUpDown className="wide workspaceChevron" size={14} />
@@ -317,7 +331,10 @@ export function AppFrame({
                   <Link
                     href={
                       (sample
-                        ? '/spaces/' + sampleIds[i]
+                        ? '/spaces/' +
+                          ('id' in space && typeof space.id === 'string'
+                            ? space.id
+                            : sampleIds[i])
                         : '/spaces/' + (localSpaces[i]?.id || 'local')) +
                       '/board'
                     }
@@ -334,7 +351,9 @@ export function AppFrame({
                     />
                     <span>
                       <b>{space.name}</b>
-                      <small>{sample ? sampleSpaces[i].role : '임원'}</small>
+                      <small>
+                        {sample ? (sampleSpaces[i]?.role ?? '임원') : '임원'}
+                      </small>
                     </span>
                     {selectedIndex === i && <Check size={16} />}
                   </Link>
@@ -376,7 +395,7 @@ export function AppFrame({
             </ShellTooltip>
             {[
               ['문서', '템플릿', '블록', '전달받은 보고서'],
-              ['멤버', '구성원 보기', '관리', '초대'],
+              ['멤버', '구성원 보기'],
             ].map(([label, ...items]) => {
               const Icon = label === '문서' ? File : Users;
               const active = groupActive(label);
@@ -406,6 +425,7 @@ export function AppFrame({
               return compact ? (
                 <DropdownMenu
                   key={label}
+                  modal={false}
                   open={opened === label}
                   onOpenChange={(open) => setOpened(open ? label : '')}
                 >
@@ -414,6 +434,8 @@ export function AppFrame({
                       type="button"
                       className={'navitem' + (active ? ' active' : '')}
                       aria-label={label}
+                      onMouseEnter={() => hoverOpen(label)}
+                      onMouseLeave={hoverClose}
                     >
                       <Icon size={18} />
                     </button>
@@ -422,6 +444,8 @@ export function AppFrame({
                     side="right"
                     align="start"
                     sideOffset={12}
+                    onMouseEnter={() => hoverOpen(label)}
+                    onMouseLeave={hoverClose}
                     className="pb-shell-menu sidebarFlyout min-w-[220px] rounded-2xl p-3 border-[#30333d] bg-[#181b23] text-[#c7c8ce] [&_[data-slot=dropdown-menu-item]:focus]:bg-[#2c2f39] [&_[data-slot=dropdown-menu-item]:focus]:text-white"
                   >
                     <DropdownMenuLabel>{label}</DropdownMenuLabel>
@@ -433,7 +457,16 @@ export function AppFrame({
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <div className="sidebarGroup" key={label}>
+                <div
+                  className="sidebarGroup"
+                  key={label}
+                  onMouseEnter={() =>
+                    setGroupToggles((v) => ({ ...v, [label]: true }))
+                  }
+                  onMouseLeave={() =>
+                    setGroupToggles((v) => ({ ...v, [label]: active }))
+                  }
+                >
                   <button
                     type="button"
                     className="navitem"
@@ -482,6 +515,7 @@ export function AppFrame({
             )}
           </nav>
           <DropdownMenu
+            modal={false}
             open={opened === 'profile'}
             onOpenChange={(open) => setOpened(open ? 'profile' : '')}
           >
@@ -490,6 +524,8 @@ export function AppFrame({
                 className="profile"
                 type="button"
                 aria-label="내 계정 메뉴"
+                onMouseEnter={() => hoverOpen('profile')}
+                onMouseLeave={hoverClose}
               >
                 <UserAvatar
                   name={role === '직원' ? '안지호' : profile.name || '이승열'}
@@ -504,14 +540,15 @@ export function AppFrame({
                       : profile.email || 'seungyeol@raongames.io'}
                   </small>
                 </span>
-                <span className="roleTag">{role}</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
+              onMouseEnter={() => hoverOpen('profile')}
+              onMouseLeave={hoverClose}
               className="pb-shell-menu profileMenu min-w-[220px] rounded-xl border-[#454149] bg-[#2b282f] p-1.5 text-[#f4f1f4]"
-              side="right"
+              side="top"
               align="start"
-              sideOffset={16}
+              sideOffset={12}
             >
               {[
                 ['프로필', '/me'],
