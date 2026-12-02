@@ -202,8 +202,92 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 
 ## 6. apply 역할과 프로젝트 준비 범위
 
-1. **IAM → Roles → `paperbird-terraform-apply`**에서 기존 역할의 신뢰 관계를 확인한다. 해당 계정의 `paperbird-terraform-apply` 프로젝트만 신뢰하며, 예제는 [apply 신뢰 정책](../operations/codebuild/terraform-runner/apply-trust-policy.example.json)이다.
-2. 기존 [apply 권한 예제](../operations/codebuild/terraform-runner/apply-permissions-policy.example.json)는 state·잠금·로그만 다루며 AWS 리소스 생성·변경·삭제 권한이 없다. Terraform에 실제 리소스가 추가될 때 해당 리소스에 필요한 조회·변경 권한을 별도 검토해야 한다. 권한이 아직 확정되지 않았으므로 임의의 광범위한 정책을 붙이거나 apply를 실행하지 않는다.
+1. **IAM → Roles → `paperbird-terraform-apply`**에서 기존 역할의 신뢰 관계를 확인한다. 3절의 신뢰 정책에서 프로젝트 이름을 `paperbird-terraform-apply`로 바꾸면 해당 계정의 apply 프로젝트만 신뢰한다.
+2. **Permissions → Add permissions → Create inline policy → JSON**에서 다음 기본 정책의 계정 ID와 버킷 이름을 바꿔 입력한다. 현재 실제 설정은 state·로그용 `state-and-logs`와 진단 쓰기용 `apply-diagnostics-write`로 나뉘어 있다. 이 기본 정책은 AWS 리소스 생성·변경·삭제 권한이 없으므로 각 리소스의 권한은 추가 검토한다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListState",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::<STATE_BUCKET>",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "prod/foundation/*",
+            "prod/cluster/*",
+            "verification/codebuild-runner/*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ReadWriteState",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate"
+      ]
+    },
+    {
+      "Sid": "StateLocks",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate.tflock",
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate.tflock",
+        "arn:aws:s3:::<STATE_BUCKET>/verification/codebuild-runner/*.tflock"
+      ]
+    },
+    {
+      "Sid": "ProtectBucket",
+      "Effect": "Deny",
+      "Action": [
+        "s3:DeleteBucket"
+      ],
+      "Resource": "arn:aws:s3:::<STATE_BUCKET>"
+    },
+    {
+      "Sid": "ProtectState",
+      "Effect": "Deny",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>/prod/foundation/terraform.tfstate",
+        "arn:aws:s3:::<STATE_BUCKET>/prod/cluster/terraform.tfstate"
+      ]
+    },
+    {
+      "Sid": "WriteLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:ap-northeast-1:<ACCOUNT_ID>:log-group:/paperbird/codebuild/terraform-apply:*"
+    },
+    {
+      "Sid": "WriteApplyDiagnostics",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::<STATE_BUCKET>/plan-diagnostics/*"
+    }
+  ]
+}
+```
 3. **CodeBuild → Build projects → `paperbird-terraform-apply`**의 서비스 역할이 같은 이름의 apply 역할인지 확인한다. GitHub Source, 빌드 환경과 SHA·root 입력은 plan과 같은 원칙이다. 저장소 buildspec이 프로젝트 이름으로 apply 분기를 선택한다. `apply-diagnostics-write`는 결과와 진단을 `plan-diagnostics/`에 쓰는 정책이다. 실제 관리 리소스에 필요한 권한은 해당 자원 작업에서 검토한다.
 
 ## 7. apply와 실패 처리

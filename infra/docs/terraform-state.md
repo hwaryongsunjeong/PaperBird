@@ -18,6 +18,54 @@
 
 실행 주체에는 필요한 prefix의 `s3:ListBucket`, state 객체의 `s3:GetObject`·`s3:PutObject`, 해당 `.tflock`의 `s3:GetObject`·`s3:PutObject`·`s3:DeleteObject`를 부여하는 구성을 검토한다. state 객체 삭제 권한은 정상 잠금에 필요하지 않다. 일반 적용 주체에 버킷 삭제 권한을 주지 않도록 IAM·버킷 정책을 구성하고 유효 권한을 검증한다. 관리자 권한이나 다른 정책이 허용하는 권한까지 이 문서의 설계만으로 차단됐다고 가정하지 않는다. 후속 CodeBuild 역할의 신원과 정책은 #48·#49에서 확정한다. [S3 backend 권한](https://developer.hashicorp.com/terraform/language/backend/s3#permissions-required)
 
+### 버킷 정책과 수명 주기 복구
+
+S3 콘솔의 **버킷 → 권한 → 버킷 정책**에서 다음 예제의 계정 ID와 버킷 이름을 바꿔 적용한다. 이 정책은 루트와 두 CodeBuild 역할만 버킷에 접근하도록 제한하며, plan·진단 객체 읽기는 루트만 허용한다. 정책 자체가 IAM 허용을 부여하지는 않는다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyUnapprovedStatePrincipals",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>",
+        "arn:aws:s3:::<STATE_BUCKET>/*"
+      ],
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::<ACCOUNT_ID>:root",
+            "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-plan",
+            "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyPlanReadExceptRoot",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:GetObject*",
+      "Resource": [
+        "arn:aws:s3:::<STATE_BUCKET>/plans/*",
+        "arn:aws:s3:::<STATE_BUCKET>/plan-diagnostics/*"
+      ],
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::<ACCOUNT_ID>:root"
+        }
+      }
+    }
+  ]
+}
+```
+
+**관리 → 수명 주기 규칙 생성**에서 `plans/`와 `plan-diagnostics/`에 각각 규칙을 만들고 현재 버전 만료 15일, 비최신 버전 영구 삭제 1일을 설정한다. 동일 prefix별로 만료된 객체 삭제 마커를 제거하는 별도 규칙도 설정한다. state 및 잠금 prefix에는 적용하지 않는다. 각 버전의 실제 영구 삭제 시점은 S3의 비동기 처리에 따라 달라진다.
+
 ## 최초 초기화
 
 버킷 설정과 대상 계정을 확인한 뒤 두 root에 각각 `terraform init`을 실행한다. backend는 provider보다 먼저 초기화되므로 provider의 `expected_account_id` 검증만으로 backend 계정을 보호할 수 없다. 버킷명과 승인된 계정 ID 목록을 로컬의 접근 제한된 backend 설정 파일로 제공하고 backend의 `allowed_account_ids`도 지정한다. 같은 계정 ID를 별도로 `TF_VAR_expected_account_id`에 제공한다. 계정·버킷 값은 공개 문서나 PR에 넣지 않는다. backend 설정 파일과 `.terraform` 메타데이터·plan에는 민감한 구성이 포함될 수 있으므로 자격 증명은 환경의 AWS 인증 체인으로 전달한다. [backend 설정](https://developer.hashicorp.com/terraform/language/backend/s3#credentials-and-shared-configuration)
@@ -46,7 +94,7 @@ terraform -chdir=infra/terraform/cluster init -lockfile=readonly -backend-config
 
 이후 격리된 임시 CodeBuild 프로젝트와 서비스 역할 두 개로 시험했다. 허용 역할의 시험 객체 읽기와 잠금 객체 쓰기·읽기·삭제가 성공했고, 같은 역할의 시험 state 객체 삭제와 미승인 역할의 시험 객체 읽기는 AccessDenied로 거부됐다. 허용 역할의 버킷 삭제는 IAM 정책 시뮬레이션에서 거부됐다. 실제 버킷 삭제 요청은 보내지 않았다. 임시 프로젝트·역할·객체 버전은 정리했다. 이는 시험 역할에 대한 결과이며, 수동으로 마련할 운영 CodeBuild 역할의 실제 정책과 접근 검증은 남아 있다. IAM 시뮬레이션은 실제 요청 및 모든 정책 조합 검증을 대체하지 않는다. [IAM 시뮬레이션 제한](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_testing-policies.html)
 
-후속 #48에서 수동 생성한 초기 plan 역할은 state 객체·그 버전·버킷 삭제를 명시적으로 거부하며 IAM 시뮬레이션으로 각 거부를 확인했다. 해당 CodeBuild 역할로 격리된 key에서 Terraform 1.17.2 원격 초기화와 plan을 실행한 뒤 시험 객체 버전을 정리했다. 이 역할은 인프라 적용 권한이 없는 초기 plan 기반이다. [실행 기반 기록](../operations/codebuild/terraform-runner/README.md)
+후속 #48에서 수동 생성한 초기 plan 역할은 state 객체·그 버전·버킷 삭제를 명시적으로 거부하며 IAM 시뮬레이션으로 각 거부를 확인했다. 해당 CodeBuild 역할로 격리된 key에서 Terraform 1.17.2 원격 초기화와 plan을 실행한 뒤 시험 객체 버전을 정리했다. 이 역할은 인프라 적용 권한이 없는 초기 plan 기반이다. [CodeBuild 콘솔 구성](./codebuild-console.md)
 
 같은 날 별도의 초기 apply 역할과 CodeBuild 프로젝트를 수동 생성했다. 역할은 Terraform state 및 잠금에 필요한 범위만 허용하며 인프라 리소스 적용 권한은 아직 없다. 이 역할로 격리된 Terraform 초기화·plan이 성공했고, 버킷·state 삭제 명시적 거부를 IAM 시뮬레이션으로 확인했다.
 
