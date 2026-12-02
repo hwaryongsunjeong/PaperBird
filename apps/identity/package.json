@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "migrate": "node dist/migrate.js",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "lint": "oxlint --deny-warnings src",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --exclude \"**/dist/**\""
   },
   "dependencies": {
     "@paperbird/server": "workspace:*",

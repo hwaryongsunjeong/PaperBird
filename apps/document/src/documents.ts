@@ -185,13 +185,22 @@ export class Documents implements OnModuleDestroy {
           '작성자와 다른 팀장 1명을 지정해 주세요.',
         );
     }
-    for (const id of new Set(referenceIds))
-      await this.identity.member(
-        req,
-        actor.space.companyId,
-        actor.space.id,
-        id,
+    // Bound cross-service concurrency instead of up to 100 serial requests.
+    const unique = [...new Set(referenceIds)].filter((id) => id !== reviewerId);
+    for (let offset = 0; offset < unique.length; offset += 8) {
+      await Promise.all(
+        unique
+          .slice(offset, offset + 8)
+          .map((id) =>
+            this.identity.member(
+              req,
+              actor.space.companyId,
+              actor.space.id,
+              id,
+            ),
+          ),
       );
+    }
   }
   async references(db: Sql, id: string, refs: string[]) {
     await write(db, 'DELETE FROM document_references WHERE document_id=?', [
@@ -266,6 +275,30 @@ export class Documents implements OnModuleDestroy {
   async patch(req: Request, spaceId: string, id: string, input: unknown) {
     const actor = await this.actor(req, spaceId);
     const b = parse(patchSchema, input);
+    // Resolve external membership checks before reserving a transaction/row lock.
+    // The same version is checked again under the lock before writing.
+    const snapshot = await this.get(this.db, actor, id);
+    this.checkVersion(snapshot, b.version);
+    if (snapshot.author_id !== actor.user.id)
+      fail(403, 'AUTHOR_REQUIRED', '작성자만 편집할 수 있습니다.');
+    if (!['draft', 'rejected'].includes(snapshot.status))
+      fail(
+        409,
+        'DOCUMENT_LOCKED',
+        '검토 중이거나 확정된 문서는 편집할 수 없습니다.',
+      );
+    const refs =
+      b.referenceIds ??
+      (
+        await rows<{ user_id: string }>(
+          this.db,
+          'SELECT user_id FROM document_references WHERE document_id=?',
+          [id],
+        )
+      ).map((r) => r.user_id);
+    const reviewer =
+      b.reviewerId === undefined ? snapshot.reviewer_id : b.reviewerId;
+    await this.members(req, actor, reviewer, refs);
     return transaction(this.db, async (db) => {
       const doc = await this.get(db, actor, id, true);
       this.checkVersion(doc, b.version);
@@ -277,18 +310,6 @@ export class Documents implements OnModuleDestroy {
           'DOCUMENT_LOCKED',
           '검토 중이거나 확정된 문서는 편집할 수 없습니다.',
         );
-      const refs =
-        b.referenceIds ??
-        (
-          await rows<{ user_id: string }>(
-            db,
-            'SELECT user_id FROM document_references WHERE document_id=?',
-            [id],
-          )
-        ).map((r) => r.user_id);
-      const reviewer =
-        b.reviewerId === undefined ? doc.reviewer_id : b.reviewerId;
-      await this.members(req, actor, reviewer, refs);
       let parent = b.parentId === undefined ? doc.parent_id : b.parentId;
       if (parent !== doc.parent_id && parent) {
         let node: string | null = parent;

@@ -47,3 +47,21 @@ it('작업 실패 시 커밋하지 않고 롤백 후 연결을 반납한다', as
   expect(tx.rollback).toHaveBeenCalledOnce();
   expect(tx.release).toHaveBeenCalledOnce();
 });
+
+it('실패 로그는 허용된 원인 코드만 기록하고 SQL·자격 증명을 출력하지 않는다', async () => {
+  const { Errors } = await import('./index.js');
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+  try {
+    const error = Object.assign(new Error('sensitive SQL password=fixture'), {
+      code: 'ECONNREFUSED',
+    });
+    new Errors().catch(error, {
+      switchToHttp: () => ({ getResponse: () => res }),
+    } as never);
+    expect(log).toHaveBeenCalledWith('Request failed', 'Error', 'ECONNREFUSED');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('password');
+  } finally {
+    log.mockRestore();
+  }
+});
