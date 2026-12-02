@@ -1,6 +1,6 @@
 # AWS 콘솔에서 Terraform 실행 환경 구성하기
 
-> 변경 예정: 인프라 담당자는 별도 plan 빌드에서 검토한 저장 plan을 S3를 통해 apply에 전달하고, plan 파일은 루트와 apply 역할이 읽기로 결정했다. 아래 실행 절차와 현재 AWS 설정은 아직 이전 방식이며 #49에서 구현·검증 후 갱신한다.
+> 변경 예정: 인프라 담당자는 state와 plan의 버킷을 분리하고, 별도 plan 빌드에서 검토한 저장 plan을 S3를 통해 apply에 전달하며, plan 파일은 루트와 apply 역할이 읽기로 결정했다. plan 버킷도 콘솔에서 수동 생성한다. 아래 실행 절차와 현재 AWS 설정은 아직 이전 방식이며 #49에서 구현·검증 후 갱신한다.
 
 이 문서는 인프라 담당자가 AWS 콘솔에서 GitHub 연결, IAM 역할, CodeBuild 프로젝트를 직접 만들고 수동 실행하는 절차다. Terraform state 버킷은 담당자가 수동 생성하고, Terraform 자체는 `foundation`·`cluster` root를 사용한다. 실제 리소스에 대한 `apply`는 사람이 수동으로 승인·실행하며 이 문서의 CodeBuild plan이 자동 실행하지 않는다.
 
@@ -37,6 +37,52 @@ PR #107 병합 SHA `c2ba41de7d999cd41654dd29e38f2b4e76d46c63`의 저장소 build
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
 2. 수동 생성한 Terraform state 버킷의 이름과 상태를 확인한다. 버전 관리, SSE-S3 암호화와 퍼블릭 액세스 차단이 필요하다. state·잠금과 결과물 보호 설정은 [Terraform 원격 state](./terraform-state.md)를 따른다.
 3. GitHub 조직에서 `hwaryongsunjeong/PaperBird` 저장소에 GitHub 앱을 설치·승인할 수 있는 권한을 준비한다. GitHub 계정 또는 조직의 승인 절차가 필요한 경우 해당 권한자가 진행한다.
+
+### 별도 plan 버킷 준비
+
+인프라 담당자가 S3 콘솔에서 state 버킷과 다른 plan 전용 버킷을 직접 생성한다. 예시 이름은 `paperbird-tfplan-prod`이며 S3 버킷 이름은 전 세계에서 유일해야 한다. 사용할 이름은 담당자가 결정한다.
+
+1. **S3 → 버킷 → 버킷 만들기**에서 범용 버킷을 선택하고 도쿄(`ap-northeast-1`) 리전과 선택한 이름을 지정한다.
+2. **퍼블릭 액세스 차단** 네 항목과 **버킷 버전 관리**를 활성화하고 기본 암호화는 **SSE-S3**로 설정한 뒤 생성한다.
+3. 생성 직후부터 접근 정책, 15일 수명 주기 및 CodeBuild 역할 권한이 설정·검증될 때까지 plan 파일을 저장하지 않는다. plan 빌드는 쓰기, apply 빌드는 승인된 버전 읽기가 필요하고 사람의 읽기는 루트에 한정한다. 구체 정책과 실행 연결은 #49에서 구현·검증한다. 버킷 정책의 명시적 거부가 남아 있으면 역할에 읽기 허용만 추가해도 접근할 수 없다.
+4. 기존 `paperbird-tfstate-prod`의 `plans/` 객체는 즉시 삭제하거나 복사하지 않는다. 기존 객체의 보존 및 정리는 별도로 확인한다.
+
+다음은 새 버킷 정책의 검토용 예제다. `<ACCOUNT_ID>`와 `<PLAN_BUCKET>`을 바꿔 **S3 → 버킷 → 권한 → 버킷 정책**에 입력한다. 루트, plan 역할, apply 역할 이외의 접근과 루트·apply 역할 이외의 객체 읽기를 거부한다. 정책만으로 허용 권한이 생기지는 않는다. 아직 실제 버킷에 적용하거나 검증하지 않았다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyOtherPrincipals",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": ["arn:aws:s3:::<PLAN_BUCKET>", "arn:aws:s3:::<PLAN_BUCKET>/*"],
+      "Condition": {"ArnNotEquals": {"aws:PrincipalArn": [
+        "arn:aws:iam::<ACCOUNT_ID>:root",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-plan",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
+      ]}}
+    },
+    {
+      "Sid": "DenyReadsExceptRootAndApply",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:GetObject*",
+      "Resource": "arn:aws:s3:::<PLAN_BUCKET>/*",
+      "Condition": {"ArnNotEquals": {"aws:PrincipalArn": [
+        "arn:aws:iam::<ACCOUNT_ID>:root",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-terraform-apply"
+      ]}}
+    }
+  ]
+}
+```
+
+별도로 IAM의 plan 역할에는 `arn:aws:s3:::<PLAN_BUCKET>/plans/*`에 `s3:PutObject`, apply 역할에는 같은 경로에 `s3:GetObject`와 `s3:GetObjectVersion`을 허용해야 한다. 읽기 거부·허용과 버전 지정 다운로드를 실제 요청으로 검증한다. `plans/`에 현재 버전 15일 만료와 비최신 버전 1일 삭제 규칙을 적용하고 빈 삭제 마커 정리 규칙을 별도로 설정한다. state 버킷에는 이 규칙을 새로 적용하지 않는다. 진단 로그는 기존 state 버킷 `plan-diagnostics/`에 저장하고 루트만 읽는다.
+
+저장 plan 방식의 제안 buildspec은 두 프로젝트에 `STATE_BUCKET`, `PLAN_BUCKET`, `EXPECTED_ACCOUNT_ID`를 설정한다. plan 빌드는 `TF_ROOT`를 입력받아 `PLAN_BUILD_ID`, `PLAN_BUNDLE_VERSION_ID`, `PLAN_BUNDLE_SHA256`을 출력하고, 같은 plan의 `plan.txt`도 plan 버킷에 저장한다. 담당자는 루트로 plan 내용을 확인하고 표시된 식별자를 기록한다. apply는 같은 SHA와 root를 지정하고 `EXPECTED_COMMIT` 및 위 세 식별자를 전달받아 정확한 버전·해시와 대상 정보를 확인한 뒤 해당 plan을 적용한다. Terraform 작업 파일과 provider도 동일 절대 경로에 복원하므로 번들은 민감 정보로 취급한다. 이 방식은 모의시험만 마쳤으며, 새 버킷과 권한·실제 CodeBuild 검증이 끝나기 전에는 사용하지 않는다.
 
 ## 2. GitHub 연결 만들기
 

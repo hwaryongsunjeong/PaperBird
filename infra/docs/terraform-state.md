@@ -1,6 +1,6 @@
 # Terraform 원격 state 준비
 
-> 변경 예정: 인프라 담당자는 저장 plan의 읽기를 루트와 CodeBuild apply 역할에 허용하기로 했다. 아래 정책은 현재 AWS에 적용된 기존 정책이며, 변경·검증이 완료될 때까지 적용 상태를 뜻한다. 진단 파일의 읽기는 루트로 제한한다.
+> 변경 예정: 인프라 담당자는 state와 plan을 별도 S3 버킷에 두고 저장 plan은 루트와 CodeBuild apply 역할이 읽기로 했다. plan 버킷은 별도로 수동 생성한다. 아래 정책은 현재 AWS에 적용된 기존 정책이며, 변경·검증이 완료될 때까지 적용 상태를 뜻한다. 진단 파일의 읽기는 루트로 제한한다.
 
 [이슈 #46](https://github.com/hwaryongsunjeong/PaperBird/issues/46)의 작업 기록이다. state용 S3 버킷은 인프라 담당자가 직접 최초 생성한다. Terraform에서 버킷을 생성·import하는 별도 root는 없다. 기존 state가 생긴 경우 이관 방법은 실제 초기화 전에 확인한다.
 

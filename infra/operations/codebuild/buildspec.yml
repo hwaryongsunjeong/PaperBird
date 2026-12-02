@@ -10,12 +10,25 @@ phases:
         set -euo pipefail
         umask 077
 
-        : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${TF_ROOT:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}" "${CODEBUILD_BUILD_ID:?}"
+        : "${CODEBUILD_RESOLVED_SOURCE_VERSION:?}" "${CODEBUILD_SRC_DIR:?}" "${TF_ROOT:?}" "${EXPECTED_ACCOUNT_ID:?}" "${STATE_BUCKET:?}" "${PLAN_BUCKET:?}" "${CODEBUILD_BUILD_ID:?}"
         APPROVED_COMMIT="$CODEBUILD_RESOLVED_SOURCE_VERSION"
         [[ "$APPROVED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid commit' >&2; exit 1; }
         [[ "$EXPECTED_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || { echo 'Invalid account' >&2; exit 1; }
+        [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo 'Plan and state buckets must differ' >&2; exit 1; }
         case "$TF_ROOT" in foundation|cluster) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
         [[ "$CODEBUILD_BUILD_ID" =~ ^[a-zA-Z0-9_-]+:[0-9a-f-]{36}$ ]] || { echo 'Invalid build ID' >&2; exit 1; }
+        case "${CODEBUILD_BUILD_ID%%:*}" in
+          paperbird-terraform-plan) action=plan ;;
+          paperbird-terraform-apply)
+            action=apply
+            : "${EXPECTED_COMMIT:?}" "${PLAN_BUILD_ID:?}" "${PLAN_BUNDLE_VERSION_ID:?}" "${PLAN_BUNDLE_SHA256:?}"
+            [[ "$EXPECTED_COMMIT" == "$APPROVED_COMMIT" ]] || { echo 'Expected commit mismatch' >&2; exit 1; }
+            [[ "$PLAN_BUILD_ID" =~ ^paperbird-terraform-plan:[0-9a-f-]{36}$ ]] || { echo 'Invalid plan build ID' >&2; exit 1; }
+            [[ "$PLAN_BUNDLE_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid bundle hash' >&2; exit 1; }
+            [[ "$PLAN_BUNDLE_VERSION_ID" != None && "$PLAN_BUNDLE_VERSION_ID" != null ]] || { echo 'Invalid bundle version' >&2; exit 1; }
+            ;;
+          *) echo 'Unexpected CodeBuild project' >&2; exit 1 ;;
+        esac
 
         repo_dir="$CODEBUILD_SRC_DIR"
         [[ -d "$repo_dir/infra/terraform/$TF_ROOT" ]] || { echo 'Terraform root missing' >&2; exit 1; }
@@ -23,31 +36,24 @@ phases:
         [[ "${remote_head%%[[:space:]]*}" == "$APPROVED_COMMIT" ]] || { echo 'Commit is not the current develop head' >&2; exit 1; }
         export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
         [[ "$(aws sts get-caller-identity --query Account --output text)" == "$EXPECTED_ACCOUNT_ID" ]] || { echo 'Account mismatch' >&2; exit 1; }
-        [[ "${TF_WORKSPACE:-default}" == 'default' ]] || { echo 'Unexpected Terraform workspace' >&2; exit 1; }
+        [[ "${TF_WORKSPACE:-default}" == default ]] || { echo 'Unexpected Terraform workspace' >&2; exit 1; }
         for variable in ${!TF_CLI_ARGS@}; do unset "$variable"; done
         unset TF_CLI_CONFIG_FILE TF_PLUGIN_CACHE_DIR
         export TF_WORKSPACE=default
 
         work_dir=$(mktemp -d)
+        execution_dir=/tmp/paperbird-terraform-execution
+        mkdir "$execution_dir"
+        export TF_IN_AUTOMATION=1 TF_INPUT=0 TF_VAR_expected_account_id="$EXPECTED_ACCOUNT_ID" TF_DATA_DIR="$execution_dir/data"
+        root="$execution_dir/source/infra/terraform/$TF_ROOT"
         curl --fail --silent --show-error --location https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip --output "$work_dir/terraform.zip"
         echo "e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b  $work_dir/terraform.zip" | sha256sum --check >/dev/null
         unzip -q "$work_dir/terraform.zip" -d "$work_dir/bin"
-        export TF_IN_AUTOMATION=1 TF_INPUT=0 TF_VAR_expected_account_id="$EXPECTED_ACCOUNT_ID" TF_DATA_DIR="$work_dir/data"
         terraform="$work_dir/bin/terraform"
-        root="$repo_dir/infra/terraform/$TF_ROOT"
-        case "${CODEBUILD_BUILD_ID%%:*}" in
-          paperbird-terraform-plan) action=plan ;;
-          paperbird-terraform-apply)
-            action=apply
-            : "${EXPECTED_COMMIT:?}"
-            [[ "$EXPECTED_COMMIT" == "$APPROVED_COMMIT" ]] || { echo 'Expected commit mismatch' >&2; exit 1; }
-            ;;
-          *) echo 'Unexpected CodeBuild project' >&2; exit 1 ;;
-        esac
         save_failure() {
           local stage="$1" key="plan-diagnostics/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/$1.log" version
-          if version=$(aws s3api put-object --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/$stage.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text); then
-            if [[ -n "$version" && "$version" != 'None' && "$version" != 'null' ]]; then
+          if version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/$stage.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text); then
+            if [[ -n "$version" && "$version" != None && "$version" != null ]]; then
               printf 'Terraform %s failed; diagnostic_key=%s version=%s\n' "$stage" "$key" "$version" >&2
             else
               printf 'Terraform %s failed; diagnostic version missing\n' "$stage" >&2
@@ -57,24 +63,61 @@ phases:
           fi
           exit 1
         }
-        "$terraform" -chdir="$root" init -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]" >"$work_dir/init.log" 2>&1 || save_failure init
+
         if [[ "$action" == apply ]]; then
-          "$terraform" -chdir="$root" apply -no-color -auto-approve >"$work_dir/apply.log" 2>&1 || save_failure apply
+          bundle_key="plans/$TF_ROOT/${PLAN_BUILD_ID##*:}/plan-bundle.tar.gz"
+          aws s3api get-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$bundle_key" --version-id "$PLAN_BUNDLE_VERSION_ID" "$work_dir/plan-bundle.tar.gz" >"$work_dir/download.json"
+          echo "$PLAN_BUNDLE_SHA256  $work_dir/plan-bundle.tar.gz" | sha256sum --check >/dev/null
+          python3 - "$work_dir/download.json" "$work_dir/plan-bundle.tar.gz" "$execution_dir" <<'PY'
+        import hashlib, json, os, pathlib, tarfile, sys
+        response = json.loads(pathlib.Path(sys.argv[1]).read_text())
+        expected = {"commit": os.environ["CODEBUILD_RESOLVED_SOURCE_VERSION"], "root": os.environ["TF_ROOT"], "account": os.environ["EXPECTED_ACCOUNT_ID"], "state-bucket": os.environ["STATE_BUCKET"], "plan-build-id": os.environ["PLAN_BUILD_ID"], "sha256": os.environ["PLAN_BUNDLE_SHA256"]}
+        if response.get("VersionId") != os.environ["PLAN_BUNDLE_VERSION_ID"] or any(response.get("Metadata", {}).get(k) != v for k, v in expected.items()):
+            raise SystemExit("Plan bundle metadata mismatch")
+        with tarfile.open(sys.argv[2], "r:gz") as archive:
+            for member in archive.getmembers():
+                path = pathlib.PurePosixPath(member.name)
+                if path.is_absolute() or ".." in path.parts or not (member.isfile() or member.isdir()) or (path.parts and path.parts[0] not in ("source", "data", "manifest.json", "plan.tfplan")):
+                    raise SystemExit("Unsafe plan bundle member")
+            archive.extractall(sys.argv[3])
+        base = pathlib.Path(sys.argv[3])
+        manifest = json.loads((base / "manifest.json").read_text())
+        expected_manifest = {k: v for k, v in expected.items() if k != "sha256"}
+        expected_manifest.update({"plan-bucket": os.environ["PLAN_BUCKET"], "terraform": "1.17.2", "platform": "linux_amd64", "execution-dir": sys.argv[3]})
+        if any(manifest.get(k) != v for k, v in expected_manifest.items()):
+            raise SystemExit("Plan manifest mismatch")
+        if hashlib.sha256((base / "plan.tfplan").read_bytes()).hexdigest() != manifest.get("plan-sha256"):
+            raise SystemExit("Saved plan hash mismatch")
+        PY
+          [[ -d "$root" && -d "$TF_DATA_DIR" ]] || { echo 'Plan execution files missing' >&2; exit 1; }
+          "$terraform" -chdir="$root" apply -no-color "$execution_dir/plan.tfplan" >"$work_dir/apply.log" 2>&1 || save_failure apply
           key="plan-diagnostics/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/apply.log"
-          version=$(aws s3api put-object --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/apply.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
-          [[ -n "$version" && "$version" != 'None' && "$version" != 'null' ]] || { echo 'Apply log version missing; check state before retrying' >&2; exit 1; }
-          printf 'apply_succeeded commit=%s root=%s diagnostic_key=%s version=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$key" "$version"
+          version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$STATE_BUCKET" --key "$key" --body "$work_dir/apply.log" --server-side-encryption AES256 --metadata "commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
+          [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo 'Apply log version missing; check state before retrying' >&2; exit 1; }
+          printf 'apply_succeeded commit=%s root=%s plan_build_id=%s bundle_version=%s diagnostic_key=%s version=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$PLAN_BUILD_ID" "$PLAN_BUNDLE_VERSION_ID" "$key" "$version"
           exit 0
         fi
-        "$terraform" -chdir="$root" plan -no-color -out="$work_dir/plan.tfplan" >"$work_dir/plan.log" 2>&1 || save_failure plan
-        "$terraform" -chdir="$root" show -no-color "$work_dir/plan.tfplan" >"$work_dir/plan.txt" 2>"$work_dir/show.log" || save_failure show
-        plan_sha=$(sha256sum "$work_dir/plan.tfplan" | cut -d ' ' -f 1)
-        plan_key="plans/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/plan.tfplan"
-        version=$(aws s3api put-object --bucket "$STATE_BUCKET" --key "$plan_key" --body "$work_dir/plan.tfplan" --server-side-encryption AES256 --metadata "sha256=$plan_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
-        [[ -n "$version" && "$version" != 'None' && "$version" != 'null' ]] || { echo 'Plan version missing' >&2; exit 1; }
+
+        mkdir "$execution_dir/source"
+        tar -C "$repo_dir" --exclude='./.git' -cf - . | tar -C "$execution_dir/source" -xf -
+        "$terraform" -chdir="$root" init -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]" >"$work_dir/init.log" 2>&1 || save_failure init
+        "$terraform" -chdir="$root" plan -no-color -out="$execution_dir/plan.tfplan" >"$work_dir/plan.log" 2>&1 || save_failure plan
+        "$terraform" -chdir="$root" show -no-color "$execution_dir/plan.tfplan" >"$work_dir/plan.txt" 2>"$work_dir/show.log" || save_failure show
+        plan_sha=$(sha256sum "$execution_dir/plan.tfplan" | cut -d ' ' -f 1)
+        python3 - "$execution_dir/manifest.json" "$plan_sha" "$execution_dir" <<'PY'
+        import json, os, pathlib, sys
+        manifest = {"commit": os.environ["CODEBUILD_RESOLVED_SOURCE_VERSION"], "root": os.environ["TF_ROOT"], "account": os.environ["EXPECTED_ACCOUNT_ID"], "state-bucket": os.environ["STATE_BUCKET"], "plan-bucket": os.environ["PLAN_BUCKET"], "plan-build-id": os.environ["CODEBUILD_BUILD_ID"], "plan-sha256": sys.argv[2], "terraform": "1.17.2", "platform": "linux_amd64", "execution-dir": sys.argv[3]}
+        pathlib.Path(sys.argv[1]).write_text(json.dumps(manifest, sort_keys=True))
+        PY
+        tar -C "$execution_dir" -czf "$work_dir/plan-bundle.tar.gz" source data manifest.json plan.tfplan
+        bundle_sha=$(sha256sum "$work_dir/plan-bundle.tar.gz" | cut -d ' ' -f 1)
+        bundle_key="plans/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/plan-bundle.tar.gz"
+        version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$bundle_key" --body "$work_dir/plan-bundle.tar.gz" --server-side-encryption AES256 --metadata "sha256=$bundle_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT,account=$EXPECTED_ACCOUNT_ID,state-bucket=$STATE_BUCKET,plan-build-id=$CODEBUILD_BUILD_ID" --query VersionId --output text)
+        [[ -n "$version" && "$version" != None && "$version" != null ]] || { echo 'Plan bundle version missing' >&2; exit 1; }
         text_sha=$(sha256sum "$work_dir/plan.txt" | cut -d ' ' -f 1)
         text_key="plans/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/plan.txt"
-        text_version=$(aws s3api put-object --bucket "$STATE_BUCKET" --key "$text_key" --body "$work_dir/plan.txt" --server-side-encryption AES256 --content-type 'text/plain; charset=utf-8' --metadata "sha256=$text_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
-        [[ -n "$text_version" && "$text_version" != 'None' && "$text_version" != 'null' ]] || { echo 'Plan text version missing' >&2; exit 1; }
-        printf 'commit=%s root=%s plan_sha256=%s key=%s version=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$plan_sha" "$plan_key" "$version"
+        text_version=$(aws s3api put-object --expected-bucket-owner "$EXPECTED_ACCOUNT_ID" --bucket "$PLAN_BUCKET" --key "$text_key" --body "$work_dir/plan.txt" --server-side-encryption AES256 --content-type 'text/plain; charset=utf-8' --metadata "sha256=$text_sha,commit=$APPROVED_COMMIT,root=$TF_ROOT" --query VersionId --output text)
+        [[ -n "$text_version" && "$text_version" != None && "$text_version" != null ]] || { echo 'Plan text version missing' >&2; exit 1; }
+        printf 'commit=%s root=%s plan_sha256=%s\n' "$APPROVED_COMMIT" "$TF_ROOT" "$plan_sha"
+        printf 'PLAN_BUILD_ID=%s PLAN_BUNDLE_VERSION_ID=%s PLAN_BUNDLE_SHA256=%s key=%s\n' "$CODEBUILD_BUILD_ID" "$version" "$bundle_sha" "$bundle_key"
         printf 'plan_text_sha256=%s key=%s version=%s\n' "$text_sha" "$text_key" "$text_version"
