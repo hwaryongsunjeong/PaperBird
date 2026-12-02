@@ -264,17 +264,7 @@
   .memberTable th:last-child {
     text-align: right;
   }
-  .memberRowEnd .memberMore {
-    width: 24px;
-    height: 24px;
-    border: 0;
-    position: absolute;
-    right: -22px;
-    top: -3px;
-    opacity: 0;
-    padding: 2px;
-    background: var(--pb-surface-muted);
-  }
+
   .memberTable tr:hover .memberMore,
   .memberMore:focus-visible,
   .memberMore[data-state='open'] {
@@ -507,9 +497,7 @@
       padding: 7px 10px;
       min-height: 36px;
     }
-    .memberRowEnd .memberMore {
-      opacity: 1;
-    }
+
     .memberInviteDialog {
       padding: 24px 20px;
       border-radius: 20px;
@@ -1266,160 +1254,322 @@
   background: #f4e7eb;
   color: #7d2032;
 }
-.memberOrgChart {
-  display: grid;
-  gap: 24px;
-}
-.memberOrgChart section {
-  border: 1px solid #ededf1;
-  border-radius: 18px;
-  padding: 20px;
-}
-.memberOrgChart h2 {
-  font-size: 14px;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0 0 16px;
-}
-.memberOrgChart h2 small {
-  color: #999;
-}
-.memberOrgChart section > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-.memberOrgChart article {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: #f6f6f8;
-  border-radius: 12px;
-  min-width: 0;
-}
-.memberOrgChart article > div {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-.memberOrgChart b {
-  font-size: 14px;
-}
-.memberOrgChart article > div > span,
-.memberOrgChart article > div > small {
-  font-size: 12px;
-  color: #71717d;
-  overflow-wrap: anywhere;
-}
+
 .memberTable[hidden] {
   display: none !important;
 }
 .memberMore {
-  opacity: 1 !important;
-  visibility: visible !important;
-  position: static !important;
-  transform: none !important;
+  opacity: 1;
+  visibility: visible;
+  position: static;
+  transform: none;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  max-width: 32px;
+  aspect-ratio: 1;
+  flex: 0 0 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+}
+.memberMore:hover {
+  background: #e9e9ef;
+}
+.memberMore svg {
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 .memberRowEnd {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-.removedMembers {
-  margin-top: 24px;
-}
-.removedMembers > div {
-  padding: 20px;
-  background: #f6f6f8;
-  border-radius: 16px;
-  margin-top: 12px;
-}
-.removedMembers p {
-  font-size: 13px;
-  color: #72727d;
-}
-.removedMembers article {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-top: 16px;
-}
-.removedMembers article > div {
-  flex: 1;
-  min-width: 0;
-}
-.removedMembers small {
-  display: block;
-  overflow-wrap: anywhere;
-  color: #72727d;
-  font-size: 12px;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .memberFilterBar .tabs {
   margin: 0;
   flex-wrap: wrap;
 }
-@media (max-width: 600px) {
-  .memberFilterBar {
-    align-items: flex-start;
-  }
-  .memberOrgChart section > div {
-    grid-template-columns: 1fr;
-  }
+.memberOrgViewport {
+  overflow-x: auto;
+  padding: 28px;
+  background: #fafafb;
+  border: 1px solid #eeeef2;
+  border-radius: 20px;
 }
-
 .memberOrgChart {
-  gap: 0;
+  min-width: 800px;
+}
+.memberOrgRoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 420px;
+  margin: 0 auto 48px;
+  padding: 18px 24px;
+  border: 1px solid #e6d5da;
+  border-radius: 14px;
+  background: white;
+  position: relative;
+  box-shadow: 0 3px 12px #33222c08;
+}
+.memberOrgRoot > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #f5e7eb;
+  color: #7c2032;
+  flex: none;
+}
+.memberOrgRoot strong {
+  display: block;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.memberOrgRoot small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #71717d;
+}
+.memberOrgRoot:after {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 25px;
+  background: #d8d8e0;
+  left: 50%;
+  top: 100%;
+}
+.memberOrgBranches {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.memberOrgBranch {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  padding: 0 10px;
+}
+.memberOrgBranch:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -24px;
+  height: 24px;
+  border-top: 1px solid #d8d8e0;
+}
+.memberOrgBranch:first-child:before {
+  left: 50%;
+}
+.memberOrgBranch:last-child:before {
+  right: 50%;
+}
+.memberOrgBranch:only-child:before {
+  border-top: 0;
+}
+.memberOrgBranch:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  height: 24px;
+  top: -24px;
+  background: #d8d8e0;
+}
+.memberOrgBranch h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #e6e6ec;
+  border-radius: 12px;
+  font-size: 14px;
+  background: white;
+  margin: 0 0 18px;
+}
+.memberOrgBranch h2 > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #718696;
+}
+.memberOrgBranch h2 > i[data-role='임원'] {
+  background: #8c3447;
+}
+.memberOrgBranch h2 > i[data-role='관리자'] {
+  background: #8772a5;
+}
+.memberOrgBranch h2 > i[data-role='직원'] {
+  background: #6d916e;
+}
+.memberOrgBranch h2 > small {
+  margin-left: auto;
+  padding: 2px 6px;
+  background: #f4f4f6;
+  border-radius: 6px;
+  color: #6d6d78;
+  font-size: 12px;
+}
+.memberOrgPeople {
+  display: grid;
+  gap: 12px;
   position: relative;
 }
-.memberOrgChart section {
-  display: grid;
-  grid-template-columns: 100px minmax(0, 1fr);
-  gap: 20px;
-  padding: 20px 0;
-  border: 0;
-  border-radius: 0;
+.memberOrgPeople:before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  bottom: 0;
+  width: 1px;
+  background: #e0e0e7;
+  left: 50%;
 }
-.memberOrgChart section + section {
-  border-top: 1px solid #eeeef2;
-}
-.memberOrgChart section > h2 {
-  align-self: start;
-  padding-top: 16px;
-}
-.memberOrgChart section > div {
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  align-items: start;
-}
-.memberOrgChart article {
-  max-width: 360px;
-  min-height: 92px;
+.memberOrgPeople article {
+  position: relative;
+  padding: 16px 14px;
   background: white;
-  border: 1px solid #e7e7ec;
-  box-shadow: 0 2px 6px #18181b04;
+  border: 1px solid #e6e6ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #18181b03;
 }
-.memberOrgChart article > div {
+.memberOrgIdentity {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.memberOrgIdentity > div {
+  min-width: 0;
   flex: 1;
+}
+.memberOrgIdentity b {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+}
+.memberOrgIdentity > div > span {
+  display: block;
+  font-size: 12px;
+  color: #71717d;
+  margin-top: 3px;
+}
+.memberOrgPeople article > small {
+  display: block;
+  font-size: 11px;
+  color: #787884;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
 }
 .memberOrgChart [data-slot='avatar'] {
   width: 36px;
   height: 36px;
+  flex: none;
 }
 .memberOrgChart [data-slot='avatar-fallback'] {
   color: white;
   font-size: 13px;
 }
+.memberOrgPeople article[data-inactive='true'],
+.memberTable tr[data-inactive='true'] {
+  background: #f3f3f5;
+}
+.memberOrgPeople article[data-inactive='true'] .memberOrgIdentity > div,
+.memberOrgPeople article[data-inactive='true'] > small,
+.memberTable tr[data-inactive='true'] td {
+  color: #868690;
+}
+.memberOrgPeople article[data-inactive='true'] [data-slot='avatar'],
+.memberTable tr[data-inactive='true'] [data-slot='avatar'] {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.memberTable tr[data-inactive='true'] .memberRoleBadge {
+  background: #e9e9ed;
+  color: #868690;
+}
+.memberPresence[data-presence='비활성'] {
+  color: #868690;
+}
+.memberPresence[data-presence='비활성'] i {
+  background: #b2b2bb;
+}
 @media (max-width: 700px) {
-  .memberOrgChart section {
-    grid-template-columns: 1fr;
-    gap: 4px;
+  .memberFilterBar {
+    align-items: flex-start;
   }
-  .memberOrgChart section > h2 {
-    padding-top: 0;
+  .memberOrgViewport {
+    padding: 24px 12px;
   }
-  .memberOrgChart article {
-    max-width: none;
+}
+
+.memberActionSpace {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+}
+.pb-workspace-styles-surface .memberTable {
+  min-height: 0;
+}
+@media (max-width: 700px) {
+  .memberOrgChart {
+    min-width: 0;
+  }
+  .memberOrgRoot {
+    max-width: 100%;
+    margin-bottom: 32px;
+    padding: 14px 16px;
+  }
+  .memberOrgRoot:after {
+    display: none;
+  }
+  .memberOrgBranches {
+    position: relative;
+    display: grid;
+    gap: 24px;
+    padding-left: 20px;
+  }
+  .memberOrgBranches:before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 24px;
+    width: 1px;
+    background: #d8d8e0;
+  }
+  .memberOrgBranch {
+    padding: 0;
+  }
+  .memberOrgBranch:before,
+  .memberOrgBranch:first-child:before,
+  .memberOrgBranch:last-child:before {
+    left: -14px;
+    right: auto;
+    top: 25px;
+    width: 14px;
+    height: 0;
+    border-top: 1px solid #d8d8e0;
+  }
+  .memberOrgBranch:after {
+    display: none;
+  }
+  .memberOrgPeople article {
+    padding: 14px;
+  }
+  .memberOrgIdentity b {
+    overflow-wrap: anywhere;
   }
 }

@@ -179,25 +179,23 @@ export function Account({
               <strong>라온게임즈</strong>
             </p>
             <b className="accountAsideLabel">소속 스페이스</b>
-            {['테트리스RPG', '블록퍼즐 모바일', '신규 IP 프로토타입'].map(
-              (n, i) => (
-                <p className="profileSpace" key={n}>
-                  <Initial
-                    name={n}
-                    color={
-                      [
-                        'var(--pb-text-secondary)',
-                        'var(--pb-avatar-jeong)',
-                        'var(--pb-avatar-kim)',
-                      ][i]
-                    }
-                    small
-                  />
-                  <strong>{n}</strong>
-                  <small>{i === 2 ? '팀장' : '임원'}</small>
-                </p>
-              ),
-            )}
+            {['테트리스RPG', '블록퍼즐 모바일', '몬스터 디펜스'].map((n, i) => (
+              <p className="profileSpace" key={n}>
+                <Initial
+                  name={n}
+                  color={
+                    [
+                      'var(--pb-text-secondary)',
+                      'var(--pb-avatar-jeong)',
+                      'var(--pb-avatar-kim)',
+                    ][i]
+                  }
+                  small
+                />
+                <strong>{n}</strong>
+                <small>{i === 2 ? '팀장' : '임원'}</small>
+              </p>
+            ))}
           </aside>
         )}
         <div className="accountContent">

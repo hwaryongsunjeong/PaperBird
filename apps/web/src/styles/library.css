@@ -1105,7 +1105,7 @@ label:has(> svg) > input:focus {
   z-index: 12;
   background: white;
   padding: 12px 0;
-  margin-top: 10px;
+  margin: 12px 0 16px;
   box-shadow: 0 5px 8px #18181b04;
 }
 .libraryIntro {
@@ -1215,14 +1215,61 @@ label:has(> svg) > input:focus {
     box-shadow: 0 12px 60px #18181b38;
   }
 }
-@media(max-width:700px){
-.libraryFilters .tabs{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start;max-width:100%;padding-bottom:4px;}
-.libraryFilters .tabs>button{flex:none;}
-.libraryFilters{max-width:100%;min-width:0;}
+@media (max-width: 700px) {
+  .libraryFilters .tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    justify-content: flex-start;
+    max-width: 100%;
+    padding-bottom: 4px;
+  }
+  .libraryFilters .tabs > button {
+    flex: none;
+  }
+  .libraryFilters {
+    max-width: 100%;
+    min-width: 0;
+  }
 }
-@media(max-width:700px){
-.libraryHead>p{display:none;}
-.pb-workspace-styles-surface .libraryBanner{min-height:96px;height:auto;padding:16px;display:flex;align-items:center;gap:12px;}
-.pb-workspace-styles-surface .libraryBanner h2{font-size:15px;line-height:1.5;flex:1;margin:0;}
-.pb-workspace-styles-surface .libraryBanner .button{flex:none;margin:0;padding:10px 12px;font-size:12px;min-height:40px;}
+@media (max-width: 700px) {
+  .libraryHead > p {
+    display: none;
+  }
+  .pb-workspace-styles-surface .libraryBanner {
+    min-height: 96px;
+    height: auto;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .pb-workspace-styles-surface .libraryBanner h2 {
+    font-size: 15px;
+    line-height: 1.5;
+    flex: 1;
+    margin: 0;
+  }
+  .pb-workspace-styles-surface .libraryBanner .button {
+    flex: none;
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 12px;
+    min-height: 40px;
+  }
+}
+
+/* The scroll container must not add a 32px gap above sticky controls. */
+.pb-home-styles-main:has(.libraryCanvas) {
+  padding-block: 0;
+}
+.pb-workspace-styles-surface:has(.libraryCanvas) {
+  padding-block: 32px;
+}
+@media (max-width: 680px) {
+  .pb-workspace-styles-surface:has(.libraryCanvas) {
+    padding-block: 20px;
+  }
+  .pb-home-styles-main:has(.libraryCanvas) > .menuToggle {
+    margin-top: 16px;
+  }
 }

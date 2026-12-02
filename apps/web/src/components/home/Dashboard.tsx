@@ -6,6 +6,7 @@ import { AppFrame, Initial } from './AppFrame';
 import { Button } from '../ui/button';
 import { useStored } from '../workspace/useStored';
 import { documents } from './sample';
+import { boardReference } from '../workspace/boardReference';
 import { useHomeSpaces } from './useHomeSpaces';
 import { SpaceFolders } from './SpaceFolders';
 import { MonthCalendar } from './MonthCalendar';
@@ -25,9 +26,25 @@ export function Dashboard({
     email: 'seungyeol@raongames.io',
   });
   const [picker, setPicker] = useState(false);
-  const recent = spaces
-    .flatMap((space) => space.docs.map((doc) => ({ ...doc, space })))
-    .slice(0, 5);
+  const allDocuments = spaces.flatMap((space) =>
+    space.docs.map((doc) => ({ ...doc, space })),
+  );
+  const previewOrder = [
+    '11월 4주차 주간 보고',
+    '블록 이벤트 밸런스 개선안',
+    '겨울 업데이트 성과 보고',
+    '서버 점검 공지 개선 보고',
+    '몬스터 디펜스 주간 회의록',
+  ];
+  const recent = (
+    sample
+      ? [...allDocuments].sort((a, b) => {
+          const ai = previewOrder.indexOf(a.id),
+            bi = previewOrder.indexOf(b.id);
+          return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+        })
+      : allDocuments
+  ).slice(0, 5);
   const base = '/spaces/' + (spaces[0]?.id || 'local');
   return (
     <AppFrame spaces={spaces} base={base} sample={sample} home>
@@ -41,6 +58,7 @@ export function Dashboard({
               <div>
                 {recent.map((doc) => {
                   const meta = documents.find((d) => d[0] === doc.id);
+                  const reference = boardReference[doc.id];
                   return (
                     <Link
                       key={doc.space.id + '/' + doc.id}
@@ -53,8 +71,13 @@ export function Dashboard({
                       }
                     >
                       <b>{doc.title || '제목 없음'}</b>
-                      <span className={'homeV3Label ' + (meta?.[4] || 'daily')}>
-                        {meta?.[3] || '문서'}
+                      <span
+                        className={
+                          'homeV3Label ' +
+                          (meta?.[4] || reference?.tone || 'daily')
+                        }
+                      >
+                        {meta?.[3] || reference?.label || '문서'}
                       </span>
                       <span className={'homeV3Status status-' + doc.status}>
                         {doc.status === '작성한 문서' ? '작성 중' : doc.status}

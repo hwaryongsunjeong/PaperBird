@@ -1,6 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Network, List, MoreHorizontal, Plus, Search } from 'lucide-react';
+import {
+  Network,
+  List,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Users,
+} from 'lucide-react';
 import { Button } from '../ui/button';
 import {
   DropdownMenu,
@@ -102,10 +109,6 @@ export function Members({
     { member: (typeof seed)[number]; removedAt: number }[]
   >(base + '/removed-members', []);
   const [view, setView] = useState<'chart' | 'list'>('chart');
-  const [showRemoved, setShowRemoved] = useState(false);
-  const recoverable = removed.filter(
-    (entry) => Date.now() - entry.removedAt < 30 * 86400000,
-  );
   const changeMembership = (next: typeof seed, archive: typeof removed) => {
     const memberKey = 'pb-ui-' + base + '/members',
       archiveKey = 'pb-ui-' + base + '/removed-members';
@@ -139,7 +142,89 @@ export function Members({
     const id = setTimeout(() => M(''), 2500);
     return () => clearTimeout(id);
   }, [msg]);
-  const filtered = members.filter(
+  const inactive = (email: string) =>
+    removed.find((entry) => entry.member.email === email);
+  // Keep inactive people in their original roster position without restoring access.
+  const roster = [
+    ...members,
+    ...removed
+      .filter((entry) => !members.some((m) => m.email === entry.member.email))
+      .map((entry) => entry.member),
+  ].sort((a, b) => {
+    const ai = seed.findIndex((m) => m.email === a.email),
+      bi = seed.findIndex((m) => m.email === b.email);
+    return (ai < 0 ? seed.length : ai) - (bi < 0 ? seed.length : bi);
+  });
+  function restore(member: (typeof seed)[number]) {
+    if (
+      changeMembership(
+        [...members, member],
+        removed.filter((entry) => entry.member.email !== member.email),
+      )
+    )
+      M('다시 활성화했어요.');
+  }
+  function memberActions(m: (typeof seed)[number]) {
+    const archived = inactive(m.email);
+    if (m.role === '임원')
+      return <span className="memberActionSpace" aria-hidden />;
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="memberMore"
+            aria-label={m.name + ' 관리'}
+          >
+            <MoreHorizontal size={18} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {archived ? (
+            <DropdownMenuItem
+              disabled={Date.now() - archived.removedAt >= 30 * 86400000}
+              onSelect={() => restore(m)}
+            >
+              다시 활성화
+            </DropdownMenuItem>
+          ) : (
+            <>
+              {m.role !== '관리자' &&
+                ['팀장', '직원']
+                  .filter((role) => role !== m.role)
+                  .map((role) => (
+                    <DropdownMenuItem
+                      key={role}
+                      onSelect={() => {
+                        if (
+                          setMembers((current) =>
+                            current.map((person) =>
+                              person.email === m.email
+                                ? { ...person, role }
+                                : person,
+                            ),
+                          )
+                        )
+                          M('역할을 변경했어요.');
+                      }}
+                    >
+                      {role}으로 변경
+                    </DropdownMenuItem>
+                  ))}
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setRemoving(m)}
+              >
+                비활성화
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+  const filtered = roster.filter(
     (m) =>
       (m.name + m.email)
         .toLocaleLowerCase()
@@ -150,6 +235,12 @@ export function Members({
     <Workspace title="구성원" space={space}>
       <p className="memberSubtitle">
         {sampleName(space)} 스페이스에 있는 사람들이에요
+        {removed.length > 0 && (
+          <span>
+            {' '}
+            · 활동 구성원 {members.length}명 · 비활성 {removed.length}명
+          </span>
+        )}
       </p>
       <div className="memberToolbar">
         <label className="memberSearch">
@@ -176,8 +267,8 @@ export function Members({
               {role}
               <span className="memberFilterCount">
                 {role === '전체'
-                  ? members.length
-                  : members.filter((m) => m.role === role).length}
+                  ? roster.length
+                  : roster.filter((m) => m.role === role).length}
               </span>
             </>
           )}
@@ -208,44 +299,75 @@ export function Members({
         </div>
       </div>
       {view === 'chart' && (
-        <div className="memberOrgChart">
-          {roles
-            .slice(1)
-            .filter((role) => filtered.some((m) => m.role === role))
-            .map((role) => (
-              <section key={role}>
-                <h2>
-                  {role}
-                  <small>
-                    {filtered.filter((m) => m.role === role).length}
-                  </small>
-                </h2>
-                <div>
-                  {filtered
-                    .filter((m) => m.role === role)
-                    .map((m) => (
-                      <article key={m.email}>
-                        <UserAvatar name={m.name} />
-                        <div>
-                          <b>{m.name}</b>
-                          <span>
-                            {jobs[seed.findIndex((s) => s.email === m.email)] ||
-                              '직무 미등록'}
-                          </span>
-                          <small>{m.email}</small>
-                        </div>
-                      </article>
-                    ))}
-                </div>
-              </section>
-            ))}
-          {!filtered.length && <p>검색 조건에 맞는 구성원이 없어요.</p>}
+        <div
+          className="memberOrgViewport"
+          aria-label="역할별 조직도"
+          tabIndex={0}
+        >
+          <div className="memberOrgChart">
+            <div className="memberOrgRoot">
+              <span>
+                <Users size={22} />
+              </span>
+              <div>
+                <strong>{sampleName(space)}</strong>
+                <small>활동 {members.length}명 · 역할별 조직도</small>
+              </div>
+            </div>
+            <div className="memberOrgBranches">
+              {roles
+                .slice(1)
+                .filter((role) => filtered.some((m) => m.role === role))
+                .map((role) => (
+                  <section className="memberOrgBranch" key={role}>
+                    <h2>
+                      <i data-role={role} />
+                      {role}
+                      <small>
+                        {filtered.filter((m) => m.role === role).length}
+                      </small>
+                    </h2>
+                    <div className="memberOrgPeople">
+                      {filtered
+                        .filter((m) => m.role === role)
+                        .map((m) => (
+                          <article
+                            key={m.email}
+                            data-inactive={!!inactive(m.email)}
+                          >
+                            <div className="memberOrgIdentity">
+                              <UserAvatar name={m.name} />
+                              <div>
+                                <b>{m.name}</b>
+                                <span>
+                                  {inactive(m.email)
+                                    ? '비활성'
+                                    : jobs[
+                                        seed.findIndex(
+                                          (s) => s.email === m.email,
+                                        )
+                                      ] || '직무 미등록'}
+                                </span>
+                              </div>
+                              {memberActions(m)}
+                            </div>
+                            <small>{m.email}</small>
+                          </article>
+                        ))}
+                    </div>
+                  </section>
+                ))}
+            </div>
+            {!filtered.length && (
+              <p className="memberEmpty">검색 조건에 맞는 구성원이 없어요.</p>
+            )}
+          </div>
         </div>
       )}
       <div className="scroll memberTable" hidden={view !== 'list'}>
         <table>
           <colgroup>
-            {['30.3%', '8.7%', '19.3%', '9.2%', '25.5%', '7%'].map((width) => (
+            {['29%', '9%', '18%', '10%', '24%', '10%'].map((width) => (
               <col key={width} style={{ width }} />
             ))}
           </colgroup>
@@ -262,9 +384,15 @@ export function Members({
             {filtered.map((m) => {
               const index = seed.findIndex((s) => s.email === m.email),
                 self = m.email === seed[0].email;
-              const status = presence[index] || '오프라인';
+              const status = inactive(m.email)
+                ? '비활성'
+                : presence[index] || '오프라인';
               return (
-                <tr key={m.email} data-self={self}>
+                <tr
+                  key={m.email}
+                  data-self={self}
+                  data-inactive={!!inactive(m.email)}
+                >
                   <td>
                     <div className="person">
                       <span className="memberAvatar">
@@ -300,50 +428,7 @@ export function Members({
                       <span>
                         {[41, 0, 27, 33, 19, 18, 52, 24, 15][index] ?? 0}
                       </span>
-                      {m.role !== '임원' && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="memberMore"
-                              aria-label={m.name + ' 관리'}
-                            >
-                              <MoreHorizontal size={16} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            {m.role !== '관리자' &&
-                              ['팀장', '직원']
-                                .filter((r) => r !== m.role)
-                                .map((role) => (
-                                  <DropdownMenuItem
-                                    key={role}
-                                    onSelect={() => {
-                                      if (
-                                        setMembers((current) =>
-                                          current.map((p) =>
-                                            p.email === m.email
-                                              ? { ...p, role }
-                                              : p,
-                                          ),
-                                        )
-                                      )
-                                        M('역할을 변경했어요.');
-                                    }}
-                                  >
-                                    {role}으로 변경
-                                  </DropdownMenuItem>
-                                ))}
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onSelect={() => setRemoving(m)}
-                            >
-                              스페이스에서 제거
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
+                      {memberActions(m)}
                     </div>
                   </td>
                 </tr>
@@ -359,62 +444,6 @@ export function Members({
           </tbody>
         </table>
       </div>
-      <section className="removedMembers">
-        <Button
-          variant="outline"
-          onClick={() => setShowRemoved(!showRemoved)}
-          aria-expanded={showRemoved}
-        >
-          제거한 구성원 · {recoverable.length}
-        </Button>
-        {showRemoved && (
-          <div>
-            <p>
-              제거한 날부터 30일 이내에 이전 역할로 복구할 수 있어요. 현재는 이
-              브라우저의 프리뷰에 적용됩니다.
-            </p>
-            {recoverable.map((entry) => (
-              <article key={entry.member.email}>
-                <UserAvatar name={entry.member.name} />
-                <div>
-                  <b>{entry.member.name}</b>
-                  <small>
-                    {entry.member.email} ·{' '}
-                    {Math.max(
-                      0,
-                      30 -
-                        Math.floor((Date.now() - entry.removedAt) / 86400000),
-                    )}
-                    일 남음
-                  </small>
-                </div>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    if (
-                      changeMembership(
-                        [
-                          ...members.filter(
-                            (m) => m.email !== entry.member.email,
-                          ),
-                          entry.member,
-                        ],
-                        removed.filter(
-                          (e) => e.member.email !== entry.member.email,
-                        ),
-                      )
-                    )
-                      M('구성원을 복구했어요.');
-                  }}
-                >
-                  복구
-                </Button>
-              </article>
-            ))}
-            {!recoverable.length && <p>복구할 구성원이 없어요.</p>}
-          </div>
-        )}
-      </section>
       {msg && (
         <p role="status" className="managementToast">
           {msg}
@@ -432,12 +461,15 @@ export function Members({
         />
       )}
       <WorkspaceDialog
-        title="구성원 제거"
+        title="구성원 비활성화"
         open={Boolean(removing)}
         onOpenChange={(open) => !open && setRemoving(null)}
       >
-        <p>{removing?.name} 님을 이 스페이스에서 제거할까요?</p>
-        <p>제거한 구성원은 30일 이내에 복구할 수 있어요.</p>
+        <p>{removing?.name} 님의 스페이스 참여를 비활성화할까요?</p>
+        <p>
+          구성원 목록에는 그대로 남고 스페이스 접근이 중지됩니다. 30일 이내에
+          다시 활성화할 수 있어요.
+        </p>
         <div className="actions">
           <Button variant="outline" onClick={() => setRemoving(null)}>
             취소
@@ -455,11 +487,11 @@ export function Members({
                 )
               ) {
                 setRemoving(null);
-                M('제거했어요. 30일 이내에 복구할 수 있어요.');
+                M('비활성화했어요. 목록에서 다시 활성화할 수 있어요.');
               }
             }}
           >
-            제거
+            비활성화
           </Button>
         </div>
       </WorkspaceDialog>

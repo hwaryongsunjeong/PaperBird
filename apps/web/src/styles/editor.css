@@ -1064,3 +1064,9 @@
 .writeSidebar [data-slot='tabs-content'][hidden] {
   display: none !important;
 }
+
+@media (max-width: 600px) {
+  .pb-workspace-styles-surface[data-view='문서 작성'] .editorActions {
+    justify-content: flex-start;
+  }
+}

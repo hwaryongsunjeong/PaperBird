@@ -490,3 +490,10 @@
     transition: none !important;
   }
 }
+
+@media (max-width: 680px) {
+  .pb-home-styles-main:has([data-view='통합 검색'], [data-view='알림'])
+    > .menuToggle {
+    margin: 20px 16px 0;
+  }
+}

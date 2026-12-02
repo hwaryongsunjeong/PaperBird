@@ -79,6 +79,17 @@ export function Initial({
       aria-hidden
       style={{
         background: color,
+        ...(/^#[0-9a-f]{6}$/i.test(color)
+          ? {
+              color:
+                parseInt(color.slice(1, 3), 16) * 0.299 +
+                  parseInt(color.slice(3, 5), 16) * 0.587 +
+                  parseInt(color.slice(5, 7), 16) * 0.114 >
+                155
+                  ? '#302d35'
+                  : '#ffffff',
+            }
+          : {}),
         ...(small
           ? { width: 26, height: 26, borderRadius: 8, fontSize: 10 }
           : {}),
@@ -150,20 +161,6 @@ export function AppFrame({
     null,
   );
   const compact = preferredCompact ?? narrow;
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hoverOpen = (name: string) => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    setOpened(name);
-  };
-  const hoverClose = () => {
-    hoverTimer.current = setTimeout(() => setOpened(''), 180);
-  };
-  useEffect(
-    () => () => {
-      if (hoverTimer.current) clearTimeout(hoverTimer.current);
-    },
-    [],
-  );
   const [opened, setOpened] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [profile] = useStored('profile', {
@@ -271,6 +268,18 @@ export function AppFrame({
       </Link>
       <Shell data-compact={compact}>
         <Side aria-label="사이드바">
+          <button
+            type="button"
+            className="collapseButton"
+            aria-label={compact ? '사이드바 펼치기' : '사이드바 접기'}
+            aria-expanded={!compact}
+            onClick={() => {
+              setOpened('');
+              setPreferredCompact(!compact);
+            }}
+          >
+            {compact ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          </button>
           <header>
             <Link
               className="shellLogo"
@@ -280,18 +289,6 @@ export function AppFrame({
               <Mark />
               <strong className="wide">PaperBird</strong>
             </Link>
-            <button
-              type="button"
-              className="collapseButton"
-              aria-label={compact ? '사이드바 펼치기' : '사이드바 접기'}
-              aria-expanded={!compact}
-              onClick={() => {
-                setOpened('');
-                setPreferredCompact(!compact);
-              }}
-            >
-              {compact ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            </button>
           </header>
           <DropdownMenu
             open={opened === 'space'}
@@ -434,8 +431,6 @@ export function AppFrame({
                       type="button"
                       className={'navitem' + (active ? ' active' : '')}
                       aria-label={label}
-                      onMouseEnter={() => hoverOpen(label)}
-                      onMouseLeave={hoverClose}
                     >
                       <Icon size={18} />
                     </button>
@@ -444,8 +439,6 @@ export function AppFrame({
                     side="right"
                     align="start"
                     sideOffset={12}
-                    onMouseEnter={() => hoverOpen(label)}
-                    onMouseLeave={hoverClose}
                     className="pb-shell-menu sidebarFlyout min-w-[220px] rounded-2xl p-3 border-[#30333d] bg-[#181b23] text-[#c7c8ce] [&_[data-slot=dropdown-menu-item]:focus]:bg-[#2c2f39] [&_[data-slot=dropdown-menu-item]:focus]:text-white"
                   >
                     <DropdownMenuLabel>{label}</DropdownMenuLabel>
@@ -457,16 +450,7 @@ export function AppFrame({
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <div
-                  className="sidebarGroup"
-                  key={label}
-                  onMouseEnter={() =>
-                    setGroupToggles((v) => ({ ...v, [label]: true }))
-                  }
-                  onMouseLeave={() =>
-                    setGroupToggles((v) => ({ ...v, [label]: active }))
-                  }
-                >
+                <div className="sidebarGroup" key={label}>
                   <button
                     type="button"
                     className="navitem"
@@ -524,8 +508,6 @@ export function AppFrame({
                 className="profile"
                 type="button"
                 aria-label="내 계정 메뉴"
-                onMouseEnter={() => hoverOpen('profile')}
-                onMouseLeave={hoverClose}
               >
                 <UserAvatar
                   name={role === '직원' ? '안지호' : profile.name || '이승열'}
@@ -543,8 +525,6 @@ export function AppFrame({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
-              onMouseEnter={() => hoverOpen('profile')}
-              onMouseLeave={hoverClose}
               className="pb-shell-menu profileMenu min-w-[220px] rounded-xl border-[#454149] bg-[#2b282f] p-1.5 text-[#f4f1f4]"
               side="top"
               align="start"

@@ -1148,18 +1148,7 @@
     position: relative;
     overflow: visible;
   }
-  .pb-home-styles-side header .collapseButton {
-    position: absolute;
-    z-index: 30;
-    right: -12px;
-    top: 32px;
-    width: 28px;
-    height: 32px;
-    border: 1px solid #393b45;
-    background: #1c1e26;
-    border-radius: 10px;
-    margin: 0;
-  }
+
   .pb-home-styles-side .wide {
     white-space: nowrap;
   }
@@ -1328,19 +1317,7 @@ a[href],
   align-items: center;
   position: relative;
 }
-.pb-home-styles-side header .collapseButton {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  aspect-ratio: 1;
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  flex: none;
-}
+
 .pb-home-styles-side .shellLogo {
   height: 40px;
   align-items: center;
@@ -1396,14 +1373,7 @@ a[href],
   width: 24px;
   height: 28px;
 }
-.pb-home-styles-shell[data-compact='true'] .collapseButton {
-  position: static;
-  transform: none;
-  width: 24px;
-  height: 28px;
-  min-width: 24px;
-  flex: none;
-}
+
 .pb-shell-menu [data-slot='dropdown-menu-separator'] {
   background: #49454e;
   height: 1px;
@@ -1417,7 +1387,58 @@ a[href],
   max-width: 52px;
   margin-inline: 0;
 }
-.pb-home-styles-shell[data-compact='true'] .collapseButton {
-  width: 24px;
-  height: 24px;
+
+/* Keep the control independent of the logo and the scrollable navigation. */
+.pb-home-styles-side {
+  position: relative;
+  overflow: visible;
+}
+.pb-home-styles-side > .collapseButton {
+  position: absolute;
+  right: -16px;
+  top: 34px;
+  transform: none;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  flex: 0 0 32px;
+  aspect-ratio: 1;
+  z-index: 35;
+  background: #29292e;
+  border: 1px solid #49494f;
+  border-radius: 10px;
+  color: #e8e8ed;
+  box-shadow: 0 2px 6px #0002;
+}
+.pb-home-styles-side > .collapseButton:hover {
+  background: #3a3a40;
+  color: white;
+}
+.pb-home-styles-side > .collapseButton svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.pb-shell-menu.spaceMenu b {
+  color: #faf9fb;
+}
+.pb-shell-menu.spaceMenu small {
+  color: #c3bdc8;
+}
+.pb-shell-menu.spaceMenu [data-selected='true'] {
+  background: #49404a;
+  box-shadow: inset 3px 0 #e4a0af;
+}
+.pb-shell-menu.spaceMenu [data-highlighted] {
+  background: #514957;
+  color: white;
+}
+.pb-shell-menu.spaceMenu .addSpaceItem {
+  color: #f0d9df;
+  border-color: #746473;
+}
+.pb-shell-menu.spaceMenu .pb-home-styles-badge {
+  color: white;
+  background: #55515f;
 }

@@ -12,7 +12,7 @@ export const sampleSpaces = [
     members: 12,
   },
   {
-    name: '신규 IP 프로토타입',
+    name: '몬스터 디펜스',
     color: 'var(--pb-avatar-kim)',
     role: '팀장',
     members: 5,
@@ -60,13 +60,13 @@ export const documents = [
     '안',
   ],
   [
-    '프로토타입 1차 회의록',
+    '몬스터 디펜스 주간 회의록',
     '',
     2,
     '회의록',
     'minutes',
-    '작성 중',
-    'draft',
+    '검토대기',
+    'review',
     '김',
   ],
   [

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import Link from 'next/link';
-import { HoverCard } from 'radix-ui';
+import { Popover } from 'radix-ui';
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip';
 import {
   ArrowUpToLine,
@@ -87,19 +87,19 @@ export function ShellTools({
   return (
     <>
       <Rail aria-label="도구">
-        <HoverCard.Root openDelay={0} closeDelay={150}>
-          <HoverCard.Trigger asChild>
-            <Link
+        <Popover.Root>
+          <Popover.Trigger asChild>
+            <button
+              type="button"
               className="tool notificationTool"
-              href="/notifications"
               aria-label="알림"
               data-unread={unread > 0}
             >
               <Bell size={19} />
-            </Link>
-          </HoverCard.Trigger>
-          <HoverCard.Portal>
-            <HoverCard.Content
+            </button>
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
               className="pb-shell-notifications"
               side="left"
               align="start"
@@ -143,9 +143,9 @@ export function ShellTools({
               <Link className="allNotifications" href="/notifications">
                 모든 알림 보기
               </Link>
-            </HoverCard.Content>
-          </HoverCard.Portal>
-        </HoverCard.Root>
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
         <ShellTooltip label="오목이 AI 챗봇">
           <button
             type="button"
