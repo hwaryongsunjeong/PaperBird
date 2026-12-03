@@ -266,7 +266,7 @@ try {
         .getByRole('textbox', { name: '관리자 이메일', exact: true })
         .waitFor();
       const button = page.getByRole('button', {
-        name: '관리자 초대 링크 만들기',
+        name: '초대 링크 만들기',
         exact: true,
       });
       const box = await button.boundingBox();
@@ -307,17 +307,27 @@ try {
       await page
         .getByRole('button', { name: '초대 링크 다시 만들기', exact: true })
         .click();
-      await page.getByText(/이전 초대 링크는 다시 볼 수 없어요/).waitFor();
+      assert.equal(
+        await page
+          .getByRole('region', { name: '초대 대기', exact: true })
+          .count(),
+        0,
+      );
+      assert.equal(await page.getByRole('checkbox').count(), 0);
       const replace = page.getByRole('button', {
-        name: '기존 초대 폐기 후 새 링크 만들기',
+        name: '새 링크 만들기',
         exact: true,
       });
-      assert(await replace.isDisabled());
-      await page
-        .getByRole('textbox', { name: '관리자 이메일', exact: true })
-        .fill('admin@example.test');
-      await page.getByRole('checkbox').check();
-      assert(await replace.isEnabled());
+      await replace.click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      assert.equal(
+        control.posts,
+        1,
+        'opening confirmation must not revoke the invitation',
+      );
+      await dialog.getByRole('button', { name: '취소', exact: true }).click();
+      await dialog.waitFor({ state: 'hidden' });
       await page.screenshot({
         path: out + '/administrator-pending-390.png',
         fullPage: true,

@@ -162,14 +162,24 @@ export function ServerSearch({ initial }: { initial: string }) {
         })),
       ),
     );
-  const results = entries.filter(
-    (e) =>
-      (kind === '전체' || e.kind === kind) &&
-      (!space || e.space === space) &&
-      (e.title + ' ' + e.body)
-        .toLocaleLowerCase()
-        .includes(submitted.trim().toLocaleLowerCase()),
-  );
+  // Keep each space's authorized occurrence until after filtering, so shared
+  // system/company forms still appear when any of their spaces is selected.
+  const seen = new Set<string>();
+  const results = entries
+    .filter(
+      (e) =>
+        (kind === '전체' || e.kind === kind) &&
+        (!space || e.space === space) &&
+        (e.title + ' ' + e.body)
+          .toLocaleLowerCase()
+          .includes(submitted.trim().toLocaleLowerCase()),
+    )
+    .filter((entry) => {
+      const key = entry.kind + ':' + entry.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   return (
     <Workspace title="통합 검색">
       <form

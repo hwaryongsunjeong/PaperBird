@@ -1,7 +1,7 @@
 .pb-onboarding-onboarding-content.administratorSetup {
   width: 100%;
-  max-width: 460px;
-  padding-block: 24px;
+  max-width: 440px;
+  padding-block: 32px;
 }
 .administratorSetup header h1 {
   font-size: 26px;
@@ -11,56 +11,75 @@
 .administratorSetup header p {
   font-size: 14px;
   line-height: 1.7;
-  margin-bottom: 24px;
-}
-.administratorCompany {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid #eadce1;
-  border-radius: 12px;
-  background: #fcf7f9;
-}
-.administratorSetup .administratorCompany strong,
-.administratorSetup strong {
-  display: block;
-  font-size: 13px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
+  margin-bottom: 28px;
 }
 .administratorSteps {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 0;
-  margin: 0 0 8px;
+  padding: 0 0 28px;
+  margin: 0 0 28px;
+  border-bottom: 1px solid #eee9eb;
   list-style: none;
 }
 .administratorSteps li {
+  position: relative;
+  flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  color: #71717a;
-  font-size: 11px;
+  gap: 9px;
+  color: #84818a;
+  font-size: 12px;
+  line-height: 18px;
 }
-.administratorSteps span {
+.administratorStepNumber {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  flex: none;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: #f2e7eb;
+  background: #f3f2f5;
+  color: #77747e;
+  font-weight: 650;
+}
+.administratorSteps [data-active='true'] {
   color: #7a1f2e;
   font-weight: 650;
 }
+.administratorSteps [data-active='true'] .administratorStepNumber {
+  background: #7a1f2e;
+  color: white;
+  box-shadow: 0 0 0 4px #f9eef1;
+}
+.administratorSteps [data-done='true'] .administratorStepNumber {
+  background: #f4e9ed;
+  color: #7a1f2e;
+}
+.administratorStepArrow {
+  position: absolute;
+  top: 6px;
+  right: -8px;
+  color: #c0b7bc;
+}
+.administratorStage {
+  animation: administrator-stage-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes administrator-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .administratorSetup form {
-  gap: 16px;
+  gap: 20px;
 }
 .administratorSetup [data-slot='button'],
-.administratorSetupNotice [data-slot='button'] {
-  min-height: 36px;
+.administratorSetupNotice [data-slot='button'],
+.administratorConfirm [data-slot='button'] {
+  min-height: 38px;
   height: auto;
   padding: 9px 14px;
   border-radius: 9px;
@@ -69,29 +88,156 @@
   white-space: normal;
 }
 .administratorSetup .administratorSubmit {
-  justify-self: start;
   width: auto;
-  margin-top: 0;
+  margin: 0;
 }
-.administratorSetup input:not([type='checkbox']) {
+.administratorSetup input {
   min-height: 42px;
   height: 42px;
   font-size: 14px;
 }
-.administratorPermissions {
-  border-top: 1px solid #e8e5e7;
-  margin-top: 24px;
-  padding-top: 16px;
+.administratorFormActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.administratorInviteCard {
+  padding: 24px;
+  border: 1px solid #e9e2e6;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fdf9fa, #fff 70%);
+}
+.administratorCardHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.administratorStateIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: #7a1f2e;
+  background: #f4e7ec;
+}
+.administratorStatus {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7a1f2e;
+  border: 1px solid #e9d9df;
+  border-radius: 20px;
+  padding: 4px 9px;
+  background: #fff;
+}
+.administratorRecipient h2,
+.administratorComplete h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.administratorRecipient p {
+  margin: 6px 0 0;
+  color: #625c66;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.administratorExpiry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
   font-size: 12px;
-  line-height: 1.8;
+  color: #817984;
+}
+.administratorCardActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #eee8eb;
+}
+.administratorLinkHint {
+  margin: 18px 0 10px;
+  font-size: 12px;
+  color: #625c66;
+  line-height: 1.7;
+}
+.administratorCopyRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.administratorCopyRow input {
+  min-width: 0;
+  background: #fff;
+  font-size: 12px;
+}
+.administratorCopyRow button {
+  flex: none;
+}
+.administratorLinkNote {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: #817984;
+  line-height: 1.7;
+}
+.administratorComplete .administratorStateIcon {
+  color: #21864f;
+  background: #e7f5ed;
+  margin-bottom: 20px;
+}
+.administratorComplete p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
   color: #71717a;
 }
-.administratorPermissions summary {
-  cursor: pointer;
-  color: #52525b;
+.administratorFooter {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #eee9eb;
 }
-.administratorPermissions p {
-  margin-top: 8px;
+.administratorError {
+  margin-bottom: 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #a12f40;
+}
+.administratorError button {
+  margin-top: 10px;
+}
+.administratorConfirm {
+  max-width: min(400px, calc(100% - 32px));
+  border-radius: 18px;
+  gap: 14px;
+  padding: 28px;
+}
+.administratorConfirm [data-slot='dialog-title'] {
+  font-size: 18px;
+  line-height: 1.5;
+  padding-right: 16px;
+}
+.administratorConfirm [data-slot='dialog-description'] {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.administratorConfirm [data-slot='dialog-footer'] {
+  margin-top: 12px;
+  flex-direction: row;
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .administratorStage,
+  .administratorConfirm {
+    animation: none;
+  }
 }
 @media (max-width: 480px) {
   .pb-components-auth-layout-layout:has(.administratorSetup) {
@@ -103,11 +249,13 @@
   .administratorSetup header h1 {
     font-size: 23px;
   }
-  .administratorSteps {
-    gap: 8px;
-  }
   .administratorSteps li {
-    gap: 4px;
-    font-size: 10px;
+    font-size: 11px;
+  }
+  .administratorInviteCard {
+    padding: 20px;
+  }
+  .administratorRecipient h2 {
+    font-size: 16px;
   }
 }

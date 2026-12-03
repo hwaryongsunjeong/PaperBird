@@ -17,7 +17,7 @@ async function fixture(role = 'member', width = 1920) {
     company: cid,
     state: role === 'admin' ? 'complete' : 'required',
     failInvite: '',
-    denyCatalog: false,
+    denyCatalog: '',
     calls: [],
     posts: [],
   };
@@ -82,14 +82,14 @@ async function fixture(role = 'member', width = 1920) {
         report: { enabled: false, notify: false, language: 'all' },
       };
     else if (/\/(templates|blocks)$/.test(path)) {
-      if (control.denyCatalog && path.includes(sid2)) {
+      if (control.denyCatalog && path.includes(control.denyCatalog)) {
         status = 403;
         body = { code: 'FORBIDDEN', message: '양식 접근 권한 없음' };
       } else
         body = {
           items: [
             {
-              id: 'same-catalog-id',
+              id: path.includes(sid2) ? 'unique-2' : 'unique-1',
               name: `주간 ${path.endsWith('/templates') ? '양식' : '블록'} ${path.includes(sid2) ? '2' : '1'}`,
               description: '검색용',
               category: '보고',
@@ -101,11 +101,24 @@ async function fixture(role = 'member', width = 1920) {
           ],
           nextCursor: null,
         };
+      if (status === 200) {
+        for (const [id, label, readOnly] of [
+          ['shared-id', '공통', true],
+          ['company-id', '회사', false],
+        ])
+          body.items.push({
+            ...body.items[0],
+            id,
+            readOnly,
+            name: `주간 ${label} ${path.endsWith('/templates') ? '양식' : '블록'}`,
+          });
+      }
     } else if (path.endsWith('/administrator-setup'))
       body = {
         state: control.state,
         canInvite: true,
         pendingEmail: 'admin@example.test',
+        expiresAt: '2026-12-10T10:00:00Z',
       };
     else if (path.endsWith('/invites') && r.request().method() === 'POST') {
       control.posts.push(r.request().postDataJSON());
@@ -160,6 +173,18 @@ try {
         '주간 블록 2',
       ])
         await page.getByRole('heading', { name: title, exact: true }).waitFor();
+      for (const name of [
+        '주간 공통 양식',
+        '주간 공통 블록',
+        '주간 회사 양식',
+        '주간 회사 블록',
+      ]) {
+        assert.equal(
+          await page.getByRole('heading', { name, exact: true }).count(),
+          1,
+          'shared catalog must occur once per kind',
+        );
+      }
       for (const id of [sid, sid2])
         for (const kind of ['templates', 'blocks'])
           assert(control.calls.includes(`/v1/spaces/${id}/${kind}`));
@@ -177,7 +202,7 @@ try {
             }),
           })
           .getAttribute('href'),
-        `/spaces/${sid2}/templates?q=same-catalog-id`,
+        `/spaces/${sid2}/templates?q=unique-2`,
       );
       await page.getByRole('button', { name: '템플릿', exact: true }).click();
       assert.equal(
@@ -196,7 +221,18 @@ try {
       await page
         .getByRole('heading', { name: '주간 양식 2', exact: true })
         .waitFor();
-      control.denyCatalog = true;
+      const shared = page.getByRole('link').filter({
+        has: page.getByRole('heading', {
+          name: '주간 공통 양식',
+          exact: true,
+        }),
+      });
+      assert.equal(await shared.count(), 1);
+      assert.equal(
+        await shared.getAttribute('href'),
+        `/spaces/${sid2}/templates?q=shared-id`,
+      );
+      control.denyCatalog = sid2;
       await page.reload();
       await page
         .getByRole('heading', { name: '주간 양식 1', exact: true })
@@ -220,6 +256,26 @@ try {
           .count(),
         0,
       );
+      control.denyCatalog = sid;
+      await page.reload();
+      await page
+        .getByRole('heading', { name: '주간 양식 2', exact: true })
+        .waitFor();
+      assert.equal(
+        await page
+          .getByRole('heading', { name: '주간 양식 1', exact: true })
+          .count(),
+        0,
+      );
+      for (const title of ['주간 공통 양식', '주간 회사 양식']) {
+        const remaining = page.getByRole('link').filter({
+          has: page.getByRole('heading', { name: title, exact: true }),
+        });
+        assert.equal(await remaining.count(), 1);
+        assert(
+          (await remaining.getAttribute('href')).startsWith(`/spaces/${sid2}/`),
+        );
+      }
     },
   );
   await check(
@@ -319,10 +375,10 @@ try {
           .getByRole('textbox', { name: '관리자 이메일', exact: true })
           .fill('new@example.test');
         await page
-          .getByRole('button', { name: '관리자 초대 링크 만들기', exact: true })
+          .getByRole('button', { name: '초대 링크 만들기', exact: true })
           .click();
         await page
-          .getByText('초대 수락을 기다리고 있어요.', { exact: true })
+          .getByText('초대 수락을 기다리고 있어요', { exact: true })
           .waitFor();
         await page.locator('.administratorSetup [role=alert]').waitFor();
         await page.screenshot({
@@ -338,15 +394,34 @@ try {
         await page
           .getByRole('button', { name: '초대 링크 다시 만들기', exact: true })
           .click();
-        assert(
-          await page
-            .getByRole('button', {
-              name: '기존 초대 폐기 후 새 링크 만들기',
-              exact: true,
-            })
-            .isDisabled(),
+        assert.equal(
+          await page.locator('.administratorSetup [role=alert]').count(),
+          0,
+          'editing clears stale failure',
         );
-        await page.locator('.administratorSetup [role=alert]').waitFor();
+        await page
+          .getByRole('button', { name: '새 링크 만들기', exact: true })
+          .click();
+        const dialog = page.getByRole('dialog');
+        await dialog.waitFor();
+        assert.equal(control.posts.length, 1);
+        await dialog.getByRole('button', { name: '취소', exact: true }).click();
+        await dialog.waitFor({ state: 'hidden' });
+        await page
+          .locator('.administratorFormActions')
+          .getByRole('button', { name: '취소', exact: true })
+          .click();
+        control.state = 'complete';
+        await page.evaluate(() =>
+          window.dispatchEvent(new Event('visibilitychange')),
+        );
+        await page
+          .getByRole('heading', { name: '관리자 등록을 마쳤어요' })
+          .waitFor();
+        assert.equal(
+          await page.locator('.administratorSetup [role=alert]').count(),
+          0,
+        );
       },
       'executive',
     );
@@ -359,13 +434,17 @@ try {
           .getByRole('textbox', { name: '관리자 이메일', exact: true })
           .fill(email);
         await page
-          .getByRole('button', { name: '관리자 초대 링크 만들기', exact: true })
+          .getByRole('button', { name: '초대 링크 만들기', exact: true })
           .click();
         await page
           .getByRole('textbox', { name: '관리자 초대 링크', exact: true })
           .waitFor();
         await page
           .getByRole('button', { name: '다른 관리자 초대하기', exact: true })
+          .click();
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: '다음 초대', exact: true })
           .click();
         assert.equal(
           await page
@@ -382,6 +461,116 @@ try {
     'admin',
   );
   await check(
+    'pending invitation switches to form, confirms replacement and automatically completes',
+    async ({ page, control }) => {
+      control.state = 'invited';
+      await page.goto(origin + '/onboarding/administrator?company=' + cid);
+      await page
+        .getByRole('region', { name: '초대 대기', exact: true })
+        .waitFor();
+      assert.equal(
+        await page.getByRole('button', { name: '등록 상태 새로고침' }).count(),
+        0,
+      );
+      assert.equal(await page.locator('.administratorCompany').count(), 0);
+      assert.equal(await page.locator('.administratorStepArrow').count(), 2);
+      for (const width of [1920, 390, 320]) {
+        await page.setViewportSize({
+          width,
+          height: width === 1920 ? 1080 : 844,
+        });
+        assert(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+        await page.screenshot({
+          animations: 'disabled',
+          path: captures + '/administrator-pending-' + width + '.png',
+        });
+      }
+      await page
+        .getByRole('button', { name: '초대 링크 다시 만들기', exact: true })
+        .click();
+      assert.equal(
+        await page
+          .getByRole('region', { name: '초대 대기', exact: true })
+          .count(),
+        0,
+      );
+      const email = page.getByRole('textbox', {
+        name: '관리자 이메일',
+        exact: true,
+      });
+      assert(await email.evaluate((el) => el === document.activeElement));
+      await email.fill('replacement@example.test');
+      await page.screenshot({
+        animations: 'disabled',
+        path: captures + '/administrator-replace-320.png',
+      });
+      await page
+        .getByRole('button', { name: '새 링크 만들기', exact: true })
+        .click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      assert.equal(control.posts.length, 0);
+      assert(
+        await dialog
+          .getByRole('button', { name: '취소', exact: true })
+          .evaluate((el) => el === document.activeElement),
+      );
+      await page.screenshot({
+        animations: 'disabled',
+        path: captures + '/administrator-confirm-320.png',
+      });
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      assert.equal(control.posts.length, 0);
+      await page
+        .getByRole('button', { name: '새 링크 만들기', exact: true })
+        .click();
+      await dialog
+        .getByRole('button', { name: '새 링크 만들기', exact: true })
+        .click();
+      await page
+        .getByRole('textbox', { name: '관리자 초대 링크', exact: true })
+        .waitFor();
+      assert.deepEqual(control.posts, [
+        {
+          email: 'replacement@example.test',
+          role: 'admin',
+          replacePending: true,
+        },
+      ]);
+      await page.screenshot({
+        animations: 'disabled',
+        path: captures + '/administrator-link-320.png',
+      });
+      control.state = 'complete';
+      await page
+        .getByRole('heading', { name: '관리자 등록을 마쳤어요' })
+        .waitFor({ timeout: 20000 });
+      assert.equal(
+        await page
+          .getByRole('textbox', { name: '관리자 초대 링크', exact: true })
+          .count(),
+        0,
+      );
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(
+        await page
+          .locator('.administratorStage')
+          .evaluate((el) => getComputedStyle(el).animationName),
+        'none',
+      );
+      await page.screenshot({
+        animations: 'disabled',
+        path: captures + '/administrator-complete-320.png',
+      });
+    },
+    'executive',
+  );
+  await check(
     'account and company changes clear invitation secrets and inputs',
     async ({ page, control }) => {
       await page.goto(origin + '/onboarding/administrator');
@@ -389,7 +578,7 @@ try {
         .getByRole('textbox', { name: '관리자 이메일', exact: true })
         .fill('first@example.test');
       await page
-        .getByRole('button', { name: '관리자 초대 링크 만들기', exact: true })
+        .getByRole('button', { name: '초대 링크 만들기', exact: true })
         .click();
       await page
         .getByRole('textbox', { name: '관리자 초대 링크', exact: true })

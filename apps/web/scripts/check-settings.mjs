@@ -43,7 +43,7 @@ const { mkdirSync } = require('node:fs');
       .getByRole('textbox', { name: '관리자 이메일', exact: true })
       .inputValue();
     await p
-      .getByRole('button', { name: '관리자 초대 링크 만들기', exact: true })
+      .getByRole('button', { name: '초대 링크 만들기', exact: true })
       .click();
     const inviteLink = await p
       .getByLabel('관리자 초대 링크', { exact: true })
