@@ -1,7 +1,8 @@
 'use client';
 import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
 import { useSession } from '@/features/auth/api/session';
-import { api, type Account } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { registerCompany } from '@/features/auth/api/companySignup';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -21,6 +22,7 @@ export default function Page() {
   const [dirty, setDirty] = useState(false);
   const [leave, setLeave] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [duplicateEmail, setDuplicateEmail] = useState(false);
   return (
     <Onboarding
       company
@@ -54,6 +56,7 @@ export default function Page() {
             'company',
           ) as HTMLInputElement;
           setSaveError('');
+          setDuplicateEmail(false);
           if (!name) {
             setError('회사 이름을 입력해 주세요.');
             field.focus();
@@ -61,22 +64,19 @@ export default function Page() {
           }
           setBusy(true);
           try {
-            const current = await api<Account>('identity', '/auth/me');
-            const created = await api<{ companyId: string }>(
-              'identity',
-              '/auth/signup',
-              {
-                method: 'POST',
-                csrf: current.csrfToken,
-                body: { ...signup.draft, companyName: name },
-              },
-            );
+            const created = await registerCompany(signup.draft, name);
+            setDirty(false);
             signup.setDraft(null);
-            await session.refresh();
+            // Registration already succeeded. A failed session read must not
+            // strand the user on a disabled form or trigger another signup.
+            await session.refresh().catch(() => undefined);
             router.push(
               '/onboarding/administrator?company=' + created.companyId,
             );
           } catch (error) {
+            setDuplicateEmail(
+              error instanceof ApiError && error.code === 'ALREADY_EXISTS',
+            );
             setSaveError(
               error instanceof Error
                 ? error.message
@@ -92,7 +92,8 @@ export default function Page() {
             id="company"
             name="company"
             required
-            placeholder="라온게임즈"
+            placeholder="회사 이름을 입력해 주세요"
+            maxLength={120}
             autoComplete="organization"
             onChange={() => setError('')}
             onBlur={(e) =>
@@ -104,10 +105,6 @@ export default function Page() {
             aria-describedby={error ? 'company-message' : undefined}
           />
         </FormField>
-        <p className="pb-company-page-notice">
-          회사를 만든 계정은 임원으로 등록돼요. 다음 화면에서 회사 운영을 맡길
-          최초 관리자를 지정해 주세요.
-        </p>
         {!signup.draft && (
           <p role="alert">
             가입 정보를 다시 입력해 주세요. 비밀번호는 새로고침 후 보관되지
@@ -118,6 +115,20 @@ export default function Page() {
           <p className="authFormError" role="alert">
             {saveError}
           </p>
+        )}
+        {duplicateEmail && (
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="outline">
+              <Link href="/login" onClick={() => signup.setDraft(null)}>
+                기존 계정으로 로그인
+              </Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/signup" onClick={() => signup.setDraft(null)}>
+                이메일 수정하기
+              </Link>
+            </Button>
+          </div>
         )}
         <Button type="submit" disabled={busy || !signup.draft}>
           {busy ? '회사 만드는 중…' : '회사 만들기'}

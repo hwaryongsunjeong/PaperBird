@@ -79,7 +79,7 @@ export default function Signup() {
           <br />
           회사를 만들 수 있어요
         </h2>
-        <p>계정과 회사를 만들면 관리자 권한으로 팀을 초대할 수 있어요.</p>
+        <p>계정과 회사 공간을 만들고 팀과 함께 업무를 시작해 보세요.</p>
       </Panel>
       <Right>
         <form

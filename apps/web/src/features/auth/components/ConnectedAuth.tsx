@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api/client';
+import { registerCompany } from '@/features/auth/api/companySignup';
 import { InviteAccept } from '@/features/auth/components/InviteAccept';
 import { inputClass } from '@/features/workspace/model/fields';
 export function ConnectedAuth({
@@ -48,22 +49,30 @@ export function ConnectedAuth({
           e.preventDefault();
           const data = new FormData(e.currentTarget);
           void run(async () => {
-            await api('identity', signup ? '/auth/signup' : '/auth/login', {
+            if (signup) {
+              const created = await registerCompany(
+                {
+                  email: String(data.get('email')),
+                  password: String(data.get('password')),
+                  name: String(data.get('name')),
+                },
+                String(data.get('companyName')).trim(),
+              );
+              await refreshAccount().catch(() => undefined);
+              router.push(
+                '/onboarding/administrator?company=' + created.companyId,
+              );
+              return;
+            }
+            await api('identity', '/auth/login', {
               method: 'POST',
               csrf,
               body: {
                 email: data.get('email'),
                 password: data.get('password'),
-                ...(signup
-                  ? {
-                      name: data.get('name'),
-                      companyName: data.get('companyName'),
-                    }
-                  : {}),
               },
             });
             await refreshAccount();
-            if (signup) router.push('/onboarding/administrator');
           });
         }}
       >
@@ -84,6 +93,7 @@ export function ConnectedAuth({
                 required
                 name="companyName"
                 maxLength={120}
+                placeholder="회사 이름을 입력해 주세요"
                 className={inputClass}
               />
             </label>
