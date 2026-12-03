@@ -73,6 +73,8 @@ function CodeDigits({
           disabled={disabled}
           autoFocus={index === 0}
           onFocus={(e) => e.currentTarget.select()}
+          onClick={(e) => e.currentTarget.select()}
+          onMouseUp={(e) => e.preventDefault()}
           onChange={(e) => insert(index, e.target.value)}
           onPaste={(e) => {
             e.preventDefault();

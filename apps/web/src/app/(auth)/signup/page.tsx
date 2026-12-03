@@ -226,12 +226,7 @@ export default function Signup() {
                         } catch {
                           // All fields can still survive navigation in React memory.
                         }
-                        const pending =
-                          verification.proof?.state === 'pending' &&
-                          verification.seconds > 0;
-                        const result = pending
-                          ? verification.proof
-                          : await verification.action('request');
+                        const result = await verification.action('begin');
                         if (result?.state === 'pending') {
                           signup.setForm({ ...values, agreements });
                           router.push('/verify-email');
@@ -250,7 +245,7 @@ export default function Signup() {
                       {verification.verified
                         ? '인증완료'
                         : verification.busy
-                          ? '발송 중'
+                          ? '확인 중'
                           : sendCooldown
                             ? `${sendCooldown}초 후`
                             : '인증하기'}

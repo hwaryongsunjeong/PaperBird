@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/api/client';
 export function useEmailVerification(email?: string, fallbackEmail = '') {
   const [proof, setProof] = useState<EmailProof | null>(null);
   const [error, setError] = useState('');
+  const [statusError, setStatusError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -24,12 +25,14 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
       const rev = revision.current.value;
       void emailStatus()
         .then((value) => {
-          if (active && rev === revision.current.value && !locked.current)
+          if (active && rev === revision.current.value && !locked.current) {
             setProof(value);
+            setStatusError('');
+          }
         })
         .catch(() => {
-          if (active && rev === revision.current.value)
-            setError(
+          if (active && rev === revision.current.value && !locked.current)
+            setStatusError(
               '인증 상태를 확인하지 못했어요. 상태를 다시 확인해 주세요.',
             );
         });
@@ -50,36 +53,62 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
   const current =
     proof?.email === effectiveEmail.trim().toLowerCase() ? proof : null;
   async function action(
-    kind: 'request' | 'verify' | 'status',
+    kind: 'begin' | 'request' | 'verify' | 'status',
     submittedCode = code,
   ) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
     setError('');
+    setStatusError('');
     setDuplicate(false);
     const rev = ++revision.current.value;
+    let operation = kind === 'begin' ? 'status' : kind;
     try {
-      const result =
-        kind === 'status'
-          ? await emailStatus()
-          : await emailAction(
-              kind,
-              kind === 'request'
-                ? { email: effectiveEmail.trim().toLowerCase() }
-                : { challengeId: current?.challengeId, code: submittedCode },
-            );
+      let result: EmailProof;
+      if (kind === 'begin') {
+        // Reconcile before sending: a lost read or an edited/restored address
+        // must not replace a pending/verified challenge. One lock covers both.
+        const latest = await emailStatus();
+        if (rev !== revision.current.value) return;
+        const matches = latest.email === effectiveEmail.trim().toLowerCase();
+        const reusable =
+          matches &&
+          (isEmailVerified(latest, effectiveEmail, Date.now()) ||
+            (latest.state === 'pending' &&
+              Date.parse(latest.expiresAt ?? '') > Date.now()) ||
+            Date.parse(latest.resendAfter ?? '') > Date.now());
+        if (reusable) result = latest;
+        else {
+          operation = 'request';
+          result = await emailAction('request', {
+            email: effectiveEmail.trim().toLowerCase(),
+          });
+        }
+      } else
+        result =
+          kind === 'status'
+            ? await emailStatus()
+            : await emailAction(
+                kind,
+                kind === 'request'
+                  ? { email: effectiveEmail.trim().toLowerCase() }
+                  : { challengeId: current?.challengeId, code: submittedCode },
+              );
       if (rev === revision.current.value) {
         setProof(result);
         setNow(Date.now());
-        if (kind === 'request') setCode('');
+        if (operation === 'request') setCode('');
         return result;
       }
     } catch (e) {
       if (rev === revision.current.value) {
-        setError(
-          e instanceof Error ? e.message : '인증 요청을 처리하지 못했어요.',
-        );
+        if (operation === 'status')
+          setStatusError('인증 상태를 확인하지 못했어요. 다시 시도해 주세요.');
+        else
+          setError(
+            e instanceof Error ? e.message : '인증 요청을 처리하지 못했어요.',
+          );
         setDuplicate(e instanceof ApiError && e.code === 'ALREADY_EXISTS');
         if (
           e instanceof ApiError &&
@@ -87,7 +116,7 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
         )
           setProof(null);
         if (
-          kind === 'request' ||
+          operation === 'request' ||
           (e instanceof ApiError && e.code === 'EMAIL_VERIFICATION_EXPIRED')
         ) {
           // A failed/uncertain delivery may already have replaced the challenge.
@@ -111,11 +140,12 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
     setProof(null);
     setCode('');
     setError('');
+    setStatusError('');
     setDuplicate(false);
   }
   return {
     proof: current,
-    error,
+    error: error || statusError,
     duplicate,
     busy,
     code,

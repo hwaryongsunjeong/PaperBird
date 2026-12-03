@@ -1025,6 +1025,9 @@
   opacity: 1;
   cursor: default;
 }
+.pb-otp-digits input:disabled::selection {
+  background: transparent;
+}
 .pb-otp-digits[data-verified='true'] input {
   background: #f7f7f8;
   border-color: #e4e4e7;
