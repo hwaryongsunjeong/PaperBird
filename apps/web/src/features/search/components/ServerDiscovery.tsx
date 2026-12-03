@@ -156,9 +156,9 @@ export function ServerSearch({ initial }: { initial: string }) {
           title: c.name,
           body: c.description,
           kind: k === 'templates' ? '템플릿' : '블록',
-          space: product.space!.id,
-          spaceName: product.space!.name,
-          href: `/spaces/${product.space!.id}/${k}?q=${encodeURIComponent(c.id)}`,
+          space: c.spaceId,
+          spaceName: product.spaces.find((s) => s.id === c.spaceId)?.name ?? '',
+          href: `/spaces/${c.spaceId}/${k}?q=${encodeURIComponent(c.id)}`,
         })),
       ),
     );
@@ -212,7 +212,7 @@ export function ServerSearch({ initial }: { initial: string }) {
         </select>
       </div>
       <p className="my-4 text-sm text-muted-foreground">
-        접근 가능한 문서와 현재 스페이스의 양식 {results.length}건
+        접근 가능한 스페이스의 문서와 양식 {results.length}건
       </p>
       <div className="grid gap-3">
         {results.map((e) => (

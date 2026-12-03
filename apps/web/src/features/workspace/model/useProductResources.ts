@@ -147,22 +147,28 @@ export function useProductResources(
       true,
     ),
   );
-  const templates = useQuery(
-    options<CatalogItem[]>(
-      'document',
-      `/spaces/${selected?.id}/templates?limit=100`,
-      catalog && !!selected,
-      true,
+  // Search spans granted spaces without changing the navigation selection.
+  const catalogSpaces = search ? granted : selected ? [selected] : [];
+  const templates = useQueries({
+    queries: catalogSpaces.map((s) =>
+      options<CatalogItem[]>(
+        'document',
+        `/spaces/${s.id}/templates?limit=100`,
+        catalog,
+        true,
+      ),
     ),
-  );
-  const blocks = useQuery(
-    options<CatalogItem[]>(
-      'document',
-      `/spaces/${selected?.id}/blocks?limit=100`,
-      catalog && !!selected,
-      true,
+  });
+  const blocks = useQueries({
+    queries: catalogSpaces.map((s) =>
+      options<CatalogItem[]>(
+        'document',
+        `/spaces/${s.id}/blocks?limit=100`,
+        catalog,
+        true,
+      ),
     ),
-  );
+  });
   const spaces: ProductSpace[] = granted.map((s, index) => {
     const setting = visible(settings[index]);
     return {
@@ -180,8 +186,8 @@ export function useProductResources(
     notifications,
     members,
     companyMembers,
-    templates,
-    blocks,
+    ...templates,
+    ...blocks,
     ...settings,
     ...documents,
     ...events,
@@ -192,7 +198,7 @@ export function useProductResources(
     ...(home || search || path.endsWith('/board')
       ? documents.filter((q) => q.fetchStatus !== 'idle' || q.isFetched)
       : []),
-    ...(catalog && selected ? [templates, blocks] : []),
+    ...(catalog ? [...templates, ...blocks] : []),
     ...(companyRoster && selected ? [companyMembers] : []),
   ];
   const loading = required.some(
@@ -221,8 +227,18 @@ export function useProductResources(
       space,
       companyMembers: visible(companyMembers) ?? [],
       members: visible(members) ?? [],
-      templates: visible(templates) ?? [],
-      blocks: visible(blocks) ?? [],
+      templates: templates.flatMap((q, i) =>
+        (visible(q) ?? []).map((item) => ({
+          ...item,
+          spaceId: catalogSpaces[i].id,
+        })),
+      ),
+      blocks: blocks.flatMap((q, i) =>
+        (visible(q) ?? []).map((item) => ({
+          ...item,
+          spaceId: catalogSpaces[i].id,
+        })),
+      ),
       preferences: {
         ...stored,
         pinnedSpaces: stored.pinnedSpaces.filter((id) => allowed.has(id)),

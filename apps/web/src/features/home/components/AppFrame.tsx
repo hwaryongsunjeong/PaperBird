@@ -176,7 +176,6 @@ function AppFrameShell({
     : previewBase;
   const canManage =
     !product || product.account.companies?.some((c) => c.role === 'admin');
-  const hasSpace = product ? !!product.space : !!previewSpaces.length;
   const role = product
     ? product.space?.role === 'member'
       ? '직원'
@@ -259,6 +258,16 @@ function AppFrameShell({
       : localSpaces.length
         ? localSpaces.map((space) => ({ ...space, color: colors[space.color] }))
         : spaces;
+  const spaceLinks = availableSpaces.map((space, i) => {
+    const id = product
+      ? product.spaces[i].id
+      : sample
+        ? 'id' in space && typeof space.id === 'string'
+          ? space.id
+          : sampleIds[i]
+        : localSpaces[i]?.id || 'local';
+    return { id, name: space.name, href: '/spaces/' + id + '/board' };
+  });
   const selectedIndex = product
     ? product.spaces.findIndex((s) => s.id === product.space?.id)
     : sample
@@ -314,6 +323,7 @@ function AppFrameShell({
             appearance.photo ?? (!sample ? localSpace?.avatar : undefined),
         }
       : null;
+  const hasSpace = !!shownSpace;
   const sections: Record<string, string> = {
     템플릿: 'templates',
     블록: 'blocks',
@@ -406,17 +416,7 @@ function AppFrameShell({
               {availableSpaces.map((space, i) => (
                 <DropdownMenuItem key={space.name} asChild>
                   <Link
-                    href={
-                      (product
-                        ? '/spaces/' + product.spaces[i].id
-                        : sample
-                          ? '/spaces/' +
-                            ('id' in space && typeof space.id === 'string'
-                              ? space.id
-                              : sampleIds[i])
-                          : '/spaces/' + (localSpaces[i]?.id || 'local')) +
-                      '/board'
-                    }
+                    href={spaceLinks[i].href}
                     onClick={() => {
                       if (!sample && !product)
                         selectSpace(localSpaces[i]?.id || 'local');
@@ -716,7 +716,15 @@ function AppFrameShell({
                     setMobileMenu(false);
                 }}
               >
-                <Menu space={base.split('/').pop()} hasSpace={hasSpace} />
+                <Menu
+                  space={base.split('/').pop()}
+                  hasSpace={hasSpace}
+                  spaces={spaceLinks}
+                  canAddSpace={!!canManage || !availableSpaces.length}
+                  onSpaceSelect={(id) => {
+                    if (!sample && !product) selectSpace(id);
+                  }}
+                />
               </div>
             </DialogContent>
           </Dialog>

@@ -22,3 +22,4 @@
 - [가입 생성 결과와 이후 세션 조회 실패를 구분한다](2026-12-03-signup-result-recovery.md) — L3
 - [인증 화면 표시와 요청에 같은 이메일·서버 상태를 사용한다](2026-12-03-email-proof-ui-state.md) — L3
 - [상주 레이아웃의 스크롤과 실제 API 화면 높이를 검사한다](2026-12-03-persistent-shell-scroll.md) — L3
+- [내비게이션 선택 상태와 전역 조회 범위를 분리한다](2026-12-03-navigation-selection-consumers.md) — L3

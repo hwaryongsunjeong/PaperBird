@@ -83,8 +83,8 @@ export type ProductData = {
   spaces: ProductSpace[];
   space?: ProductSpace;
   members: (Member & { email?: string })[];
-  templates: CatalogItem[];
-  blocks: CatalogItem[];
+  templates: (CatalogItem & { spaceId: string })[];
+  blocks: (CatalogItem & { spaceId: string })[];
   refresh: () => Promise<void>;
 };
 const ProductContext = createContext<ProductData | null>(null);

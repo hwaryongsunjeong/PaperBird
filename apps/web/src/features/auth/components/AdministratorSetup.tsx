@@ -155,6 +155,11 @@ function AdministratorSetupForm({
           등록할 회사를 찾지 못했어요. 회사에 소속된 계정으로 로그인해 주세요.
         </p>
       )}
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          {error}
+        </p>
+      )}
       {complete && !existingAdmin ? (
         <div className="space-y-4 rounded-2xl border p-6 text-sm leading-7">
           <CheckCircle2 className="size-8 text-green-700" />
@@ -286,11 +291,6 @@ function AdministratorSetupForm({
                     기존 초대 링크를 폐기하고 새 초대로 재지정할게요.
                   </label>
                 )}
-                {error && (
-                  <p role="alert" className="text-sm text-red-700">
-                    {error}
-                  </p>
-                )}
                 <Button
                   type="submit"
                   className="administratorSubmit"
@@ -338,6 +338,28 @@ function AdministratorSetupForm({
                   <Copy size={15} />
                   링크 복사
                 </Button>
+                {existingAdmin && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          '현재 링크는 다시 볼 수 없어요. 복사해 두셨다면 다른 관리자를 초대할까요?',
+                        )
+                      )
+                        return;
+                      setLink('');
+                      setEmail('');
+                      setNotice('');
+                      setError('');
+                      setReplace(false);
+                      setEditingInvite(false);
+                    }}
+                  >
+                    다른 관리자 초대하기
+                  </Button>
+                )}
                 {notice && (
                   <p role="status" className="text-xs">
                     {notice}

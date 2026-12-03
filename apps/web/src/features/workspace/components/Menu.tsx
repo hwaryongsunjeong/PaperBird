@@ -17,9 +17,15 @@ export const menuItems = [
 export function Menu({
   space = 'demo',
   hasSpace = true,
+  spaces = [],
+  canAddSpace = false,
+  onSpaceSelect,
 }: {
   space?: string;
   hasSpace?: boolean;
+  spaces?: { id: string; name: string; href: string }[];
+  canAddSpace?: boolean;
+  onSpaceSelect?: (id: string) => void;
 }) {
   return (
     <nav aria-label="페이지 이동">
@@ -41,7 +47,25 @@ export function Menu({
             {name}
           </Link>
         ))}
-      {!hasSpace && (
+      {!!spaces.length && (
+        <div className="mt-3 grid gap-1 border-t pt-4">
+          <p className="px-3 pb-1 text-xs text-muted-foreground">
+            스페이스 선택
+          </p>
+          {spaces.map((s) => (
+            <Link
+              key={s.id}
+              href={s.href}
+              onClick={() => onSpaceSelect?.(s.id)}
+              aria-current={hasSpace && space === s.id ? 'page' : undefined}
+              className="rounded-lg px-3 py-2.5 text-sm text-foreground no-underline hover:bg-muted aria-[current=page]:bg-muted"
+            >
+              {s.name}
+            </Link>
+          ))}
+        </div>
+      )}
+      {canAddSpace && (
         <Link
           href="/spaces/new"
           className="mt-2 rounded-lg bg-muted px-3 py-2.5 text-sm font-medium text-primary no-underline"
