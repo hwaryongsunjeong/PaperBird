@@ -1,99 +1,149 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-
+import { useSession } from '@/features/auth/api/session';
+import { api } from '@/lib/api/client';
 import { Onboarding } from '../Onboarding';
-import { FormField } from '@/components/FormField';
-import { Input } from '@/components/Input';
-import { Button } from '@/components/Button';
-
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/common/FormField';
+import '@/styles/company-management.css';
 export default function Page() {
-  const router = useRouter();
-  const [error, setError] = useState('');
+  const session = useSession(),
+    router = useRouter();
+  const [name, setName] = useState(''),
+    [size, setSize] = useState(''),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState('');
+  const request = useRef<{ body: string; id: string } | null>(null);
+  const owned = session.account?.companies?.find((c) => c.isOwner);
   return (
     <Onboarding
       company
       caption={
         <>
-          회사를 만들면
+          함께 일할 공간을
           <br />
-          임원이 돼요
+          준비해 볼까요?
         </>
       }
-      detail="관리자 계정은 회사를 만든 뒤에 추가할 수 있어요."
-      title="회사 만들기"
-      description="우리 팀이 함께 쓸 회사 공간을 만들어요."
+      detail="회사 등록은 나중에 해도 괜찮아요."
+      title="우리 회사 만들기"
+      description="회사 이름과 팀 규모를 알려주세요."
     >
-      <form
-        method="post"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = new FormData(e.currentTarget);
-          const name = String(data.get('company')).trim();
-          if (!name) {
-            setError('회사 이름을 입력해 주세요.');
-            return;
-          }
-          try {
-            const saved: unknown = JSON.parse(
-              sessionStorage.getItem('pb-company-names') ?? '[]',
-            );
-            const names: string[] = Array.isArray(saved)
-              ? saved.filter(
-                  (value): value is string => typeof value === 'string',
-                )
-              : [];
-            if (names.includes(name)) {
-              setError('이미 사용 중인 회사 이름이에요.');
-              return;
-            }
-            sessionStorage.setItem(
-              'pb-company-names',
-              JSON.stringify([...names, name]),
-            );
-          } catch {
-            /* Storage is optional for this frontend preview. */
-          }
-          router.push('/onboarding/space');
-        }}
-      >
-        <FormField id="company" label="회사 이름" error={error}>
-          <Input
-            id="company"
-            name="company"
-            required
-            placeholder="라온게임즈"
-            autoComplete="organization"
-            onChange={() => setError('')}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'company-message' : undefined}
-          />
-        </FormField>
-        <fieldset className="pb-company-page-sizes">
-          <legend>회사 규모</legend>
-          <div>
-            {['1–10명', '11–50명', '51–200명', '200명+'].map((label) => (
-              <label key={label}>
-                <input type="radio" name="size" value={label} />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <FormField id="title" label="내 직함">
-          <Input
-            id="title"
-            name="title"
-            placeholder="대표"
-            autoComplete="organization-title"
-          />
-        </FormField>
-        <p className="pb-company-page-notice">
-          회사를 만든 사람이 임원이 돼요. 임원이 관리자 계정을 하나 추가하면, 그
-          관리자가 팀원을 초대할 수 있어요.
+      {!session.account?.user ? (
+        <p role="status">
+          {session.isError
+            ? '계정을 확인하지 못했어요.'
+            : '로그인 정보를 확인하고 있어요.'}{' '}
+          <Link href="/login">로그인</Link>
+          <Button variant="ghost" onClick={() => void session.refetch()}>
+            다시 확인
+          </Button>
         </p>
-        <Button type="submit">회사 만들기</Button>
-      </form>
+      ) : owned || session.account.canCreateCompany === false ? (
+        <div className="companyEmpty">
+          <h2>이미 만든 회사가 있어요</h2>
+          <p>{owned?.name ?? '이 계정의 회사 등록이 완료되어 있어요.'}</p>
+          <Button asChild>
+            <Link href={owned ? `/companies/${owned.id}/administrators` : '/'}>
+              {owned ? '회사 관리하기' : '홈으로'}
+            </Link>
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="companyCreateForm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy || !name.trim() || !size) return;
+            const body = JSON.stringify({
+              name: name.trim(),
+              employeeRange: size,
+            });
+            if (request.current?.body !== body)
+              request.current = { body, id: crypto.randomUUID() };
+            setBusy(true);
+            setError('');
+            try {
+              const result = await api<{ companyId: string }>(
+                'identity',
+                '/companies',
+                {
+                  method: 'POST',
+                  csrf: session.account!.csrfToken,
+                  body: { ...JSON.parse(body), requestId: request.current.id },
+                },
+              );
+              await session.refresh().catch(() => undefined);
+              router.push(`/companies/${result.companyId}/administrators`);
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : '회사를 만들지 못했어요.',
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <FormField id="company" label="회사 이름" required>
+            <Input
+              id="company"
+              maxLength={120}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="회사 이름을 입력해 주세요"
+              autoComplete="organization"
+              required
+              disabled={busy}
+            />
+          </FormField>
+          <fieldset disabled={busy}>
+            <legend>회사 규모</legend>
+            <div className="companySizeOptions">
+              {[
+                ['1-5', '1~5명'],
+                ['6-10', '6~10명'],
+                ['11-15', '11~15명'],
+                ['16+', '16명 이상'],
+              ].map(([value, label]) => (
+                <label key={value} data-selected={size === value}>
+                  <input
+                    type="radio"
+                    name="employeeRange"
+                    value={value}
+                    checked={size === value}
+                    onChange={() => setSize(value)}
+                    required
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error && (
+            <p role="alert" className="companyError">
+              {error}
+            </p>
+          )}
+          <div className="companyFormActions">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => router.push('/')}
+            >
+              건너뛰기
+            </Button>
+            <Button disabled={busy || !name.trim() || !size}>
+              {busy ? '만드는 중…' : '회사 만들기'}
+            </Button>
+          </div>
+        </form>
+      )}
     </Onboarding>
   );
 }

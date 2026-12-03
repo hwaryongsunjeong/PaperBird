@@ -7,16 +7,19 @@ it('현황판의 시안 링크는 등록된 화면의 실제 이미지로 연결
   for (const [url, reference] of Object.entries(references)) {
     expect(urls.has(url)).toBe(true);
     const asset = new URL(
-      '../../../../public/design-reference/' + reference + '.webp',
+      '../../../../public/design-reference/' +
+        reference +
+        (reference.endsWith('.png') ? '' : '.webp'),
       import.meta.url,
     );
     expect(existsSync(asset), reference).toBe(true);
   }
 });
 
-it('팀이 별도로 제작하는 마케팅 초안을 현황판에서 제외한다', () => {
-  const excluded = new Set(['/welcome', '/about', '/guide']);
-  expect(pages.filter(([, , url]) => excluded.has(url))).toEqual([]);
+it('팀장이 이후 요청한 공개 페이지를 현황판에 포함한다', () => {
+  const urls = pages.map(([, , url]) => url);
+  for (const url of ['/welcome', '/about', '/guide', '/pricing'])
+    expect(urls).toContain(url);
   expect(
     Object.values(references).some((name) => name.startsWith('90-marketing-')),
   ).toBe(false);

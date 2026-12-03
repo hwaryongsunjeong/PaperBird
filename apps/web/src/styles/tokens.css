@@ -4,15 +4,27 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
+@source '../../node_modules/@blocknote/shadcn';
 @import './auth.css';
 @import './home.css';
 @import './workspace.css';
+@import './library.css';
+@import './editor.css';
 @import './public.css';
 @import './directory.css';
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 22px;
+  --text-3xl: 26px;
+  --text-4xl: 32px;
+  --text-5xl: 42px;
   --color-popover: var(--pb-surface);
   --color-popover-foreground: var(--pb-text-primary);
   --font-sans: var(--pb-font);
@@ -34,6 +46,32 @@
   --color-card-foreground: var(--pb-text-primary);
 }
 :root {
+  --pb-font-12: 12px;
+  --pb-font-13: 13px;
+  --pb-font-14: 14px;
+  --pb-font-15: 14px;
+  --pb-font-16: 14px;
+  --pb-font-17: 15px;
+  --pb-font-18: 16px;
+  --pb-font-20: 18px;
+  --pb-font-22: 20px;
+  --pb-font-24: 22px;
+  --pb-font-25: 22px;
+  --pb-font-26: 24px;
+  --pb-font-28: 24px;
+  --pb-font-29: 26px;
+  --pb-font-30: 26px;
+  --pb-font-32: 28px;
+  --pb-font-34: 30px;
+  --pb-font-36: 32px;
+  --pb-font-38: 34px;
+  --pb-font-40: 36px;
+  --pb-font-42: 38px;
+  --pb-font-44: 40px;
+  --pb-font-48: 42px;
+  --pb-font-52: 46px;
+  --pb-font-60: 52px;
+
   --pb-shell-inset: var(--pb-size-20);
   --pb-onboarding-note: #f8f4ec;
   --pb-illustration-caption: rgb(251 243 232 / 93%);
@@ -128,7 +166,7 @@
   }
   body {
     margin: 0;
-    font: var(--pb-size-14)/1.6 var(--pb-font);
+    font: var(--pb-font-14)/1.6 var(--pb-font);
     color: var(--pb-text-primary);
   }
   input,
@@ -173,17 +211,6 @@
       transform: none;
     }
   }
-  .route-entry {
-    animation: pb-page-in 180ms ease-out;
-  }
-  @keyframes pb-page-in {
-    from {
-      opacity: 0.5;
-    }
-    to {
-      opacity: 1;
-    }
-  }
 
   dialog[open],
   details[open] > :not(summary),
@@ -207,15 +234,57 @@
   min-width: 0;
 }
 @media (forced-colors: none) {
-  :root,
-  main,
-  nav,
-  dialog,
-  .board-scroll,
-  .documents-table-scroll,
-  .scroll,
-  section {
+  * {
     scrollbar-width: thin;
-    scrollbar-color: var(--pb-text-disabled) transparent;
+    scrollbar-color: #b7adb0 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #b7adb0;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #8f6974;
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  .pb-home-styles-side {
+    scrollbar-color: #555158 transparent;
+  }
+  [data-slot='scroll-area-thumb'] {
+    background-color: #b7adb0;
+  }
+  [data-slot='scroll-area-thumb']:hover {
+    background-color: #8f6974;
+  }
+}
+
+@layer base {
+  button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  a {
+    text-decoration: none;
+  }
+  input,
+  textarea,
+  select {
+    color: var(--pb-text-primary);
+  }
+  button:disabled {
+    cursor: not-allowed;
   }
 }

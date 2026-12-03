@@ -1,8 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { Brand, Layout, Panel, Right } from '@/components/AuthLayout';
-import { AccountSteps } from '@/components/AccountSteps';
+import type { MouseEventHandler, ReactNode } from 'react';
+import { Layout, Panel, Right } from '@/components/common/AuthLayout';
+import { AuthBrand } from '@/features/auth/components/AuthControls';
+import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 export function Onboarding({
   caption,
@@ -11,6 +12,8 @@ export function Onboarding({
   description,
   children,
   company = false,
+  onBrandClick,
+  className = '',
 }: {
   caption: ReactNode;
   detail: string;
@@ -18,6 +21,8 @@ export function Onboarding({
   description: string;
   children: ReactNode;
   company?: boolean;
+  className?: string;
+  onBrandClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
     <Layout>
@@ -26,9 +31,9 @@ export function Onboarding({
         <p>{detail}</p>
       </Panel>
       <Right>
-        <div className="pb-onboarding-onboarding-content">
+        <div className={'pb-onboarding-onboarding-content ' + className}>
           <header>
-            <Brand />
+            <AuthBrand onClick={onBrandClick} />
             {company && <AccountSteps current={2} />}
             <h1>{title}</h1>
             <p>{description}</p>

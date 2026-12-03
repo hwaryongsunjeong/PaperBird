@@ -1,13 +1,28 @@
 'use client';
-import { AccountSteps } from '@/components/AccountSteps';
+import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
+import { api, type Account } from '@/lib/api/client';
+import { useSession } from '@/features/auth/api/session';
+import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { Layout, Panel, Right, Brand } from '@/components/AuthLayout';
-import { Input } from '@/components/Input';
-import { FormField } from '@/components/FormField';
-import { TextLink } from '@/components/TextLink';
-import { Button } from '@/components/Button';
+import { Layout, Panel, Right } from '@/components/common/AuthLayout';
+import {
+  AuthBrand,
+  emailError,
+  passwordError,
+} from '@/features/auth/components/AuthControls';
+import {
+  rememberSignupPreview,
+  clearSignupPreview,
+  useSignupPreview,
+} from '@/features/auth/model/authPreview';
+import { Input } from '@/components/ui/input';
+import { FormField } from '@/components/common/FormField';
+import { TextLink } from '@/components/common/TextLink';
+import { Button } from '@/components/ui/button';
+import { Check, LoaderCircle } from 'lucide-react';
+import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
 
 const fields = [
   ['name', '이름', '이름을 입력하세요', 'text', 'name'],
@@ -21,11 +36,7 @@ const fields = [
     'new-password',
   ],
 ] as const;
-const terms = [
-  '[필수] 서비스 이용약관',
-  '[필수] 개인정보 수집·이용',
-  '[선택] 제품 소식 메일 받기',
-];
+const terms = ['[필수] 서비스 이용약관', '[필수] 개인정보 수집·이용'];
 const subscribe = () => () => {};
 export default function Signup() {
   const ready = useSyncExternalStore(
@@ -34,37 +45,50 @@ export default function Signup() {
     () => false,
   );
   const router = useRouter();
-  const [values, setValues] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirm: '',
-  });
+  const signup = useSignupDraft();
+  const session = useSession(false);
+  const saved = useSignupPreview();
+  const [edited, setValues] = useState<{
+    name?: string;
+    email?: string;
+    password: string;
+    confirm: string;
+  }>(
+    signup.form ?? {
+      password: '',
+      confirm: '',
+    },
+  );
+  const values = { ...saved, ...edited };
+  const verification = useEmailVerification(values.email);
   const [seen, setSeen] = useState<
-    Partial<Record<keyof typeof values, boolean>>
+    Partial<Record<'name' | 'email' | 'password' | 'confirm', boolean>>
   >({});
-  const [agreements, setAgreements] = useState([false, false, false]);
+  const [editedAgreements, setAgreements] = useState<boolean[] | null>(
+    signup.form?.agreements ?? null,
+  );
+  const agreements = (editedAgreements ?? saved.agreements).slice(0, 2);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const clearForm = signup.setForm;
+  useEffect(() => {
+    // The returned snapshot has been moved into this form's local state.
+    clearForm(null);
+  }, [clearForm]);
+  const sendCooldown =
+    verification.proof?.state !== 'pending' ? verification.cooldown : 0;
   const errors = {
     name: values.name.trim() ? '' : '이름을 입력해 주세요.',
-    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)
-      ? ''
-      : '이메일 주소를 확인해 주세요.',
+    email: emailError(values.email),
     password:
-      values.password.length >= 8 &&
-      /[a-z]/i.test(values.password) &&
-      /\d/.test(values.password)
-        ? ''
-        : '8자 이상, 영문과 숫자를 함께 써 주세요.',
+      values.password.length < 12
+        ? '비밀번호는 12자 이상이어야 해요.'
+        : passwordError(values.password),
     confirm:
       values.confirm && values.confirm === values.password
         ? ''
         : '비밀번호를 다시 확인해 주세요.',
   };
-  const valid =
-    ready &&
-    !Object.values(errors).some(Boolean) &&
-    agreements[0] &&
-    agreements[1];
   return (
     <Layout>
       <Panel className="pb-signup-page-art">
@@ -73,58 +97,195 @@ export default function Signup() {
           <br />
           회사를 만들 수 있어요
         </h2>
-        <p>
-          가입한 뒤 회사를 만들면 임원 권한이 주어지고, 관리자 계정을 하나
-          지정해 팀을 초대해요.
-        </p>
+        <p>계정과 회사 공간을 만들고 팀과 함께 업무를 시작해 보세요.</p>
       </Panel>
       <Right>
         <form
           className="pb-signup-page-form"
           method="post"
-          onSubmit={(e) => {
+          noValidate
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (valid) router.push('/verify-email');
+            if (
+              busy ||
+              !ready ||
+              !verification.verified ||
+              !agreements[0] ||
+              !agreements[1]
+            )
+              return;
+            const invalid = fields.find(([id]) => errors[id]);
+            setSeen({ name: true, email: true, password: true, confirm: true });
+            if (invalid) {
+              (
+                e.currentTarget.elements.namedItem(
+                  invalid[0],
+                ) as HTMLInputElement
+              )?.focus();
+              return;
+            }
+            setSaveError('');
+            try {
+              rememberSignupPreview({
+                name: values.name.trim(),
+                email: values.email.trim(),
+                agreements,
+              });
+            } catch {
+              setSaveError(
+                '가입 정보를 이어서 표시하지 못했어요. 입력값을 유지했으니 다시 시도해 주세요.',
+              );
+              return;
+            }
+            setBusy(true);
+            try {
+              const current = await api<Account>('identity', '/auth/me');
+              await api('identity', '/auth/register', {
+                method: 'POST',
+                csrf: current.csrfToken,
+                body: {
+                  name: values.name.trim(),
+                  email: values.email.trim(),
+                  password: values.password,
+                  emailVerificationId: verification.proof!.challengeId!,
+                  agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
+                },
+              });
+              signup.setDraft(null);
+              signup.setForm(null);
+              clearSignupPreview();
+              setValues((v) => ({ ...v, password: '', confirm: '' }));
+              await session.refresh().catch(() => undefined);
+              router.push('/onboarding/company');
+            } catch (error) {
+              const restored = await api<Account>('identity', '/auth/me').catch(
+                () => null,
+              );
+              if (restored?.user?.email === values.email.trim().toLowerCase()) {
+                signup.setDraft(null);
+                signup.setForm(null);
+                clearSignupPreview();
+                await session.refresh().catch(() => undefined);
+                router.push('/onboarding/company');
+              } else
+                setSaveError(
+                  error instanceof Error
+                    ? error.message + ' 가입이 완료됐다면 로그인해 주세요.'
+                    : '가입하지 못했어요.',
+                );
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           <header>
-            <Brand />
+            <AuthBrand />
             <AccountSteps current={1} />
             <h1>회원가입</h1>
-            <p>먼저 내 계정을 만들어요.</p>
           </header>
           {fields.map(([id, label, placeholder, type, autoComplete]) => {
-            const error = seen[id] ? errors[id] : undefined;
+            const error =
+              id === 'email' && verification.error
+                ? verification.duplicate
+                  ? '이미 가입한 이메일이에요.'
+                  : verification.error
+                : seen[id]
+                  ? errors[id]
+                  : undefined;
             return (
               <FormField
                 key={id}
                 id={id}
                 label={label}
+                required
                 error={error}
                 help={
                   id === 'password'
-                    ? '8자 이상, 영문과 숫자를 함께 써 주세요'
+                    ? '12자 이상, 영문과 숫자를 함께 써 주세요'
                     : undefined
                 }
               >
-                <Input
-                  id={id}
-                  name={id}
-                  value={values[id]}
-                  type={type}
-                  placeholder={placeholder}
-                  autoComplete={autoComplete}
-                  required
-                  disabled={!ready}
-                  aria-invalid={!!error}
-                  aria-describedby={
-                    error || id === 'password' ? id + '-message' : undefined
-                  }
-                  onBlur={() => setSeen((v) => ({ ...v, [id]: true }))}
-                  onChange={(e) =>
-                    setValues({ ...values, [id]: e.target.value })
-                  }
-                />
+                <div
+                  className={id === 'email' ? 'pb-signup-email-row' : undefined}
+                >
+                  <Input
+                    id={id}
+                    name={id}
+                    value={values[id]}
+                    type={type}
+                    placeholder={placeholder}
+                    autoComplete={autoComplete}
+                    required
+                    disabled={!ready || verification.busy || busy}
+                    aria-invalid={!!error}
+                    aria-describedby={
+                      error || id === 'password' ? id + '-message' : undefined
+                    }
+                    onBlur={() => setSeen((v) => ({ ...v, [id]: true }))}
+                    onChange={(e) => {
+                      if (id === 'email') verification.reset();
+                      setValues({ ...edited, [id]: e.target.value });
+                      setSeen((v) => ({ ...v, [id]: false }));
+                      setSaveError('');
+                    }}
+                  />
+                  {id === 'email' && (
+                    <button
+                      type="button"
+                      className="pb-signup-verify-button"
+                      data-verified={verification.verified}
+                      disabled={
+                        !ready ||
+                        !!errors.email ||
+                        verification.busy ||
+                        verification.verified ||
+                        verification.duplicate ||
+                        sendCooldown > 0
+                      }
+                      aria-busy={verification.busy}
+                      onClick={async () => {
+                        if (
+                          verification.busy ||
+                          errors.email ||
+                          verification.duplicate ||
+                          sendCooldown > 0
+                        )
+                          return;
+                        try {
+                          rememberSignupPreview({
+                            name: values.name,
+                            email: values.email,
+                            agreements,
+                          });
+                        } catch {
+                          // All fields can still survive navigation in React memory.
+                        }
+                        const result = await verification.action('begin');
+                        if (result?.state === 'pending') {
+                          signup.setForm({ ...values, agreements });
+                          router.push('/verify-email');
+                        }
+                      }}
+                    >
+                      {verification.busy ? (
+                        <LoaderCircle
+                          size={14}
+                          className="animate-spin"
+                          aria-hidden
+                        />
+                      ) : verification.verified ? (
+                        <Check size={14} aria-hidden />
+                      ) : null}
+                      {verification.verified
+                        ? '인증완료'
+                        : verification.busy
+                          ? '확인 중'
+                          : sendCooldown
+                            ? `${sendCooldown}초 후`
+                            : '인증하기'}
+                    </button>
+                  )}
+                </div>
               </FormField>
             );
           })}
@@ -135,6 +296,7 @@ export default function Signup() {
             <label>
               <input
                 type="checkbox"
+                disabled={verification.busy || busy}
                 checked={agreements.every(Boolean)}
                 onChange={(e) =>
                   setAgreements(terms.map(() => e.target.checked))
@@ -143,28 +305,53 @@ export default function Signup() {
               전체 동의
             </label>
             {terms.map((term, i) => (
-              <label key={term}>
-                <input
-                  type="checkbox"
-                  checked={agreements[i]}
-                  onChange={(e) =>
-                    setAgreements(
-                      agreements.map((v, j) =>
-                        i === j ? e.target.checked : v,
-                      ),
-                    )
-                  }
-                />
-                {term}
-              </label>
+              <div className="agreementRow" key={term}>
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={verification.busy || busy}
+                    checked={agreements[i]}
+                    required
+                    onChange={(e) =>
+                      setAgreements(
+                        agreements.map((value, index) =>
+                          index === i ? e.target.checked : value,
+                        ),
+                      )
+                    }
+                  />
+                  {term}
+                </label>
+                <TextLink
+                  href={i === 0 ? '/terms' : '/privacy'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={term + ' 보기'}
+                >
+                  보기
+                </TextLink>
+              </div>
             ))}
           </fieldset>
-          <nav aria-label="약관 전문">
-            약관 전문 보기 · <TextLink href="/terms">이용약관</TextLink> ·{' '}
-            <TextLink href="/privacy">개인정보 처리방침</TextLink>
-          </nav>
-          <Button type="submit" disabled={!valid}>
-            다음 · 이메일 인증　→
+          {saveError && (
+            <p className="authFormError" role="alert">
+              {saveError}
+            </p>
+          )}
+          <Button
+            type="submit"
+            disabled={
+              !ready ||
+              busy ||
+              !verification.verified ||
+              Object.values(errors).some(Boolean) ||
+              !agreements[0] ||
+              !agreements[1]
+            }
+            aria-busy={busy}
+          >
+            {busy && <span className="pb-login-login-spinner" aria-hidden />}
+            다음
           </Button>
           <footer>
             이미 계정이 있나요? <TextLink href="/login">로그인</TextLink>

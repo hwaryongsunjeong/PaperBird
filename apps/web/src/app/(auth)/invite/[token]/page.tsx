@@ -1,4 +1,4 @@
-import { AccountFlow } from '@/components/AccountFlow';
+import { AccountFlow } from '@/features/auth/components/AccountFlow';
 export default async function Page({
   params,
 }: {
