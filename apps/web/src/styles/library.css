@@ -670,6 +670,19 @@
     display: block;
     color: #777784;
   }
+  .libraryPreviewActions .libraryPermissionNotice {
+    flex: 0 0 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid #e8e3e6;
+    border-radius: 12px;
+    background: #faf7f8;
+    color: #66545b;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
   .libraryPreviewCaption,
   .libraryRecommendation {
     color: #858591;

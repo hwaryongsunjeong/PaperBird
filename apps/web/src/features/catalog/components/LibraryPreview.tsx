@@ -104,10 +104,7 @@ export function LibraryPreview({
       <p>{description}</p>
       <div className="libraryPreviewActions">
         {disabledReason ? (
-          <>
-            <Button disabled>{template ? '템플릿 사용' : '블록 사용'}</Button>
-            <small>{disabledReason}</small>
-          </>
+          <p className="libraryPermissionNotice">{disabledReason}</p>
         ) : (
           <Button asChild>
             <Link href={href} onClick={onUse}>

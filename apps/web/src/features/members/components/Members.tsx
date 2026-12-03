@@ -3,6 +3,7 @@ import {
   useProduct,
   roleLabel,
 } from '@/features/workspace/model/ProductProvider';
+import Link from 'next/link';
 import { api } from '@/lib/api/client';
 import { useSession } from '@/features/auth/api/session';
 import { useEffect, useState } from 'react';
@@ -317,6 +318,17 @@ export function Members({
             onChange={(e) => Q(e.target.value)}
           />
         </label>
+        {admin && product?.space && (
+          <Button asChild variant="outline">
+            <Link
+              href={
+                '/onboarding/administrator?company=' + product.space.companyId
+              }
+            >
+              관리자 계정 추가
+            </Link>
+          </Button>
+        )}
         <Button disabled={!admin} onClick={() => setDialogOpen(true)}>
           <Plus size={17} />
           초대하기

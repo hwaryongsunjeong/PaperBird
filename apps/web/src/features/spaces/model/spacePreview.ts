@@ -1,10 +1,11 @@
+// Keep persisted color keys stable; use a single light palette in every form.
 export const colors = {
-  차콜: 'var(--pb-text-secondary)',
-  버건디: 'var(--pb-brand)',
-  청회색: 'var(--pb-avatar-jeong)',
-  갈색: 'var(--pb-avatar-kim)',
-  녹색: 'var(--pb-avatar-an)',
-  보라: 'var(--pb-weekly-fg)',
+  차콜: '#d9dee7',
+  버건디: '#e9c8cf',
+  청회색: '#c5d9e8',
+  갈색: '#e9d9bb',
+  녹색: '#cddfc9',
+  보라: '#d9cfee',
 };
 export type Color = keyof typeof colors;
 export type Space = {

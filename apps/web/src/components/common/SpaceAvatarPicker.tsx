@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ImagePlus, ZoomIn, ZoomOut } from 'lucide-react';
+import '@/styles/space-appearance.css';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -14,10 +15,12 @@ export function SpaceAvatarPicker({
   onChange,
   fallback,
   title = '스페이스 이미지 자르기',
+  label = '스페이스 이미지',
 }: {
   value: string;
   fallback?: ReactNode;
   title?: string;
+  label?: string;
   onChange: (value: string) => void;
 }) {
   const [source, setSource] = useState('');
@@ -74,57 +77,70 @@ export function SpaceAvatarPicker({
   }
   return (
     <div className="spaceAvatarPicker">
-      <div className="flex items-center gap-4">
-        <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-[#e4e4e7] bg-muted">
+      <div className="spaceAvatarUpload">
+        <div className="spaceAvatarThumbnail">
           {value ? (
             <Image
               unoptimized
               width={320}
               height={320}
               src={value}
-              alt="스페이스 아바타"
+              alt={label}
               className="size-full object-cover"
             />
           ) : (
             fallback || <ImagePlus className="text-muted-foreground" />
           )}
         </div>
-        <label className="cursor-pointer text-sm text-[#7a1f2e]">
-          {value ? '이미지 변경' : '이미지 업로드'}
-          <input
-            className="sr-only"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (!file) return;
-              if (
-                !['image/png', 'image/jpeg', 'image/webp'].includes(
-                  file.type,
-                ) ||
-                file.size > 10 * 1024 * 1024
-              ) {
-                setError('10MB 이하의 PNG, JPG, WebP 이미지를 선택해 주세요.');
-                return;
-              }
-              const reader = new FileReader();
-              reader.onload = () => {
-                setSource(String(reader.result));
-                setZoom(1);
-                setOffset({ x: 0, y: 0 });
-                setError('');
-              };
-              reader.onerror = () => setError('이미지를 읽지 못했어요.');
-              reader.readAsDataURL(file);
-            }}
-          />
-        </label>
-        {value && (
-          <Button variant="ghost" type="button" onClick={() => onChange('')}>
-            삭제
-          </Button>
-        )}
+        <div className="spaceAvatarDetails">
+          <strong>{label}</strong>
+          <p>팀을 표현하는 이미지를 골라보세요.</p>
+          <div className="spaceAvatarActions">
+            <label className="spaceAvatarUploadButton">
+              {value ? '이미지 변경' : '이미지 업로드'}
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  if (
+                    !['image/png', 'image/jpeg', 'image/webp'].includes(
+                      file.type,
+                    ) ||
+                    file.size > 10 * 1024 * 1024
+                  ) {
+                    setError(
+                      '10MB 이하의 PNG, JPG, WebP 이미지를 선택해 주세요.',
+                    );
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    setSource(String(reader.result));
+                    setZoom(1);
+                    setOffset({ x: 0, y: 0 });
+                    setError('');
+                  };
+                  reader.onerror = () => setError('이미지를 읽지 못했어요.');
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+            {value && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => onChange('')}
+              >
+                삭제
+              </Button>
+            )}
+          </div>
+          <small>PNG, JPG, WebP · 최대 10MB · 업로드 후 자르기</small>
+        </div>
       </div>
       {error && <p role="alert">{error}</p>}
       <Dialog open={!!source} onOpenChange={(open) => !open && setSource('')}>

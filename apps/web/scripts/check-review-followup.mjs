@@ -31,18 +31,19 @@ async function request(ctx, service, path, method = 'GET', data, status = 200) {
   return value;
 }
 try {
-  const admin = await browser.newContext(),
+  const founder = await browser.newContext(),
+    admin = await browser.newContext(),
     author = await browser.newContext(),
     reviewer = await browser.newContext();
-  await request(admin, 'identity', '/auth/me');
+  await request(founder, 'identity', '/auth/me');
   const adminEmail = `review-admin-${suffix}@example.test`;
   const registered = await request(
-    admin,
+    founder,
     'identity',
     '/auth/signup',
     'POST',
     {
-      email: adminEmail,
+      email: `review-founder-${suffix}@example.test`,
       password,
       name: '검사 관리자',
       companyName: '회귀 ' + suffix,
@@ -50,6 +51,23 @@ try {
     201,
   );
   const company = registered.companyId;
+  const bootstrap = await request(
+    founder,
+    'identity',
+    `/companies/${company}/invites`,
+    'POST',
+    { email: adminEmail, role: 'admin' },
+    201,
+  );
+  await request(admin, 'identity', '/auth/me');
+  await request(
+    admin,
+    'identity',
+    `/invites/${bootstrap.token}/accept`,
+    'POST',
+    { email: adminEmail, password, name: '검사 관리자' },
+    201,
+  );
   const space = await request(
     admin,
     'identity',

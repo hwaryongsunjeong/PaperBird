@@ -38,14 +38,37 @@ async function api(ctx, service, path, method = 'GET', body) {
 try {
   await page.goto(origin + '/signup');
   await page.locator('[name=name]').fill('제품 연결 관리자');
-  await page.locator('[name=email]').fill(adminEmail);
+  await page
+    .locator('[name=email]')
+    .fill(`product-founder-${suffix}@example.test`);
   await page.locator('[name=password]').fill(password);
   await page.locator('[name=confirm]').fill(password);
   await page.getByLabel('전체 동의', { exact: true }).check();
   await page.locator('button[type=submit]').click();
   await page.locator('[name=company]').fill('제품 연결 ' + suffix);
   await page.getByRole('button', { name: '회사 만들기', exact: true }).click();
-  await page.getByRole('button', { name: '건너뛰기', exact: true }).click();
+  await page
+    .getByRole('heading', { name: '관리자 계정을 등록하세요', exact: true })
+    .waitFor();
+  assert.equal(
+    (await api(admin, 'identity', '/auth/me')).companies[0].role,
+    'executive',
+  );
+  await page
+    .getByRole('textbox', { name: '관리자 이메일', exact: true })
+    .fill(adminEmail);
+  await page
+    .getByRole('button', { name: '관리자 초대 링크 만들기', exact: true })
+    .click();
+  const bootstrapLink = await page
+    .getByLabel('관리자 초대 링크', { exact: true })
+    .inputValue();
+  await api(admin, 'identity', '/auth/logout', 'POST');
+  await page.goto(bootstrapLink);
+  await page.locator('[name=email]').fill(adminEmail);
+  await page.locator('[name=name]').fill('제품 연결 관리자');
+  await page.locator('[name=password]').fill(password);
+  await page.getByRole('button', { name: '참여하기', exact: true }).click();
   await page.getByText('스페이스를 생성하세요', { exact: true }).waitFor();
   await page
     .getByRole('link', { name: '스페이스 만들기', exact: true })

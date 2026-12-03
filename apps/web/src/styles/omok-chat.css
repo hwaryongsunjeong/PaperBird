@@ -28,6 +28,117 @@
 .floatingOmokChatIdentity h2 {
   font-size: 16px;
 }
+.omokClose {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 10px;
+  color: #71717a;
+}
+.omokClose:hover {
+  background: #f4f4f6;
+}
+.omokConnectedBody {
+  padding: 28px 20px;
+}
+.omokConnectedWelcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.omokConnectedWelcome > .omokAvatar {
+  width: 80px;
+  height: 80px;
+  margin-bottom: 16px;
+}
+.omokServiceBadge {
+  padding: 4px 9px;
+  border-radius: 20px;
+  color: #7a1f2e;
+  background: #f6e8ec;
+  font-size: 11px;
+  font-weight: 600;
+}
+.omokConnectedWelcome h2 {
+  margin: 16px 0 12px;
+  font-size: 23px;
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+.omokConnectedWelcome p {
+  font-size: 13px;
+  color: #71717a;
+  line-height: 1.8;
+}
+.omokSearchAction {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 16px 12px;
+  border: 1px solid #ead9df;
+  border-radius: 16px;
+  background: #fff9fa;
+  color: #7a1f2e;
+  text-decoration: none;
+}
+.omokSearchAction > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.omokSearchAction strong {
+  display: block;
+  font-size: 14px;
+}
+.omokSearchAction small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #74636a;
+}
+.omokSearchAction svg {
+  flex-shrink: 0;
+}
+.omokSearchIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: white;
+}
+.omokSearchTips {
+  margin-top: 24px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #71717a;
+}
+.omokSearchTips strong {
+  color: #52525b;
+}
+.omokSearchTips p {
+  margin-top: 6px;
+}
+.omokConnectedFooter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #71717a;
+  font-size: 11px;
+}
+.omokServiceDot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #ba96a0;
+}
 .floatingOmokChatIdentity small {
   display: block;
   font-size: 10px;

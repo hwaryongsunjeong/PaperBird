@@ -29,6 +29,39 @@ const { mkdirSync } = require('node:fs');
       .locator('[name=password]')
       .fill(randomBytes(24).toString('base64url'));
     await p.getByRole('button', { name: '회사 만들기', exact: true }).click();
+    await p
+      .getByRole('textbox', { name: '관리자 이메일', exact: true })
+      .fill('settings-admin-' + Date.now() + '@example.test');
+    const adminEmail = await p
+      .getByRole('textbox', { name: '관리자 이메일', exact: true })
+      .inputValue();
+    await p
+      .getByRole('button', { name: '관리자 초대 링크 만들기', exact: true })
+      .click();
+    const inviteLink = await p
+      .getByLabel('관리자 초대 링크', { exact: true })
+      .inputValue();
+    await p.evaluate(async () => {
+      const me = await (
+        await fetch('http://localhost:4010/v1/auth/me', {
+          credentials: 'include',
+        })
+      ).json();
+      await fetch('http://localhost:4010/v1/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': me.csrfToken },
+      });
+    });
+    await p.goto(inviteLink);
+    await p.locator('[name=email]').fill(adminEmail);
+    await p.locator('[name=name]').fill('설정 화면 데모');
+    await p
+      .locator('[name=password]')
+      .fill(randomBytes(24).toString('base64url'));
+    await p.getByRole('button', { name: '참여하기', exact: true }).click();
+    await p.waitForURL('http://localhost:3960/');
+    await p.goto('http://localhost:3960/workspace');
     await p.getByLabel('새 스페이스', { exact: true }).fill('라이브 운영');
     await p.getByRole('button', { name: '만들기', exact: true }).click();
     await p.getByRole('button', { name: '라이브 운영', exact: true }).click();
@@ -92,7 +125,7 @@ const { mkdirSync } = require('node:fs');
       .getByLabel('설명', { exact: true })
       .fill('업데이트 계획과 라이브 운영 현황을 공유하는 공간입니다.');
     await p
-      .getByRole('radio', { name: '버건디', exact: true })
+      .getByRole('radio', { name: '로즈', exact: true })
       .check({ force: true });
     await p
       .getByRole('button', { name: '변경 사항 저장', exact: true })
@@ -107,6 +140,10 @@ const { mkdirSync } = require('node:fs');
     assert.equal(
       await p.getByLabel('설명', { exact: true }).inputValue(),
       '업데이트 계획과 라이브 운영 현황을 공유하는 공간입니다.',
+    );
+    assert.equal(
+      await p.getByRole('radio', { name: '로즈', exact: true }).isChecked(),
+      true,
     );
     await p.screenshot({
       path: '/tmp/pb-ux/settings/space-pc.png',

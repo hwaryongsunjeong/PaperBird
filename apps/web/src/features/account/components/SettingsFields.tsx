@@ -1,3 +1,4 @@
+import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import {
   cloneElement,
   isValidElement,
@@ -6,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import '@/styles/management.css';
+import { SpaceColorPicker } from '@/features/spaces/components/SpaceColorPicker';
 import { SpaceAvatarPicker } from '@/components/common/SpaceAvatarPicker';
 import { Switch } from '@/components/ui/switch';
 import { inputClass } from '@/features/workspace/model/fields';
@@ -79,6 +81,7 @@ export function ProfileFields({
         value={p.avatar}
         onChange={(avatar) => change({ ...p, avatar })}
         title="프로필 이미지 자르기"
+        label="프로필 이미지"
         fallback={
           <span className="text-xl font-bold">{p.name.slice(0, 1)}</span>
         }
@@ -174,43 +177,20 @@ export function SpaceFields({
         onChange={(avatar) => change({ ...s, avatar })}
         fallback={
           <span
-            className="grid size-full place-items-center font-bold text-white"
-            style={{ background: s.color }}
+            className="grid size-full place-items-center font-bold text-[#303036]"
+            style={{ background: s.color, color: spaceTextColor(s.color) }}
           >
             {s.name.slice(0, 2)}
           </span>
         }
       />
-      <fieldset
+      <SpaceColorPicker
+        name={s.name}
+        color={s.color}
+        onChange={(key) => change({ ...s, color: spaceColors[key] })}
         disabled={!!s.avatar}
-        className="m-0 min-w-0 space-y-3 border-0 p-0 disabled:opacity-40"
-      >
-        <legend className="mb-2 text-sm font-semibold">아이콘 색상</legend>
-        <div className="flex flex-wrap gap-3">
-          {Object.entries(spaceColors).map(([name, color]) => (
-            <label
-              key={color}
-              className="relative grid size-9 shrink-0 cursor-pointer place-items-center rounded-full"
-              style={{ background: color }}
-            >
-              <input
-                type="radio"
-                name="color"
-                aria-label={name}
-                className="peer sr-only"
-                checked={s.color.toLowerCase() === color}
-                onChange={() => change({ ...s, color })}
-              />
-              <span className="size-3 rounded-full border border-white/70 peer-checked:bg-white peer-focus-visible:ring-4 peer-focus-visible:ring-ring" />
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {s.avatar
-            ? '이미지를 삭제하면 아이콘 색상을 다시 선택할 수 있어요.'
-            : '스페이스를 구분하기 쉬운 색상을 선택하세요.'}
-        </p>
-      </fieldset>
+        showIcon={false}
+      />
       <SettingsField label="스페이스 이름">
         <input
           className={inputClass}

@@ -70,6 +70,7 @@ export type ServerNotification = {
 };
 export type ProductSpace = Space & { avatar?: string; docs: ServerDocument[] };
 export type ProductData = {
+  loading: boolean;
   account: Account;
   profile: Profile;
   companyMembers: (Member & { email?: string })[];
@@ -117,7 +118,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const user = account?.user;
   const resources = useProductResources(account, path, !preview);
   if (preview) return children;
-  if (!user || resources.loading || resources.missingSpace)
+  if (!user || resources.missingSpace)
     return (
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 p-8">
         <h1 className="text-2xl font-bold">PaperBird</h1>
@@ -156,6 +157,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
       key={user.id}
       value={{
         account,
+        loading: resources.loading,
         ...resources.data,
         savePreferences: (change) => {
           const save = async () => {

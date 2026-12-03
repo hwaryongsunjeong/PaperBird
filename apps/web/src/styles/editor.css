@@ -1105,3 +1105,34 @@
 .writeSidebar [data-slot='tabs-trigger']::after {
   display: none;
 }
+
+/* The library stretches the positioning rail to the table; keep the actual
+   row/column action compact and centered without changing drag calculations. */
+.bn-shadcn .bn-extend-button {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px;
+  min-height: 26px;
+  flex: 0 0 26px;
+  align-self: center;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #e4dce0;
+  border-radius: 8px;
+  background: #faf6f8;
+  color: #7a1f2e;
+}
+.bn-shadcn .bn-extend-button:hover {
+  background: #f1e2e7;
+}
+.bn-shadcn .bn-extend-button svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.bn-shadcn .bn-extend-button-add-remove-columns {
+  margin-left: 4px;
+}
+.bn-shadcn .bn-extend-button-add-remove-rows {
+  margin-top: 4px;
+}

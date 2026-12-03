@@ -1,4 +1,5 @@
 'use client';
+import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import {
   House,
@@ -28,6 +29,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  createContext,
+  useContext,
+  type ComponentProps,
   type ReactNode,
 } from 'react';
 import {
@@ -87,17 +91,7 @@ export function Initial({
       aria-hidden
       style={{
         background: color,
-        ...(/^#[0-9a-f]{6}$/i.test(color)
-          ? {
-              color:
-                parseInt(color.slice(1, 3), 16) * 0.299 +
-                  parseInt(color.slice(3, 5), 16) * 0.587 +
-                  parseInt(color.slice(5, 7), 16) * 0.114 >
-                155
-                  ? '#302d35'
-                  : '#ffffff',
-            }
-          : {}),
+        color: spaceTextColor(color),
         ...(small
           ? { width: 26, height: 26, borderRadius: 8, fontSize: 10 }
           : {}),
@@ -119,7 +113,40 @@ export function Initial({
   );
 }
 
-export function AppFrame({
+const FrameContext = createContext(false);
+export function AppFrame(props: ComponentProps<typeof AppFrameShell>) {
+  const mounted = useContext(FrameContext);
+  if (mounted) return <>{props.children}</>;
+  return (
+    <FrameContext.Provider value={true}>
+      <AppFrameShell {...props} />
+    </FrameContext.Provider>
+  );
+}
+/** The real workspace shell stays mounted across route changes. Preview pages
+ * retain their own sample-specific shell without nesting another sidebar. */
+export function ProductFrame({ children }: { children: ReactNode }) {
+  const product = useProduct();
+  const path = usePathname();
+  if (!product) return children;
+  return (
+    <AppFrame
+      spaces={product.spaces}
+      base={product.space ? `/spaces/${product.space.id}` : '/'}
+      home={path === '/'}
+    >
+      {product.loading ? (
+        <div className="workspacePageLoading" role="status">
+          <span />
+          페이지 내용을 불러오고 있어요.
+        </div>
+      ) : (
+        children
+      )}
+    </AppFrame>
+  );
+}
+function AppFrameShell({
   children,
   spaces: previewSpaces,
   base: previewBase,
@@ -146,6 +173,9 @@ export function AppFrame({
       ? `/spaces/${product.space.id}`
       : '/spaces/new'
     : previewBase;
+  const canManage =
+    !product || product.account.companies?.some((c) => c.role === 'admin');
+  const noSpaceLink = canManage ? '/spaces/new' : '/';
   const role = product
     ? product.space?.role === 'member'
       ? '직원'
@@ -408,9 +438,11 @@ export function AppFrame({
                   </Link>
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuItem asChild className="addSpaceItem">
-                <Link href="/spaces/new">+ 스페이스 추가하기</Link>
-              </DropdownMenuItem>
+              {canManage && (
+                <DropdownMenuItem asChild className="addSpaceItem">
+                  <Link href="/spaces/new">+ 스페이스 추가하기</Link>
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           <div className="sidebarSeparator" role="separator" />
@@ -428,9 +460,7 @@ export function AppFrame({
             </ShellTooltip>
             <ShellTooltip label="보드" disabled={!compact} side="right">
               <Link
-                href={
-                  product && !product.space ? '/spaces/new' : base + '/board'
-                }
+                href={product && !product.space ? noSpaceLink : base + '/board'}
                 aria-label="보드"
                 aria-current={
                   path === base + '/board' ||
@@ -467,7 +497,7 @@ export function AppFrame({
                     }
                     href={
                       product && !product.space
-                        ? '/spaces/new'
+                        ? noSpaceLink
                         : base + '/' + sections[item]
                     }
                   >
@@ -544,9 +574,7 @@ export function AppFrame({
               <ShellTooltip label="설정" disabled={!compact} side="right">
                 <Link
                   href={
-                    product && !product.space
-                      ? '/spaces/new'
-                      : base + '/settings'
+                    product && !product.space ? noSpaceLink : base + '/settings'
                   }
                   aria-label="설정"
                   aria-current={

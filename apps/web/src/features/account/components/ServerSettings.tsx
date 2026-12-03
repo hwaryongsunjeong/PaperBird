@@ -1,4 +1,5 @@
 'use client';
+import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -231,8 +232,8 @@ export function ServerSettings({
   const photo = space?.avatar ?? profile?.avatar;
   const loaded = spaceId ? !!space : !!profile;
   return (
-    <main
-      className="min-h-dvh bg-muted text-foreground"
+    <section
+      className="serverSettings min-h-full min-w-0 bg-muted text-foreground"
       onClickCapture={(e) => {
         const link =
           e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -273,7 +274,14 @@ export function ServerSettings({
             <div className="flex items-center gap-4 lg:block">
               <div
                 className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-2xl font-bold text-white lg:mb-5"
-                style={space ? { background: space.color } : undefined}
+                style={
+                  space
+                    ? {
+                        background: space.color,
+                        color: spaceTextColor(space.color),
+                      }
+                    : undefined
+                }
               >
                 {photo ? (
                   <Image
@@ -290,7 +298,7 @@ export function ServerSettings({
               </div>
               <div>
                 <h2 className="break-words text-lg font-bold">{displayName}</h2>
-                <p className="mt-1 break-words text-sm text-muted-foreground">
+                <p className="mt-1 break-all text-sm text-muted-foreground">
                   {spaceId ? '팀의 문서와 보고서 공간' : account.user?.email}
                 </p>
               </div>
@@ -305,6 +313,15 @@ export function ServerSettings({
                   : '내 계정 설정'}
               </p>
               <nav className="space-y-2" aria-label="계정 설정 이동">
+                {company?.role === 'admin' && (
+                  <Link
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
+                    href={'/onboarding/administrator?company=' + company.id}
+                  >
+                    <ShieldCheck className="size-4 shrink-0" />
+                    관리자 계정 추가
+                  </Link>
+                )}
                 <Link
                   href="/me"
                   className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
@@ -616,6 +633,6 @@ export function ServerSettings({
           </div>
         </form>
       </WorkspaceDialog>
-    </main>
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import Link from 'next/link';
+import { lightFolderColor } from '@/features/spaces/model/spaceAppearance';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Pin, Plus } from 'lucide-react';
 import { useStored } from '@/features/workspace/model/useStored';
@@ -12,6 +13,8 @@ export function SpaceFolders({
   sample: boolean;
 }) {
   const product = useProduct();
+  const canCreate =
+    !product || product.account.companies?.some((c) => c.role === 'admin');
   const [localPins, setPins] = useStored<string[]>(
     sample ? 'folder-pins-preview' : 'folder-pins',
     sample ? ['demo'] : [],
@@ -69,7 +72,11 @@ export function SpaceFolders({
             <article
               key={space.id}
               className="spaceFolder"
-              style={{ '--folder-color': space.color } as CSSProperties}
+              style={
+                {
+                  '--folder-color': lightFolderColor(space.color),
+                } as CSSProperties
+              }
             >
               <Link
                 className="folderOpen"
@@ -116,11 +123,21 @@ export function SpaceFolders({
             <svg viewBox="0 0 500 210" preserveAspectRatio="none" aria-hidden>
               <path d="M20 5H135L160 30H480Q495 30 495 48V190Q495 205 480 205H20Q5 205 5 190V20Q5 5 20 5Z" />
             </svg>
-            <h2>스페이스를 생성하세요</h2>
-            <Link href="/spaces/new">
-              <Plus size={14} />
-              스페이스 만들기
-            </Link>
+            <h2>
+              {canCreate
+                ? '스페이스를 생성하세요'
+                : '참여 중인 스페이스가 없어요'}
+            </h2>
+            {canCreate ? (
+              <Link href="/spaces/new">
+                <Plus size={14} />
+                스페이스 만들기
+              </Link>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">
+                회사 관리자에게 스페이스 참여를 요청해 주세요.
+              </p>
+            )}
           </div>
         )}
       </div>

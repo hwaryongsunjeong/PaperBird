@@ -20,14 +20,7 @@ export type SpaceSettings = Space & {
   avatar: string;
   report: { enabled: boolean; notify: boolean; language: 'all' | 'ko' | 'en' };
 };
-export const spaceColors = {
-  차콜: '#52525b',
-  버건디: '#7a1f2e',
-  청회색: '#6b7c91',
-  갈색: '#9c7556',
-  녹색: '#628b55',
-  보라: '#7047eb',
-};
+export { colors as spaceColors } from '@/features/spaces/model/spacePreview';
 export function profileBody(p: Profile) {
   const { name, job, bio, focus, hours, timezone, avatar } = p;
   return { name, job, bio, focus, hours, timezone, avatar };

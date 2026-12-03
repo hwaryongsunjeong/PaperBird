@@ -1,3 +1,4 @@
+import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ export function ConnectedAuth({
   refreshAccount: () => Promise<unknown>;
   inviteToken: string;
 }) {
+  const router = useRouter();
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
       <Link href="/login" className="text-sm text-muted-foreground">
@@ -35,7 +37,7 @@ export function ConnectedAuth({
       </h1>
       <p className="text-sm text-muted-foreground">
         {signup
-          ? '가입한 계정은 회사 관리자 전용입니다. 업무 구성원은 초대로 참여합니다.'
+          ? '회사를 만든 계정은 임원으로 등록됩니다. 이후 별도의 최초 관리자를 지정합니다.'
           : '계정에 저장된 회사와 문서를 불러옵니다.'}
       </p>
       {errorBox}
@@ -61,6 +63,7 @@ export function ConnectedAuth({
               },
             });
             await refreshAccount();
+            if (signup) router.push('/onboarding/administrator');
           });
         }}
       >

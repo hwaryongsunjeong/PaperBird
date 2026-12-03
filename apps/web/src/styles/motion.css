@@ -6,13 +6,7 @@
     transition:
       background-color 0.2s ease,
       color 0.2s ease,
-      box-shadow 0.25s ease,
-      scale 0.3s var(--pb-spring);
-  }
-  :where(button, [role='button'], a.btn, [data-slot='button']):active:not(
-      :disabled
-    ) {
-    scale: 0.96;
+      box-shadow 0.25s ease;
   }
   [data-slot='dialog-content'][data-state='open'] {
     animation: pbSoftPop 0.35s var(--pb-spring);

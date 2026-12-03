@@ -1451,3 +1451,32 @@ a[href],
   color: white;
   background: #55515f;
 }
+
+.workspacePageLoading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 240px;
+  padding: 32px;
+  font-size: 13px;
+  color: #71717a;
+}
+.workspacePageLoading > span {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #eee3e7;
+  border-top-color: #7a1f2e;
+  border-radius: 50%;
+  animation: workspaceLoading 800ms linear infinite;
+}
+@keyframes workspaceLoading {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspacePageLoading > span {
+    animation: none;
+  }
+}

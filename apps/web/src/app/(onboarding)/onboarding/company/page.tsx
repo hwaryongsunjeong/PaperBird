@@ -34,10 +34,10 @@ export default function Page() {
         <>
           회사를 만들면
           <br />
-          관리자가 돼요
+          임원으로 시작해요
         </>
       }
-      detail="관리자는 팀의 구성원과 스페이스를 관리해요."
+      detail="별도의 관리자 계정을 지정해 회사 운영을 맡길 수 있어요."
       title="회사 만들기"
       description="우리 팀이 함께 쓸 회사 공간을 만들어요."
     >
@@ -62,14 +62,20 @@ export default function Page() {
           setBusy(true);
           try {
             const current = await api<Account>('identity', '/auth/me');
-            await api('identity', '/auth/signup', {
-              method: 'POST',
-              csrf: current.csrfToken,
-              body: { ...signup.draft, companyName: name },
-            });
+            const created = await api<{ companyId: string }>(
+              'identity',
+              '/auth/signup',
+              {
+                method: 'POST',
+                csrf: current.csrfToken,
+                body: { ...signup.draft, companyName: name },
+              },
+            );
             signup.setDraft(null);
             await session.refresh();
-            router.push('/onboarding/space');
+            router.push(
+              '/onboarding/administrator?company=' + created.companyId,
+            );
           } catch (error) {
             setSaveError(
               error instanceof Error
@@ -99,8 +105,8 @@ export default function Page() {
           />
         </FormField>
         <p className="pb-company-page-notice">
-          회사를 만든 계정은 관리자예요. 문서를 작성할 팀원을 초대하고 역할을
-          배정해 주세요.
+          회사를 만든 계정은 임원으로 등록돼요. 다음 화면에서 회사 운영을 맡길
+          최초 관리자를 지정해 주세요.
         </p>
         {!signup.draft && (
           <p role="alert">

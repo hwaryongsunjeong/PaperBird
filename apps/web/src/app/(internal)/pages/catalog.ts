@@ -20,6 +20,7 @@ export const pages = [
   ['계정', '회원가입', '/signup'],
   ['계정', '이메일 인증', '/verify-email'],
   ['계정', '회사 만들기', '/onboarding/company'],
+  ['계정', '최초 관리자 등록·추가', '/onboarding/administrator'],
   ['계정', '첫 스페이스 만들기', '/onboarding/space'],
   ['계정', '비밀번호 찾기', '/forgot-password'],
   ['계정', '비밀번호 재설정', '/reset-password?token=demo'],

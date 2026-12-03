@@ -1,6 +1,7 @@
 'use client';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import Link from 'next/link';
+import { AdministratorSetupNotice } from '@/features/auth/components/AdministratorSetup';
 import { useState } from 'react';
 import { Bell } from 'lucide-react';
 import { AppFrame, Initial } from '@/features/home/components/AppFrame';
@@ -47,6 +48,8 @@ export function Dashboard({
         })
       : allDocuments
   ).slice(0, 5);
+  const managementOnly =
+    !!product && product.account.companies?.every((c) => c.role === 'admin');
   const base = '/spaces/' + (spaces[0]?.id || 'local');
   return (
     <AppFrame spaces={spaces} base={base} sample={sample} home>
@@ -55,6 +58,7 @@ export function Dashboard({
           어서오세요, {product?.account.user?.name || profile.name || '이승열'}
           님
         </h1>
+        {product && <AdministratorSetupNotice account={product.account} />}
         <SpaceFolders spaces={spaces} sample={sample} />
         <div className="homeV3Columns">
           <section className="homeV3Recent">
@@ -100,25 +104,24 @@ export function Dashboard({
             ) : (
               <div className="homeV3Empty">
                 <span className="omokAvatar" />
-                <h3>문서를 작성해 보러 가요!</h3>
+                <h3>
+                  {managementOnly
+                    ? '회사의 작업 공간을 관리해요'
+                    : '문서를 작성해 보러 가요!'}
+                </h3>
                 <p>
-                  템플릿을 고르거나 오목이에게 말만 해도
-                  <br />첫 보고서가 금방 만들어져요.
+                  {managementOnly ? (
+                    '관리자 계정에서는 일반 문서 본문이 표시되지 않아요. 구성원과 스페이스를 관리할 수 있어요.'
+                  ) : product ? (
+                    '템플릿과 블록을 활용해 첫 문서를 작성해 보세요. AI 초안 작성은 준비 중이에요.'
+                  ) : (
+                    <>
+                      템플릿을 고르거나 오목이에게 말만 해도
+                      <br />첫 보고서가 금방 만들어져요.
+                    </>
+                  )}
                 </p>
                 <div>
-                  {spaces.length > 0 && (
-                    <Button asChild variant="outline">
-                      <Link
-                        href={
-                          product && !product.spaces.length
-                            ? '/spaces/new'
-                            : base + '/templates'
-                        }
-                      >
-                        템플릿 둘러보기
-                      </Link>
-                    </Button>
-                  )}
                   <Button onClick={() => setPicker(true)}>
                     오목이에게 요청하기
                   </Button>
@@ -130,9 +133,13 @@ export function Dashboard({
         </div>
         <section className="homeV3Quick">
           <button className="request" onClick={() => setPicker(true)}>
-            <small>AI 작성</small>
+            <small>{product ? 'AI 작성 준비 중' : 'AI 작성'}</small>
             <h2>오목이에게 요청하기</h2>
-            <p>쓰고 싶은 내용을 말하면 초안을 만들어 줘요</p>
+            <p>
+              {product
+                ? '문서 도우미의 연결 상태를 확인해 보세요'
+                : '쓰고 싶은 내용을 말하면 초안을 만들어 줘요'}
+            </p>
           </button>
           <Link className="guide" href="/guide">
             <small>가이드</small>

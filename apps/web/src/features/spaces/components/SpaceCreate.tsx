@@ -167,13 +167,26 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
         }}
       >
         <fieldset disabled={busy} className="contents">
-          <SpaceAvatarPicker value={avatar} onChange={setAvatar} />
+          <SpaceAvatarPicker
+            value={avatar}
+            onChange={setAvatar}
+            fallback={
+              <span
+                className="grid size-full place-items-center font-bold text-[#303036]"
+                style={{ background: spaceColors[color] }}
+              >
+                {Array.from(name.trim() || '새 공간')
+                  .slice(0, 2)
+                  .join('')}
+              </span>
+            }
+          />
           <SpaceColorPicker
             name={name}
             color={color}
             onChange={setColor}
             disabled={!!avatar}
-            showIcon={!avatar}
+            showIcon={false}
           />
           <FormField id="space" label="스페이스 이름" error={nameError}>
             <Input
