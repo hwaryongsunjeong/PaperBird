@@ -169,3 +169,9 @@ Low 4건은 소스에 근거한 정적 지적이며 추가 브라우저/DB 장�
 - `/`, `/pages`, `/workspace`, `/me`와 Identity 세션 응답 확인. Document는 익명 접근을 차단한다.
 
 브라우저 검사와 API 검사는 고유 로컬 테스트 계정을 만든다. 테스트 계정은 로컬 DB에 남으며 API 검사의 공간은 논리 삭제된다. 이번 변경은 프론트 소스를 수정하지 않아 웹 빌드/전체144페이지/rate-limit 부하/실제 DB 장애/운영 프록시를 재검사하지 않았다. 전체 화면 API 전환과 외부 서비스는 여전히 미완료이며 [기능별 현황](../design/2026-12-02-api-implementation-status.md)에 주소와 제한을 갱신했다. 공통화에 대한 독립 판정은 별도 리뷰로 구분한다.
+
+## 진단 코드 공통화 독립 판정 — 1e09175
+
+`ctx_4eb28270dab5`는 **VERDICT PASS, 신규 지적 없음**을 보고했다. 이전 중복 목록 Low가 해소됐고 8개 코드와 두 로그 형식, 청소 주기 및 필수 consume 오류 전파가 유지됨을 확인했다. server 선빌드 후 server·Identity·Document의 format/lint/typecheck/test/build가 모두 종료 0, 단위23(server6/Identity6/Document11)이 통과했다. 최초 셸 인자 분리 오류는 리뷰어 실행 실수로 확인됐고 올바른 인자로 재실행했다.
+
+브라우저·check-api-flow·rate-limit·실제 DB 장애·프록시·다중 인스턴스는 이번 독립 리뷰에서 미실행이며 앞선 구현자 결과와 구분한다. 전체 API·영구 초안·댓글 idempotency 및 운영 프록시 IP 식별은 완료되지 않았다. 이번 판정 이후에는 결과 문서만 갱신한다.
