@@ -49,9 +49,30 @@ export class Identity implements OnModuleDestroy {
       this.nextCleanupAt = Date.now() + 60_000;
       try {
         await this.rateLimit.cleanup();
-      } catch {
+      } catch (error) {
         // Expiry is enforced when consuming a bucket; cleanup only reclaims rows.
         // Retry at the next scheduled interval without exposing SQL or credentials.
+        const code =
+          error && typeof error === 'object' && 'code' in error
+            ? error.code
+            : undefined;
+        // Keep the same allowlist as the server request diagnostics.
+        const safe =
+          typeof code === 'string' &&
+          [
+            'ECONNREFUSED',
+            'ECONNRESET',
+            'ETIMEDOUT',
+            'PROTOCOL_CONNECTION_LOST',
+            'ER_CON_COUNT_ERROR',
+            'ER_SERVER_SHUTDOWN',
+            'ER_BAD_FIELD_ERROR',
+            'ER_NO_SUCH_TABLE',
+          ].includes(code);
+        console.warn(
+          'Auth rate cleanup deferred',
+          safe ? code : 'UNCLASSIFIED',
+        );
       }
     }
     await this.rateLimit.consume('auth-ip', digest(req.ip ?? 'unknown'));

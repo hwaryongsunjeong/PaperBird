@@ -140,3 +140,11 @@ Low 4건은 소스에 근거한 정적 지적이며 추가 브라우저/DB 장�
 4. 탭 메모리에 마지막으로 확인한 인증 사용자 ID만 남겨 query GC와 분리한다. 전체 계정 데이터/세션 토큰을 따로 보관하지 않는다. 세션 만료 시 본인 초안 경고를 유지하며 다른 계정 확인 이후에는 그 계정의 초안만 확인한다. 구독은 provider 해제 시 정리한다.
 
 실행: 변경 웹/Identity format·lint·typecheck·build 통과, 단위62(웹56/Identity6) 통과. 새 단위 테스트는 실제 QueryClient 제거 이벤트와 청소 오류/필수 제한 오류를 구별한다. 브라우저 check-review-followup은 기존7에 복원 배너 해제·Clipboard 미지원/거부 두 묶음을 추가한9개 모두 통과했다. Clipboard API 부재·거부는 브라우저 API를 의도적으로 대체해 재현했다. DB 실제 장애 주입·프록시/부하와 기존144페이지 전수는 이번 수정에서 재실행하지 않았다. 최종 커밋의 독립 재리뷰는 별도 요청한다.
+
+## 9dee242 독립 PASS와 진단 로그 보완
+
+리뷰 `ctx_07f4fbefb5cc`는 9dee242에서 요청한 Low 4건 모두 해소를 확인했다. 웹56+Identity6 단위62, 두 단위 format/lint/typecheck, 브라우저9를 독립 실행해 통과했다. build/API 통합/rate-limit/실제 DB 장애 주입/운영 프록시·다중 인스턴스 검사는 미실행이다.
+
+신규 Low 1건은 cleanup 실패를 무기록 처리하는 문제였다. 서버 오류 진단과 동일한 8개 허용 코드 또는 UNCLASSIFIED만 `Auth rate cleanup deferred` 경고로 남기도록 보완했다. 오류 객체·메시지·SQL은 출력하지 않으며 분당1회 청소 주기를 따라 로그 빈도도 제한된다. 실제 수집/경보 배포는 추가하지 않는다.
+
+구현자 재실행: Identity format/lint/typecheck/test6/build 통과. throttle 테스트에서 허용된 ECONNREFUSED 기록, 미허용 code의 UNCLASSIFIED 대체, 원문 비밀번호/SQL 미노출, 같은 주기의 중복 로그 없음, 청소 실패와 무관한 필수 consume 호출 및 그 실패 전파를 확인했다. 이 마지막 로그 변경의 독립 판정은 별도로 요청한다.
