@@ -38,3 +38,7 @@ DB·API 계약·백엔드·인프라/보안 폴더는 변경하지 않았다. �
 브라우저 검사에는 중복 오류 뒤 버튼 비활성·Enter/직접 submit에도 POST1회 유지, 기존 가입 화면의 같은 차단과 이메일 편집/로그인 전환을 추가했다. 수정 전 프로덕션에서 새 로그인 후 안내 검사 실패를 확인했다. DB/API·백엔드는 변경하지 않았다.
 
 후속 변경의 웹 format/lint/typecheck/test64/build와 브라우저5그룹 통과. 로그 `/tmp/pb-company-low-before.log`, `/tmp/pb-company-low-browser-before.log`, `/tmp/pb-company-low-test.log`, `/tmp/pb-company-low-browser.log`. 최신 프로덕션을3960에서 유지하며 독립 재확인은 별도로 요청한다.
+
+## 9012269 독립 재확인 완료
+
+`ctx_e9ff9ad912ba` PASS, 이전 Low3건 해소·신규 지적 없음. 리뷰어가 웹 단위64·format/lint/typecheck·브라우저5그룹을 직접 통과했다. build·수정 전 실패 재현·모바일/시각·쿠키 유실 상황 확대·백엔드/부하/rate-limit·기존 설정 전수는 이번 리뷰에서 미검사다. 결과 수신 후 기록만 갱신했으며 구현 승인 SHA는 `901226924e11f7673eec0f63cc74c39500d2c51b`다. 기존 계정의 신규 회사 추가 API·일반 idempotency·운영 프록시 IP는 미완료 상태를 유지한다.
