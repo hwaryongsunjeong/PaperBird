@@ -30,6 +30,19 @@ export class IdentityGateway {
       fail(503, 'IDENTITY_UNAVAILABLE', '권한을 확인할 수 없습니다.');
     return response.json();
   }
+  async session(req: Request) {
+    const result = (await this.get(req, '/v1/auth/me')) as Principal;
+    if (!result.user) fail(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      origin(req);
+      if (
+        !req.get('x-csrf-token') ||
+        !equal(req.get('x-csrf-token')!, result.csrfToken)
+      )
+        fail(403, 'CSRF_INVALID', '페이지를 새로고침해 주세요.');
+    }
+    return result;
+  }
   async principal(req: Request, spaceId: string) {
     const result = (await this.get(
       req,

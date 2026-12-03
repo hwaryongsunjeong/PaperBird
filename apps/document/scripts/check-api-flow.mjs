@@ -168,6 +168,88 @@ const author = await join('member', 'author'),
   reviewer = await join('leader', 'reviewer'),
   reader = await join('executive', 'reader'),
   outsider = await join('member', 'outsider');
+await check(
+  'user preferences persist, isolate users and reject stale versions',
+  async () => {
+    const first = await author.request('identity', '/account/preferences');
+    assert.equal(first.version, 0);
+    const saved = await author.request('identity', '/account/preferences', {
+      method: 'PATCH',
+      body: { version: 0, pinnedSpaces: [space.id], compact: true },
+    });
+    assert.equal(saved.version, 1);
+    assert.deepEqual(
+      (await author.request('identity', '/account/preferences')).pinnedSpaces,
+      [space.id],
+    );
+    assert.deepEqual(
+      (await reviewer.request('identity', '/account/preferences')).pinnedSpaces,
+      [],
+    );
+    await author.request('identity', '/account/preferences', {
+      method: 'PATCH',
+      status: 409,
+      body: { version: 0, compact: false },
+    });
+    await author.request('identity', '/account/preferences', {
+      method: 'PATCH',
+      status: 404,
+      body: { version: 1, pinnedSpaces: [randomUUID()] },
+    });
+    await anon.request('identity', '/account/preferences', { status: 401 });
+  },
+);
+await check(
+  'calendar persistence, ownership, version conflict and deletion',
+  async () => {
+    const body = {
+      title: '배포 일정',
+      startsAt: '2026-12-03T01:00:00.000Z',
+      endsAt: '2026-12-03T02:00:00.000Z',
+      kind: 'team',
+    };
+    const event = await author.request('document', spacePath + '/events', {
+      method: 'POST',
+      status: 201,
+      body,
+    });
+    const path = spacePath + '/events/' + event.id;
+    assert.ok(
+      (await reviewer.request('document', spacePath + '/events')).items.some(
+        (e) => e.id === event.id,
+      ),
+    );
+    await reviewer.request('document', path, {
+      method: 'PATCH',
+      status: 403,
+      body: { ...body, version: 1 },
+    });
+    const updated = await author.request('document', path, {
+      method: 'PATCH',
+      body: { ...body, title: '수정 일정', version: 1 },
+    });
+    assert.equal(updated.version, 2);
+    await author.request('document', path, {
+      method: 'PATCH',
+      status: 409,
+      body: { ...body, version: 1 },
+    });
+    await author.request('document', spacePath + '/events', {
+      method: 'POST',
+      status: 400,
+      body: { ...body, endsAt: '2026-12-02T00:00:00Z' },
+    });
+    await admin.request('document', path, {
+      method: 'DELETE',
+      body: { version: 2 },
+    });
+    assert.ok(
+      !(await author.request('document', spacePath + '/events')).items.some(
+        (e) => e.id === event.id,
+      ),
+    );
+  },
+);
 await check('single-use invitations and last-admin protection', async () => {
   await admin.request(
     'identity',
@@ -320,6 +402,42 @@ await check(
   },
 );
 await check(
+  'notifications use actual transitions, ownership and read state',
+  async () => {
+    const notifications = (await author.request('document', '/notifications'))
+      .items;
+    assert.ok(
+      notifications.some(
+        (n) => n.kind === 'approve' && n.documentId === doc.id,
+      ),
+    );
+    assert.ok(
+      notifications.some((n) => n.kind === 'reject' && n.documentId === doc.id),
+    );
+    const item = notifications[0];
+    await outsider.request('document', `/notifications/${item.id}/read`, {
+      method: 'PATCH',
+      status: 404,
+    });
+    await author.request('document', `/notifications/${item.id}/read`, {
+      method: 'PATCH',
+    });
+    assert.ok(
+      (await author.request('document', '/notifications')).items.find(
+        (n) => n.id === item.id,
+      ).readAt,
+    );
+    assert.equal(
+      (await admin.request('document', '/notifications')).items.length,
+      0,
+    );
+    assert.equal(
+      (await outsider.request('document', '/notifications')).items.length,
+      0,
+    );
+  },
+);
+await check(
   'membership revocation immediately blocks document reads',
   async () => {
     await admin.request(
@@ -328,6 +446,10 @@ await check(
       { method: 'PATCH', body: { status: 'disabled' } },
     );
     await reader.request('document', path, { status: 404 });
+    assert.equal(
+      (await reader.request('document', '/notifications')).items.length,
+      0,
+    );
   },
 );
 await check(

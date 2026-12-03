@@ -6,9 +6,10 @@ import { Errors, webOrigin } from '@paperbird/server';
 import { IdentityGateway } from './identity.js';
 import { Documents } from './documents.js';
 import { Catalog } from './catalog.js';
+import { ActivityController } from './activity.js';
 import { DocumentController } from './controller.js';
 @Module({
-  controllers: [DocumentController],
+  controllers: [ActivityController, DocumentController],
   providers: [IdentityGateway, Documents, Catalog],
 })
 class AppModule {}

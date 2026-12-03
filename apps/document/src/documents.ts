@@ -82,6 +82,30 @@ export class Documents implements OnModuleDestroy {
       [randomUUID(), actor.space.companyId, actor.user.id, action, id],
     );
   }
+  async notify(
+    db: Sql,
+    doc: Doc,
+    actorId: string,
+    kind: 'review-request' | 'approve' | 'reject' | 'comment',
+  ) {
+    const refs = await rows<{ user_id: string }>(
+      db,
+      'SELECT user_id FROM document_references WHERE document_id=?',
+      [doc.id],
+    );
+    const recipients =
+      kind === 'review-request'
+        ? [doc.reviewer_id]
+        : [doc.author_id, doc.reviewer_id, ...refs.map((r) => r.user_id)];
+    for (const recipient of new Set(recipients)) {
+      if (!recipient || recipient === actorId) continue;
+      await write(
+        db,
+        'INSERT INTO notifications (id,recipient_id,company_id,space_id,document_id,kind) VALUES (?,?,?,?,?,?)',
+        [randomUUID(), recipient, doc.company_id, doc.space_id, doc.id, kind],
+      );
+    }
+  }
   async related(db: Sql, actor: Actor, doc: Doc) {
     if (actor.space.role === 'admin') return false;
     return (
@@ -420,6 +444,7 @@ export class Documents implements OnModuleDestroy {
           [randomUUID(), id, actor.user.id, '반려 사유: ' + reason],
         );
       }
+      await this.notify(db, doc, actor.user.id, action);
       await this.audit(db, actor, 'document.' + action, id);
       return this.output(db, await this.get(db, actor, id));
     });
@@ -505,6 +530,7 @@ export class Documents implements OnModuleDestroy {
         'INSERT INTO comments (id,document_id,author_id,parent_id,body) VALUES (?,?,?,?,?)',
         [commentId, id, actor.user.id, b.parentId, b.body],
       );
+      await this.notify(db, doc, actor.user.id, 'comment');
       await this.audit(db, actor, 'document.comment', id);
       return { id: commentId, authorId: actor.user.id, ...b };
     });

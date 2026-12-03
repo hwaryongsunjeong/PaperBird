@@ -5,9 +5,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Errors, webOrigin } from '@paperbird/server';
 import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
+import { PreferencesController } from './preferences.js';
 import { SettingsController } from './settings.js';
 @Module({
-  controllers: [IdentityController, SettingsController],
+  controllers: [IdentityController, SettingsController, PreferencesController],
   providers: [Identity],
 })
 class AppModule {}

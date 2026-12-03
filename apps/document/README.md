@@ -62,3 +62,16 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 ## 로컬 통합 검사
 
 최신 빌드의 로컬 Identity(4010)·Document(4020)·MySQL이 실행 중일 때 `pnpm --filter @paperbird/document test:integration`으로 검사한다. Origin은 웹 3960이다. 스크립트는 고유 테스트 계정·회사·공간을 생성하므로 팀 운영 DB에는 실행하지 않는다. 테스트 공간은 논리 삭제하고 계정/회사는 남긴다. 인증·권한·버전 충돌·댓글 경쟁·반려 이력·삭제 후 격리를 확인한다.
+
+### 일정·문서 알림 API (2026-12-03 승인 2~3번)
+
+`003_product_activity.sql`을 적용한다.
+
+- `GET/POST /v1/spaces/:spaceId/events`: 공간별 일정 목록/생성. 목록은 limit/cursor를 지원한다.
+- `PATCH/DELETE /v1/spaces/:spaceId/events/:id`: 작성자 또는 관리자만 변경/삭제. version 충돌은 409다.
+- 일정 작성 필드: title(1~300), startsAt/endsAt(UTC ISO8601, 종료≥시작), kind(report/review/team), documentId(UUID 또는 null). PATCH는 전체 필드와 version, DELETE는 version을 받는다.
+- 연결 문서가 있으면 조회·변경 모두 현재 문서 ACL도 확인한다. 서비스 외부 캘린더 동기화는 하지 않는다.
+- `GET /v1/notifications`: 현재 수신자의 검토 요청/확정/반려/댓글 알림. 문서 이벤트와 같은 트랜잭션에서 생성하고, 조회할 때 현재 공간·문서 ACL을 다시 적용한다.
+- `PATCH /v1/notifications/:id/read`: 수신자·현재 문서 접근 권한 확인 후 readAt을 기록한다. 여러 번 요청해도 처음 읽은 시각을 유지한다.
+
+모든 변경 요청에 기존 세션·Origin·CSRF 검사를 적용한다. `node scripts/check-api-flow.mjs`는 기존 흐름과 개인 설정/일정/알림까지 14개 시나리오를 확인한다. 테스트는 고유 로컬 계정을 생성하므로 격리된 로컬 서비스에서 실행한다.

@@ -96,3 +96,11 @@ avatar는 빈 문자열로 삭제하거나 PNG/JPEG/WebP base64 data URL로 설�
 로컬 런처로 `003_auth_rate_buckets.sql`을 적용한 뒤 `node apps/identity/scripts/check-rate-limit.mjs`를 실행한다. 소유 라벨이 있는 로컬 DB의 임시 최소 권한 사용자·무작위 키만으로 두 연결의 동시성·만료·키 격리를 검사한다. SQL 검사 버킷과 임시 DB 사용자는 종료 시 정리한다. HTTP 검사는 매번 별도 계정·회사를 만들며 해당 데이터는 로컬 DB에 남는다. 실제 로컬 IP의 100회 제한은 소모하지 않는 수준의 요청을 사용하므로 같은 검사를 15분 안에 반복 실행하면 다른 로컬 인증 검사와 합산될 수 있다.
 
 제한 이전에 시작한 동시 비밀번호 검증은 완료될 수 있다. IP 총량과 실패 기록 증가는 행 잠금으로 원자적으로 처리한다. NAT/프록시 환경의 정책 튜닝과 분산 부하 검증은 별도다. 자세한 결정은 [ADR-27](../../tracks/fullstack/docs/adr/ADR-27-auth-rate-buckets.md)에 기록한다.
+
+### 개인 설정 API (2026-12-03 승인 1번)
+
+`004_user_preferences.sql`을 적용하면 `GET/PATCH /v1/account/preferences`를 사용할 수 있다.
+PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorites`, `recent`, `compact`만 받는다.
+즐겨찾기·최근 사용 항목은 `{spaceId, id, kind: "templates" | "blocks"}`다. 공간 접근 권한과 최대 항목 수를 검사하고, 동시 변경은 409로 응답한다.
+다른 사용자의 설정을 읽는 경로는 제공하지 않는다. 본문·비밀번호는 저장하지 않는다.
+알림 읽음은 Document의 알림 행에서 관리한다. 상세 계약은 [승인 설계](../../tracks/fullstack/docs/design/2026-12-03-preview-api-completion.md)를 따른다.
