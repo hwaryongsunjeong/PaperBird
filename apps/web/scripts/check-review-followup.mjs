@@ -141,6 +141,21 @@ try {
   console.log(
     'PASS expired session preserves draft; other principal cannot see it; owner recovers it',
   );
+  await p.getByRole('button', { name: '저장', exact: true }).click();
+  await p.getByText('저장했어요.', { exact: true }).waitFor();
+  await p
+    .getByText('저장하지 않은 문서 초안을 복원했어요.', { exact: false })
+    .waitFor({ state: 'hidden' });
+  await p.getByLabel('문서 제목', { exact: true }).fill('복원 이후 새 편집');
+  assert.equal(
+    await p
+      .getByText('저장하지 않은 문서 초안을 복원했어요.', { exact: false })
+      .count(),
+    0,
+  );
+  console.log(
+    'PASS saving a recovered draft clears its banner for subsequent edits',
+  );
   // Create a different document to test review comments without changing the unsaved draft.
   await request(author, 'identity', '/auth/me');
   const doc = await request(
@@ -250,6 +265,37 @@ try {
     await r
       .getByRole('button', { name: '등록 여부 확인', exact: true })
       .waitFor();
+    if (failure === 'network') {
+      for (const missing of [true, false]) {
+        await r.evaluate((missing) => {
+          Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: missing
+              ? undefined
+              : {
+                  writeText: async () => {
+                    throw new DOMException('Denied', 'NotAllowedError');
+                  },
+                },
+          });
+        }, missing);
+        await r.getByRole('button', { name: '내용 복사', exact: true }).click();
+        await r
+          .getByText('자동으로 복사하지 못했어요.', { exact: false })
+          .waitFor();
+        const selected = await r
+          .getByLabel('코멘트', { exact: true })
+          .evaluate((el) => ({
+            text: el.value.slice(el.selectionStart, el.selectionEnd),
+            focused: document.activeElement === el,
+          }));
+        assert.equal(selected.text, body);
+        assert.equal(selected.focused, true);
+      }
+      console.log(
+        'PASS missing/denied Clipboard API selects the read-only comment and shows manual copy guidance',
+      );
+    }
     const dialog = r.waitForEvent('dialog').then((d) => d.dismiss());
     await r.getByRole('button', { name: '목록', exact: true }).click();
     await dialog;
@@ -372,7 +418,7 @@ try {
   ]);
   assert.equal(download[0].suggestedFilename(), 'paperbird-unsaved-draft.json');
   const exported = JSON.parse(await readFile(await download[0].path(), 'utf8'));
-  assert.equal(exported.title, '보관할 미저장 초안');
+  assert.equal(exported.title, '복원 이후 새 편집');
   assert.deepEqual(errors, []);
   console.log(
     'PASS removed space retains recoverable draft; no runtime errors',

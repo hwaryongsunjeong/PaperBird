@@ -27,7 +27,7 @@ export function useConnectedWorkspace() {
   const account = session.account;
   const queryClient = useQueryClient();
   const drafts = useWorkspaceDrafts();
-  const [restored] = useState(() =>
+  const [restored, setRestored] = useState(() =>
     account?.user ? drafts.get(account.user.id) : undefined,
   );
   const [spaceId, setSpaceId] = useState(restored?.spaceId ?? ''),
@@ -39,7 +39,7 @@ export function useConnectedWorkspace() {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
-    [dirty, setDirty] = useState(restored?.dirty ?? false),
+    [dirty, setDirtyState] = useState(restored?.dirty ?? false),
     [conflict, setConflict] = useState(false),
     [signup, setSignup] = useState(false),
     [inviteUrl, setInviteUrl] = useState(''),
@@ -62,6 +62,10 @@ export function useConnectedWorkspace() {
         reason: string | null;
       }[]
     >([]);
+  const setDirty = useCallback((next: boolean) => {
+    setDirtyState(next);
+    if (!next) setRestored(undefined);
+  }, []);
   const editorActions = useRef<EditorActions | null>(null);
   useEffect(() => {
     if (!account?.user) return;
@@ -224,6 +228,7 @@ export function useConnectedWorkspace() {
     void run(refreshContext);
   }, [restored, space, run, refreshContext]);
   function discardComment() {
+    if (!dirty) setRestored(undefined);
     setCommentBody('');
     setUncertainComment(null);
     setReplyTo('');

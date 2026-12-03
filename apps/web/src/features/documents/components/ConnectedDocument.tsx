@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ArrowLeft, Save, Send, Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DynamicEditor } from '@/features/editor/components/DynamicEditor';
@@ -40,6 +41,7 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
     setUncertainComment: setUncertain,
     discardComment,
   } = state;
+  const commentInput = useRef<HTMLTextAreaElement>(null);
   if (!space || !doc || !account?.user) return null;
   return (
     <section className="space-y-4 rounded-xl border bg-white p-5">
@@ -409,11 +411,11 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
             </Button>
           )}
           <textarea
-            disabled={
-              busy ||
-              !!uncertain ||
-              (doc.authorId === account.user.id && !replyTo)
+            ref={commentInput}
+            readOnly={
+              !!uncertain || (doc.authorId === account.user.id && !replyTo)
             }
+            disabled={busy}
             name="body"
             value={commentBody}
             onChange={(e) => setCommentBody(e.target.value)}
@@ -437,12 +439,20 @@ export function ConnectedDocument({ state }: { state: ConnectedState }) {
                 type="button"
                 variant="outline"
                 disabled={busy}
-                onClick={() =>
-                  void run(async () => {
+                onClick={async () => {
+                  try {
+                    if (!navigator.clipboard?.writeText)
+                      throw new Error('Clipboard unavailable');
                     await navigator.clipboard.writeText(commentBody);
                     state.setNotice('코멘트 내용을 복사했어요.');
-                  })
-                }
+                  } catch {
+                    commentInput.current?.focus();
+                    commentInput.current?.select();
+                    state.setNotice(
+                      '자동으로 복사하지 못했어요. 선택된 내용을 Ctrl+C 또는 ⌘C로 복사해 주세요.',
+                    );
+                  }
+                }}
               >
                 내용 복사
               </Button>

@@ -7,8 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { sessionKey } from '@/lib/api/query-client';
-import type { Account } from '@/lib/api/client';
+import { watchDraftOwner } from '@/lib/api/draft-owner';
 import type { ServerDocument } from '@/lib/api/types';
 export type UncertainComment = {
   body: string;
@@ -31,14 +30,15 @@ export function DraftProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [drafts] = useState<DraftStore>(() => new Map());
   useEffect(() => {
+    const owner = watchDraftOwner(client);
     const warn = (event: BeforeUnloadEvent) => {
-      const account = client.getQueryData<Account>(sessionKey);
-      // A different signed-in principal must not receive another user's warning.
-      if (account?.user ? drafts.has(account.user.id) : drafts.size > 0)
-        event.preventDefault();
+      if (owner.hasDraft(drafts)) event.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    return () => {
+      owner.unsubscribe();
+      window.removeEventListener('beforeunload', warn);
+    };
   }, [drafts, client]);
   return <Context.Provider value={drafts}>{children}</Context.Provider>;
 }
