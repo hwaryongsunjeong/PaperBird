@@ -47,7 +47,12 @@ export class Identity implements OnModuleDestroy {
   async throttle(req: Request) {
     if (Date.now() >= this.nextCleanupAt) {
       this.nextCleanupAt = Date.now() + 60_000;
-      await this.rateLimit.cleanup();
+      try {
+        await this.rateLimit.cleanup();
+      } catch {
+        // Expiry is enforced when consuming a bucket; cleanup only reclaims rows.
+        // Retry at the next scheduled interval without exposing SQL or credentials.
+      }
     }
     await this.rateLimit.consume('auth-ip', digest(req.ip ?? 'unknown'));
   }
