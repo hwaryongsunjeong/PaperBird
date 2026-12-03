@@ -86,9 +86,9 @@ try {
     if (r.url() === base + '/auth/signup' && r.method() === 'POST')
       duplicatePosts++;
   });
-  await p.getByRole('button', { name: '인증번호 받기', exact: true }).click();
+  await p.getByRole('button', { name: '인증하기', exact: true }).click();
   await p
-    .getByText('이미 가입한 이메일이에요. 기존 계정으로 로그인해 주세요.', {
+    .getByText('이미 가입한 이메일이에요.', {
       exact: true,
     })
     .waitFor();
@@ -99,9 +99,7 @@ try {
   assert.equal(duplicatePosts, 0);
   await p.locator('[name=email]').fill(`edited-${suffix}@example.test`);
   assert(
-    await p
-      .getByRole('button', { name: '인증번호 받기', exact: true })
-      .isEnabled(),
+    await p.getByRole('button', { name: '인증하기', exact: true }).isEnabled(),
   );
   assert(
     await p.getByRole('button', { name: '다음', exact: true }).isDisabled(),

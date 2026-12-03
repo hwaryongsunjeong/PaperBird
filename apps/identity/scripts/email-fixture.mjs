@@ -38,12 +38,11 @@ export async function verifyInPage(page) {
       r.url().endsWith('/auth/signup/email/request') &&
       r.request().method() === 'POST',
   );
-  await page
-    .getByRole('button', { name: '인증번호 받기', exact: true })
-    .click();
+  await page.getByRole('button', { name: '인증하기', exact: true }).click();
   assert.equal((await response).status(), 202);
+  await page.waitForURL('**/verify-email');
   const mail = await mailbox(email);
-  await page.getByLabel('인증번호', { exact: true }).fill(mail.code);
-  await page.getByRole('button', { name: '인증 확인', exact: true }).click();
-  await page.getByText('이메일 인증 완료', { exact: true }).waitFor();
+  await page.getByLabel('인증번호 1번째 자리', { exact: true }).fill(mail.code);
+  await page.waitForURL('**/signup');
+  await page.getByRole('button', { name: '인증완료', exact: true }).waitFor();
 }

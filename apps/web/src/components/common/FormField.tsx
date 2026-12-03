@@ -6,17 +6,21 @@ export function FormField({
   error,
   help,
   children,
+  required: explicitlyRequired,
 }: {
   id: string;
   label: string;
   error?: string;
   help?: string;
   children: ReactNode;
+  required?: boolean;
 }) {
-  const required = Children.toArray(children).some(
-    (child) =>
-      isValidElement<{ required?: boolean }>(child) && child.props.required,
-  );
+  const required =
+    explicitlyRequired ||
+    Children.toArray(children).some(
+      (child) =>
+        isValidElement<{ required?: boolean }>(child) && child.props.required,
+    );
   return (
     <div className="pb-components-form-field-field">
       <label htmlFor={id}>

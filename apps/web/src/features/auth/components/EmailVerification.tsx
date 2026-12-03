@@ -1,10 +1,106 @@
 'use client';
-import Link from 'next/link';
-import { CheckCircle2, Mail, RotateCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useRef, useState } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { emailError } from './AuthControls';
 import type { useEmailVerification } from '../model/useEmailVerification';
+
+function CodeDigits({
+  verification: v,
+}: {
+  verification: ReturnType<typeof useEmailVerification>;
+}) {
+  const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
+  const [failed, setFailed] = useState(false);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const submitting = useRef(false);
+  const disabled = v.busy || v.verified || v.seconds <= 0;
+  function focus(index: number) {
+    inputs.current[index]?.focus();
+    inputs.current[index]?.select();
+  }
+  async function submit(next: string[]) {
+    const code = next.join('');
+    if (submitting.current || disabled || !/^\d{6}$/.test(code)) return;
+    submitting.current = true;
+    const result = await v.action('verify', code);
+    submitting.current = false;
+    if (result?.state !== 'verified') {
+      setFailed(true);
+      requestAnimationFrame(() => focus(0));
+    }
+  }
+  function insert(index: number, value: string) {
+    if (disabled) return;
+    const numbers = value.replace(/\D/g, '').slice(0, 6);
+    if (value && !numbers) return;
+    const next = failed ? Array<string>(6).fill('') : [...digits];
+    const start = numbers.length === 6 ? 0 : index;
+    if (!numbers) next[index] = '';
+    else
+      [...numbers].forEach((digit, offset) => {
+        if (start + offset < 6) next[start + offset] = digit;
+      });
+    setDigits(next);
+    setFailed(false);
+    v.clearError();
+    v.setCode(next.join(''));
+    if (numbers) focus(Math.min(start + numbers.length, 5));
+    if (next.every(Boolean)) void submit(next);
+  }
+  return (
+    <div
+      className="pb-otp-digits"
+      data-invalid={failed && !v.verified}
+      data-verified={v.verified}
+      role="group"
+      aria-label="6자리 인증번호"
+      aria-describedby="otp-feedback"
+    >
+      {digits.map((digit, index) => (
+        <input
+          key={index}
+          ref={(element) => {
+            inputs.current[index] = element;
+          }}
+          aria-label={`인증번호 ${index + 1}번째 자리`}
+          aria-invalid={failed && !v.verified}
+          aria-describedby="otp-feedback"
+          type="text"
+          inputMode="numeric"
+          autoComplete={index === 0 ? 'one-time-code' : 'off'}
+          maxLength={6}
+          value={digit}
+          disabled={disabled}
+          autoFocus={index === 0}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => insert(index, e.target.value)}
+          onPaste={(e) => {
+            e.preventDefault();
+            insert(index, e.clipboardData.getData('text'));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              focus(
+                Math.max(
+                  0,
+                  Math.min(5, index + (e.key === 'ArrowLeft' ? -1 : 1)),
+                ),
+              );
+            } else if (e.key === 'Backspace' && !digit && index > 0) {
+              e.preventDefault();
+              insert(index - 1, '');
+              focus(index - 1);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              void submit(digits);
+            }
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function EmailVerification({
   email,
@@ -13,122 +109,72 @@ export function EmailVerification({
   email: string;
   verification: ReturnType<typeof useEmailVerification>;
 }) {
+  const pending = v.proof?.state === 'pending';
   return (
     <section
+      className="pb-otp-form"
       aria-label="이메일 인증"
-      className="mt-2 grid gap-3 rounded-xl border border-border bg-muted/30 p-4 text-sm"
+      aria-busy={v.busy}
     >
-      {v.verified ? (
-        <p
-          role="status"
-          className="flex items-center gap-2 font-medium text-emerald-700"
-        >
-          <CheckCircle2 size={18} className="shrink-0" />
-          이메일 인증 완료
-        </p>
-      ) : (
-        <>
-          <Button
+      {(pending || v.verified) && (
+        <CodeDigits key={v.proof?.challengeId} verification={v} />
+      )}
+      <div id="otp-feedback" className="pb-otp-feedback" aria-live="polite">
+        {v.verified ? (
+          <span className="pb-otp-confirmed">이메일 인증 완료</span>
+        ) : v.error ? (
+          <span role="alert">
+            {v.duplicate ? '이미 가입한 이메일이에요.' : v.error}
+          </span>
+        ) : v.busy ? (
+          <span className="pb-otp-checking">
+            <LoaderCircle size={14} className="animate-spin" aria-hidden /> 확인
+            중
+          </span>
+        ) : pending && v.seconds <= 0 ? (
+          <span>인증번호가 만료됐어요. 새 번호를 받아 주세요.</span>
+        ) : pending ? (
+          <time aria-label="인증번호 유효 시간">
+            {Math.floor(v.seconds / 60)}:
+            {String(v.seconds % 60).padStart(2, '0')}
+          </time>
+        ) : null}
+      </div>
+      {!v.verified && (
+        <div className="pb-otp-actions">
+          <button
             type="button"
-            variant="outline"
             disabled={
               v.busy || !!emailError(email) || v.cooldown > 0 || v.duplicate
             }
             onClick={() => void v.action('request')}
           >
-            <Mail size={16} />
-            {v.busy
-              ? '확인 중…'
-              : v.cooldown
-                ? `재발송 ${v.cooldown}초 후`
-                : v.proof
-                  ? '인증번호 다시 받기'
-                  : '인증번호 받기'}
-          </Button>
-          {v.proof?.state === 'pending' && (
-            <>
-              <label htmlFor="verification-code" className="font-medium">
-                인증번호
-              </label>
-              <div className="flex min-w-0 gap-2">
-                <Input
-                  id="verification-code"
-                  name="verificationCode"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="6자리 인증번호"
-                  value={v.code}
-                  disabled={v.busy}
-                  onChange={(e) => v.setCode(e.target.value.replace(/\D/g, ''))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      if (v.code.length === 6 && v.seconds > 0)
-                        void v.action('verify');
-                    }
-                  }}
-                />
-                <Button
-                  type="button"
-                  className="shrink-0"
-                  disabled={v.busy || v.code.length !== 6 || v.seconds <= 0}
-                  onClick={() => void v.action('verify')}
-                >
-                  인증 확인
-                </Button>
-              </div>
-              <p className="text-muted-foreground">
-                {v.seconds > 0
-                  ? `남은 시간 ${Math.floor(v.seconds / 60)}:${String(v.seconds % 60).padStart(2, '0')}`
-                  : '인증번호가 만료됐어요. 새 번호를 받아 주세요.'}
-              </p>
-            </>
+            {v.cooldown
+              ? `다시 받기 · ${v.cooldown}초`
+              : pending
+                ? '인증번호 다시 받기'
+                : '인증번호 받기'}
+          </button>
+          {v.error && !v.duplicate && (
+            <button
+              type="button"
+              disabled={v.busy}
+              onClick={() => void v.action('status')}
+            >
+              상태 확인
+            </button>
           )}
-          {v.proof?.delivery === 'local' && (
-            <p className="text-muted-foreground">
-              개발용 메일함으로 전송했어요. 실제 이메일로 발송되지 않습니다.{' '}
-              <a
-                className="font-medium underline"
-                href="http://127.0.0.1:4030"
-                target="_blank"
-                rel="noreferrer"
-              >
-                개발용 메일함 열기
-              </a>
-            </p>
-          )}
-          {v.proof?.delivery === 'smtp' && v.proof.state === 'pending' && (
-            <p className="text-muted-foreground">
-              받은 편지함과 스팸함에서 인증번호를 확인해 주세요.
-            </p>
-          )}
-          {!v.proof && (
-            <p className="text-muted-foreground">
-              이메일을 인증하면 다음 단계로 이동할 수 있어요.
-            </p>
-          )}
-        </>
+        </div>
       )}
-      {v.error && (
-        <p role="alert" className="text-destructive">
-          {v.error}
-        </p>
-      )}
-      {v.duplicate ? (
-        <Link href="/login" className="font-medium underline">
-          기존 계정으로 로그인
-        </Link>
-      ) : (
-        <button
-          type="button"
-          className="flex items-center gap-1 justify-self-start text-xs text-muted-foreground"
-          disabled={v.busy}
-          onClick={() => void v.action('status')}
+      {!v.verified && v.proof?.delivery === 'local' && (
+        <a
+          className="pb-otp-local"
+          href="http://127.0.0.1:4030"
+          target="_blank"
+          rel="noreferrer"
         >
-          <RotateCw size={12} />
-          인증 상태 다시 확인
-        </button>
+          개발용 메일함 열기 ↗
+        </a>
       )}
     </section>
   );

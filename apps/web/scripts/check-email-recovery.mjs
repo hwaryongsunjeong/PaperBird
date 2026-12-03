@@ -64,9 +64,7 @@ async function company(page) {
   await page.locator('[name=password]').fill('Fixture-password-27');
   await page.locator('[name=confirm]').fill('Fixture-password-27');
   await page.getByLabel('전체 동의', { exact: true }).check();
-  await page
-    .getByRole('button', { name: '인증 상태 다시 확인', exact: true })
-    .click();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await page.locator('[name=company]').fill('복구 회사');
 }
@@ -99,7 +97,7 @@ try {
         await page
           .getByRole('button', { name: '인증번호 받기', exact: true })
           .click();
-        await page.getByLabel('인증번호', { exact: true }).waitFor();
+        await page.getByLabel('인증번호 1번째 자리', { exact: true }).waitFor();
         assert.equal(sent.email, 'draft@example.test');
       } finally {
         await ctx.close();
@@ -211,14 +209,18 @@ try {
             })
             .click();
           await page.getByText('메일 발송 실패', { exact: true }).waitFor();
-          await page.getByRole('button', { name: /재발송 \d+초 후/ }).waitFor();
+          await page
+            .getByRole('button', { name: /다시 받기 · \d+초/ })
+            .waitFor();
           assert(
             await page
-              .getByRole('button', { name: /재발송 \d+초 후/ })
+              .getByRole('button', { name: /다시 받기 · \d+초/ })
               .isDisabled(),
           );
           assert.equal(
-            await page.getByLabel('인증번호', { exact: true }).count(),
+            await page
+              .getByLabel('인증번호 1번째 자리', { exact: true })
+              .count(),
             0,
           );
         } finally {

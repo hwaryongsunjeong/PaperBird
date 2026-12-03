@@ -15,19 +15,20 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [now, setNow] = useState(0);
-  const revision = useRef(0);
+  const revision = useRef({ value: 0 });
   const locked = useRef(false);
   useEffect(() => {
     let active = true;
+    const requestState = revision.current;
     const refresh = () => {
-      const rev = revision.current;
+      const rev = revision.current.value;
       void emailStatus()
         .then((value) => {
-          if (active && rev === revision.current && !locked.current)
+          if (active && rev === revision.current.value && !locked.current)
             setProof(value);
         })
         .catch(() => {
-          if (active && rev === revision.current)
+          if (active && rev === revision.current.value)
             setError(
               '인증 상태를 확인하지 못했어요. 상태를 다시 확인해 주세요.',
             );
@@ -40,6 +41,7 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
     window.addEventListener('focus', refresh);
     return () => {
       active = false;
+      requestState.value++;
       window.clearInterval(timer);
       window.removeEventListener('focus', refresh);
     };
@@ -47,13 +49,16 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
   const effectiveEmail = email ?? proof?.email ?? fallbackEmail;
   const current =
     proof?.email === effectiveEmail.trim().toLowerCase() ? proof : null;
-  async function action(kind: 'request' | 'verify' | 'status') {
+  async function action(
+    kind: 'request' | 'verify' | 'status',
+    submittedCode = code,
+  ) {
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
     setError('');
     setDuplicate(false);
-    const rev = ++revision.current;
+    const rev = ++revision.current.value;
     try {
       const result =
         kind === 'status'
@@ -62,15 +67,16 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
               kind,
               kind === 'request'
                 ? { email: effectiveEmail.trim().toLowerCase() }
-                : { challengeId: current?.challengeId, code },
+                : { challengeId: current?.challengeId, code: submittedCode },
             );
-      if (rev === revision.current) {
+      if (rev === revision.current.value) {
         setProof(result);
         setNow(Date.now());
         if (kind === 'request') setCode('');
+        return result;
       }
     } catch (e) {
-      if (rev === revision.current) {
+      if (rev === revision.current.value) {
         setError(
           e instanceof Error ? e.message : '인증 요청을 처리하지 못했어요.',
         );
@@ -89,7 +95,7 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
           setProof(null);
           setCode('');
           const latest = await emailStatus().catch(() => null);
-          if (rev === revision.current) {
+          if (rev === revision.current.value) {
             setProof(latest);
             setNow(Date.now());
           }
@@ -101,7 +107,7 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
     }
   }
   function reset() {
-    revision.current++;
+    revision.current.value++;
     setProof(null);
     setCode('');
     setError('');
@@ -114,6 +120,7 @@ export function useEmailVerification(email?: string, fallbackEmail = '') {
     busy,
     code,
     setCode,
+    clearError: () => setError(''),
     reset,
     action,
     verified: now > 0 && isEmailVerified(current, effectiveEmail, now),

@@ -1,35 +1,85 @@
 'use client';
-import { AccountSteps } from '@/features/auth/components/AccountSteps';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { ArrowLeft, Mail } from 'lucide-react';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
-import { AuthBrand } from '@/features/auth/components/AuthControls';
 import { useSignupPreview } from '@/features/auth/model/authPreview';
+import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
 import { EmailVerification } from '@/features/auth/components/EmailVerification';
 import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
-import { TextLink } from '@/components/common/TextLink';
+
 export default function Page() {
   const draft = useSignupPreview();
-  const verification = useEmailVerification(undefined, draft.email);
-  const email = verification.proof?.email ?? draft.email;
+  const signup = useSignupDraft();
+  const router = useRouter();
+  const requestedEmail = signup.form?.email || draft.email;
+  const verification = useEmailVerification(requestedEmail || undefined);
+  const email = requestedEmail || verification.proof?.email || '';
+  useEffect(() => {
+    if (!verification.verified) return;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const timer = window.setTimeout(
+      () => router.replace('/signup'),
+      reduced ? 350 : 1900,
+    );
+    return () => window.clearTimeout(timer);
+  }, [verification.verified, router]);
   return (
     <Layout>
       <Panel className="pb-verify-email-page-art">
-        <h2>이메일을 인증해 주세요</h2>
-        <p>메일로 받은 6자리 번호를 입력해 주세요.</p>
+        <h2>
+          반가운 시작,
+          <br />
+          PaperBird와 함께
+        </h2>
+        <p>함께 쓰고, 나누고, 더 나은 일을 만들어요.</p>
       </Panel>
       <Right>
-        <div className="pb-verify-email-page-content">
+        <div className="pb-otp-page">
+          <Link href="/signup" className="pb-otp-back">
+            <ArrowLeft size={17} aria-hidden /> 회원가입
+          </Link>
+          <div className="pb-otp-symbol" aria-hidden="true">
+            <span
+              className="pb-otp-envelope"
+              data-hidden={verification.verified}
+            >
+              <Mail size={28} strokeWidth={1.5} />
+            </span>
+            <svg
+              className="pb-otp-success"
+              data-complete={verification.verified}
+              viewBox="0 0 64 64"
+              fill="none"
+            >
+              <circle
+                className="pb-otp-circle"
+                cx="32"
+                cy="32"
+                r="27"
+                pathLength="1"
+              />
+              <path
+                className="pb-otp-check"
+                d="m20 32 8 8 16-17"
+                pathLength="1"
+              />
+            </svg>
+          </div>
           <header>
-            <AuthBrand />
-            <AccountSteps current={1} />
-            <h1>이메일 확인</h1>
-            <p>{email || '회원가입 화면에서 이메일을 입력해 주세요.'}</p>
+            <h1>
+              {verification.verified
+                ? '인증이 완료됐어요'
+                : verification.proof?.state === 'pending'
+                  ? '인증번호를 보냈어요'
+                  : '이메일을 확인해 주세요'}
+            </h1>
+            <p>{email || '이메일을 먼저 입력해 주세요.'}</p>
           </header>
           <EmailVerification email={email} verification={verification} />
-          <TextLink href="/signup">
-            {verification.verified
-              ? '가입 정보 입력 계속하기'
-              : '이메일 주소 입력·변경하기'}
-          </TextLink>
         </div>
       </Right>
     </Layout>

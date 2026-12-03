@@ -2,7 +2,7 @@
 import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/common/FormField';
 import { TextLink } from '@/components/common/TextLink';
 import { Button } from '@/components/ui/button';
-import { EmailVerification } from '@/features/auth/components/EmailVerification';
+import { Check, LoaderCircle } from 'lucide-react';
 import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
 
 const fields = [
@@ -49,19 +49,30 @@ export default function Signup() {
     email?: string;
     password: string;
     confirm: string;
-  }>({
-    password: '',
-    confirm: '',
-  });
+  }>(
+    signup.form ?? {
+      password: '',
+      confirm: '',
+    },
+  );
   const values = { ...saved, ...edited };
   const verification = useEmailVerification(values.email);
   const [seen, setSeen] = useState<
     Partial<Record<'name' | 'email' | 'password' | 'confirm', boolean>>
   >({});
-  const [editedAgreements, setAgreements] = useState<boolean[] | null>(null);
+  const [editedAgreements, setAgreements] = useState<boolean[] | null>(
+    signup.form?.agreements ?? null,
+  );
   const agreements = (editedAgreements ?? saved.agreements).slice(0, 2);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const clearForm = signup.setForm;
+  useEffect(() => {
+    // The returned snapshot has been moved into this form's local state.
+    clearForm(null);
+  }, [clearForm]);
+  const sendCooldown =
+    verification.proof?.state !== 'pending' ? verification.cooldown : 0;
   const errors = {
     name: values.name.trim() ? '' : '이름을 입력해 주세요.',
     email: emailError(values.email),
@@ -130,6 +141,7 @@ export default function Signup() {
               emailVerificationId: verification.proof!.challengeId!,
             });
             router.push('/onboarding/company');
+            signup.setForm(null);
           }}
         >
           <header>
@@ -138,12 +150,20 @@ export default function Signup() {
             <h1>회원가입</h1>
           </header>
           {fields.map(([id, label, placeholder, type, autoComplete]) => {
-            const error = seen[id] ? errors[id] : undefined;
+            const error =
+              id === 'email' && verification.error
+                ? verification.duplicate
+                  ? '이미 가입한 이메일이에요.'
+                  : verification.error
+                : seen[id]
+                  ? errors[id]
+                  : undefined;
             return (
               <FormField
                 key={id}
                 id={id}
                 label={label}
+                required
                 error={error}
                 help={
                   id === 'password'
@@ -151,33 +171,92 @@ export default function Signup() {
                     : undefined
                 }
               >
-                <Input
-                  id={id}
-                  name={id}
-                  value={values[id]}
-                  type={type}
-                  placeholder={placeholder}
-                  autoComplete={autoComplete}
-                  required
-                  disabled={!ready}
-                  aria-invalid={!!error}
-                  aria-describedby={
-                    error || id === 'password' ? id + '-message' : undefined
-                  }
-                  onBlur={() => setSeen((v) => ({ ...v, [id]: true }))}
-                  onChange={(e) => {
-                    if (id === 'email') verification.reset();
-                    setValues({ ...edited, [id]: e.target.value });
-                    setSeen((v) => ({ ...v, [id]: false }));
-                    setSaveError('');
-                  }}
-                />
-                {id === 'email' && (
-                  <EmailVerification
-                    email={values.email}
-                    verification={verification}
+                <div
+                  className={id === 'email' ? 'pb-signup-email-row' : undefined}
+                >
+                  <Input
+                    id={id}
+                    name={id}
+                    value={values[id]}
+                    type={type}
+                    placeholder={placeholder}
+                    autoComplete={autoComplete}
+                    required
+                    disabled={!ready || verification.busy}
+                    aria-invalid={!!error}
+                    aria-describedby={
+                      error || id === 'password' ? id + '-message' : undefined
+                    }
+                    onBlur={() => setSeen((v) => ({ ...v, [id]: true }))}
+                    onChange={(e) => {
+                      if (id === 'email') verification.reset();
+                      setValues({ ...edited, [id]: e.target.value });
+                      setSeen((v) => ({ ...v, [id]: false }));
+                      setSaveError('');
+                    }}
                   />
-                )}
+                  {id === 'email' && (
+                    <button
+                      type="button"
+                      className="pb-signup-verify-button"
+                      data-verified={verification.verified}
+                      disabled={
+                        !ready ||
+                        !!errors.email ||
+                        verification.busy ||
+                        verification.verified ||
+                        verification.duplicate ||
+                        sendCooldown > 0
+                      }
+                      aria-busy={verification.busy}
+                      onClick={async () => {
+                        if (
+                          verification.busy ||
+                          errors.email ||
+                          verification.duplicate ||
+                          sendCooldown > 0
+                        )
+                          return;
+                        try {
+                          rememberSignupPreview({
+                            name: values.name,
+                            email: values.email,
+                            agreements,
+                          });
+                        } catch {
+                          // All fields can still survive navigation in React memory.
+                        }
+                        const pending =
+                          verification.proof?.state === 'pending' &&
+                          verification.seconds > 0;
+                        const result = pending
+                          ? verification.proof
+                          : await verification.action('request');
+                        if (result?.state === 'pending') {
+                          signup.setForm({ ...values, agreements });
+                          router.push('/verify-email');
+                        }
+                      }}
+                    >
+                      {verification.busy ? (
+                        <LoaderCircle
+                          size={14}
+                          className="animate-spin"
+                          aria-hidden
+                        />
+                      ) : verification.verified ? (
+                        <Check size={14} aria-hidden />
+                      ) : null}
+                      {verification.verified
+                        ? '인증완료'
+                        : verification.busy
+                          ? '발송 중'
+                          : sendCooldown
+                            ? `${sendCooldown}초 후`
+                            : '인증하기'}
+                    </button>
+                  )}
+                </div>
               </FormField>
             );
           })}
@@ -188,6 +267,7 @@ export default function Signup() {
             <label>
               <input
                 type="checkbox"
+                disabled={verification.busy}
                 checked={agreements.every(Boolean)}
                 onChange={(e) =>
                   setAgreements(terms.map(() => e.target.checked))
@@ -200,6 +280,7 @@ export default function Signup() {
                 <label>
                   <input
                     type="checkbox"
+                    disabled={verification.busy}
                     checked={agreements[i]}
                     required
                     onChange={(e) =>

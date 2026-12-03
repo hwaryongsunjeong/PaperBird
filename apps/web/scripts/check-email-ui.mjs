@@ -44,7 +44,7 @@ try {
     await page.getByRole('button', { name: '다음', exact: true }).isDisabled(),
   );
   assert.equal(
-    await page.getByText('이메일 인증 완료', { exact: true }).count(),
+    await page.getByRole('button', { name: '인증완료', exact: true }).count(),
     0,
   );
   console.log(
@@ -72,33 +72,21 @@ try {
     await gate;
     await route.fulfill({ response: result });
   });
-  await page
-    .getByRole('button', { name: '인증번호 받기', exact: true })
-    .click();
+  await page.getByRole('button', { name: '인증하기', exact: true }).click();
   await waiting;
-  await page.locator('[name=email]').fill('new-' + delayedEmail);
+  assert.ok(await page.locator('[name=email]').isDisabled());
+  assert.ok(await page.locator('[name=password]').isDisabled());
   release();
-  await page
-    .getByRole('button', { name: '인증번호 받기', exact: true })
-    .waitFor();
-  assert.equal(await page.getByLabel('인증번호', { exact: true }).count(), 0);
-  assert(
-    await page.getByRole('button', { name: '다음', exact: true }).isDisabled(),
-  );
+  await page.waitForURL('**/verify-email');
   console.log(
-    'PASS late send response cannot restore state for an edited email',
+    'PASS pending delivery locks signup fields and preserves the requested email',
   );
   await page.unroute('**/v1/auth/signup/email/request');
-  await page.locator('[name=email]').fill(delayedEmail);
-  await page
-    .getByRole('button', { name: '인증 상태 다시 확인', exact: true })
-    .click();
-  await page.getByLabel('인증번호', { exact: true }).waitFor();
+  await page.getByText(delayedEmail, { exact: true }).waitFor();
   const mail = await mailbox(delayedEmail);
   await page
-    .getByLabel('인증번호', { exact: true })
+    .getByLabel('인증번호 1번째 자리', { exact: true })
     .fill(mail.code === '000000' ? '111111' : '000000');
-  await page.getByRole('button', { name: '인증 확인', exact: true }).click();
   await page
     .getByText('인증번호가 일치하지 않아요. 다시 확인해 주세요.', {
       exact: true,
@@ -113,16 +101,14 @@ try {
       `overflow ${width}`,
     );
     const input = await page
-      .getByLabel('인증번호', { exact: true })
+      .getByLabel('인증번호 1번째 자리', { exact: true })
       .boundingBox();
-    const button = await page
-      .getByRole('button', { name: '인증 확인', exact: true })
+    const last = await page
+      .getByLabel('인증번호 6번째 자리', { exact: true })
       .boundingBox();
-    assert(
-      input.width >= 80 &&
-        button.width >= 60 &&
-        input.x + input.width <= button.x,
-      `code row overlap ${width}`,
+    assert.ok(
+      input.width >= 25 && last.x + last.width <= width && input.x < last.x,
+      `digit layout ${width}`,
     );
     await page.screenshot({
       path: `/tmp/pb-email-ui/pending-${width}.png`,
@@ -130,9 +116,7 @@ try {
     });
   }
   const opened = ctx.waitForEvent('page');
-  await page
-    .getByRole('link', { name: '개발용 메일함 열기', exact: true })
-    .click();
+  await page.getByRole('link', { name: /개발용 메일함 열기/ }).click();
   const box = await opened;
   await box.waitForLoadState();
   assert.equal(await box.title(), 'PaperBird 개발용 메일함');
