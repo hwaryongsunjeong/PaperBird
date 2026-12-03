@@ -82,9 +82,36 @@ export function AdminInviteAccept() {
                   <p role="status">계정 확인 중…</p>
                 ) : session.account.user && !matching ? (
                   <div className="companyEmpty">
-                    <p>초대받은 이메일로 로그인해 주세요.</p>
-                    <Button asChild>
-                      <Link href={login}>계정 변경</Link>
+                    <p>현재 다른 계정으로 로그인되어 있어요.</p>
+                    <Button
+                      disabled={busy}
+                      onClick={async () => {
+                        if (busy) return;
+                        setBusy(true);
+                        setError('');
+                        try {
+                          await api('identity', '/auth/logout', {
+                            method: 'POST',
+                            csrf: session.account!.csrfToken,
+                          });
+                          await session.refresh();
+                          if (invite.existingAccount) router.push(login);
+                        } catch (error) {
+                          setError(
+                            error instanceof Error
+                              ? error.message
+                              : '로그아웃하지 못했어요. 다시 시도해 주세요.',
+                          );
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                    >
+                      {busy
+                        ? '계정 변경 중…'
+                        : invite.existingAccount
+                          ? '로그아웃하고 계정 변경'
+                          : '로그아웃하고 가입하기'}
                     </Button>
                   </div>
                 ) : invite.existingAccount && !matching ? (

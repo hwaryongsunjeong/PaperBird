@@ -1,5 +1,10 @@
 'use client';
 import {
+  canManageCompany,
+  canWorkInSpace,
+} from '@/features/company/model/permissions';
+
+import {
   useProduct,
   statusLabel,
 } from '@/features/workspace/model/ProductProvider';
@@ -226,7 +231,7 @@ export function Board({ space, base }: { space: string; base: string }) {
   const dragging = docs.find((d) => d.id === drag);
   return (
     <Workspace title="보드" space={space}>
-      {product?.space?.role === 'admin' && (
+      {canManageCompany(product?.space) && (
         <p className="mb-4 text-sm text-muted-foreground">
           관리자는 구성원과 스페이스를 관리해요. 문서는
           작성자·리뷰어·참조자에게만 표시됩니다.
@@ -437,7 +442,7 @@ export function Board({ space, base }: { space: string; base: string }) {
                 {!isCollapsed && (
                   <div className="boardCardList">
                     {status === '작성한 문서' &&
-                      (!product || product.space?.role !== 'admin') && (
+                      (!product || canWorkInSpace(product.space)) && (
                         <Button
                           variant="outline"
                           asChild

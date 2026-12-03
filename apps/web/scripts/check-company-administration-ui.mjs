@@ -125,6 +125,30 @@ try {
   );
   console.log('PASS employee access toggle persisted / 390px bounded table');
   const { ctx: admin, page: adminPage } = await context(fixture.admin);
+  await adminPage.goto(root + '/spaces/' + fixture.first + '/board');
+  await adminPage.getByRole('link', { name: '설정', exact: true }).waitFor();
+  await adminPage.goto(root + '/');
+  await adminPage.locator('.folderShelf').waitFor();
+  await adminPage
+    .getByRole('button', { name: '스페이스 선택', exact: true })
+    .click();
+  await adminPage
+    .getByRole('menuitem', { name: '+ 스페이스 추가하기', exact: true })
+    .waitFor();
+  assert.ok(
+    await adminPage.locator('a[href="/spaces/new"]').count(),
+    'ON admin keeps space creation',
+  );
+  await adminPage.keyboard.press('Escape');
+  await adminPage.goto(root + '/spaces/' + fixture.first + '/settings');
+  await adminPage
+    .getByRole('heading', { name: '스페이스 설정', exact: true })
+    .waitFor();
+  assert.equal(
+    await adminPage.getByRole('link', { name: '관리자 계정 추가' }).count(),
+    0,
+    'only owner may add admins',
+  );
   const employeeEmail = `ui-employee-${randomUUID().slice(0, 8)}@example.test`;
   const invite = await call(
     admin,
@@ -133,7 +157,6 @@ try {
     {
       email: employeeEmail,
       role: 'member',
-      teamName: '디자인팀',
       spaceIds: [fixture.first],
     },
     201,
@@ -160,6 +183,11 @@ try {
     .selectOption('leader');
   await adminPage
     .getByRole('dialog')
+    .getByLabel('팀', { exact: true })
+    .selectOption('new');
+  await adminPage.getByLabel('새 팀 이름').fill('디자인팀');
+  await adminPage
+    .getByRole('dialog')
     .getByRole('button', { name: '변경하기' })
     .click();
   await adminPage.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -175,6 +203,21 @@ try {
     .click();
   await adminPage.getByRole('dialog').waitFor({ state: 'hidden' });
   await row.getByText('디자인', { exact: true }).waitFor();
+  await row.getByRole('button', { name: '비활성화', exact: true }).click();
+  await adminPage
+    .getByRole('dialog')
+    .getByRole('button', { name: '변경하기' })
+    .click();
+  await adminPage.getByRole('dialog').waitFor({ state: 'hidden' });
+  await row.getByText('비활성', { exact: true }).waitFor();
+  assert.equal((await call(employee, '/auth/me')).spaces.length, 0);
+  await row.getByRole('button', { name: '다시 활성화', exact: true }).click();
+  await adminPage
+    .getByRole('dialog')
+    .getByRole('button', { name: '변경하기' })
+    .click();
+  await adminPage.getByRole('dialog').waitFor({ state: 'hidden' });
+  assert.equal((await call(employee, '/auth/me')).spaces[0].id, fixture.second);
   await adminPage.screenshot({
     path: captures + '/employee-board.png',
     fullPage: true,
@@ -183,7 +226,8 @@ try {
   console.log(
     'PASS real employee role promotion / space transfer / saved roster',
   );
-  const invitee = await context();
+  // A new recipient may open the invitation in a browser logged into another account.
+  const invitee = await context(fixture.other);
   let mail;
   for (let i = 0; i < 20; i++) {
     const messages = await (
@@ -197,6 +241,9 @@ try {
   }
   assert.ok(mail?.inviteUrl);
   await invitee.page.goto(mail.inviteUrl);
+  await invitee.page
+    .getByRole('button', { name: '로그아웃하고 가입하기' })
+    .click();
   await invitee.page
     .locator('#admin-password')
     .fill('NewAdmin!' + randomUUID());
@@ -261,6 +308,101 @@ try {
   await personal.page.waitForURL('**/administrators');
   console.log(
     'PASS real personal signup / skip / later company creation / owner board',
+  );
+  // Zero-team company: build the first team through the actual role dialog.
+  const freshPath = new URL(personal.page.url()).pathname.replace(
+    /\/administrators$/,
+    '',
+  );
+  const freshEmail = `fresh-admin-${randomUUID().slice(0, 8)}@example.test`;
+  await call(
+    personal.ctx,
+    freshPath + '/admin-invitation-batches',
+    'POST',
+    { emails: [freshEmail], requestId: randomUUID() },
+    201,
+  );
+  let freshMail;
+  for (let i = 0; i < 20; i++) {
+    freshMail = (
+      await (
+        await fetch(
+          'http://127.0.0.1:4030/messages?email=' +
+            encodeURIComponent(freshEmail),
+        )
+      ).json()
+    ).at(-1);
+    if (freshMail?.inviteUrl) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  assert.ok(freshMail?.inviteUrl);
+  const freshAdmin = await context();
+  const freshPassword = 'Fresh!' + randomUUID();
+  await call(
+    freshAdmin.ctx,
+    '/admin-invitations/' +
+      new URL(freshMail.inviteUrl).pathname.split('/').at(-1) +
+      '/accept',
+    'POST',
+    {
+      password: freshPassword,
+      passwordConfirmation: freshPassword,
+      agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
+    },
+    201,
+  );
+  assert.equal(
+    (await call(freshAdmin.ctx, freshPath + '/employee-management')).teams
+      .length,
+    0,
+  );
+  const freshSpace = await call(
+    freshAdmin.ctx,
+    freshPath + '/spaces',
+    'POST',
+    { name: '처음 스페이스' },
+    201,
+  );
+  const freshWorkerEmail = `fresh-worker-${randomUUID().slice(0, 8)}@example.test`;
+  const freshInvite = await call(
+    freshAdmin.ctx,
+    freshPath + '/invites',
+    'POST',
+    { email: freshWorkerEmail, role: 'member', spaceIds: [freshSpace.id] },
+    201,
+  );
+  const freshWorker = await browser.newContext();
+  await call(
+    freshWorker,
+    '/invites/' + freshInvite.token + '/accept',
+    'POST',
+    {
+      email: freshWorkerEmail,
+      name: '첫 팀원',
+      password: 'Worker!' + randomUUID(),
+    },
+    201,
+  );
+  await freshAdmin.page.goto(root + freshPath + '/employees');
+  const freshRow = freshAdmin.page
+    .getByRole('row')
+    .filter({ hasText: freshWorkerEmail });
+  await freshRow.getByRole('button', { name: '역할 변경' }).click();
+  await freshAdmin.page
+    .getByLabel('업무 역할', { exact: true })
+    .selectOption('leader');
+  await freshAdmin.page.getByLabel('팀', { exact: true }).selectOption('new');
+  await freshAdmin.page.getByLabel('새 팀 이름').fill('첫 번째 팀');
+  await freshAdmin.page.getByRole('button', { name: '변경하기' }).click();
+  await freshAdmin.page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await freshRow.getByText('팀장', { exact: true }).waitFor();
+  assert.equal(
+    (await call(freshAdmin.ctx, freshPath + '/employee-management')).teams[0]
+      .name,
+    '첫 번째 팀',
+  );
+  console.log(
+    'PASS zero-team company creates its first team and promotes leader through UI',
   );
   assert.deepEqual(errors, []);
   console.log('PASS page errors 0');

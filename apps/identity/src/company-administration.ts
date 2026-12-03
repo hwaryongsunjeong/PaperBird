@@ -37,6 +37,7 @@ import {
   type Sql,
 } from '@paperbird/server';
 import { Identity, hashPassword } from './auth.js';
+import { AuthRateLimiter } from './rate-limit.js';
 import {
   agreements,
   employeeRange,
@@ -44,6 +45,7 @@ import {
   sealToken,
   openToken,
   inviteKey,
+  companyName,
 } from './company-policy.js';
 
 type Company = {
@@ -113,6 +115,32 @@ export class CompanyAdministration implements OnModuleInit, OnModuleDestroy {
     );
     if (!member) fail(404, 'MEMBER_NOT_FOUND', '구성원을 찾을 수 없습니다.');
     return member;
+  }
+  async reserveDelivery(
+    db: Sql,
+    companyId: string,
+    actorId: string,
+    emails: string[],
+  ) {
+    if (!emails.length) return;
+    const rate = new AuthRateLimiter(this.identity.db);
+    await rate.consumeWithin(
+      db,
+      'admin-invite-owner',
+      digest(actorId),
+      emails.length,
+    );
+    await rate.consumeWithin(
+      db,
+      'admin-invite-company',
+      digest(companyId),
+      emails.length,
+    );
+    // Stable ordering also avoids deadlocks across companies sharing recipients.
+    for (const email of [...emails].sort()) {
+      await rate.consumeWithin(db, 'admin-invite-email', digest(email));
+      await rate.consumeWithin(db, 'admin-invite-cooldown', digest(email));
+    }
   }
   async audit(
     db: Sql,
@@ -317,7 +345,7 @@ export class CompanyAdministrationController {
   @Post('companies') async create(@Req() req: Request, @Body() input: unknown) {
     await this.identity.mutation(req);
     const b = parse(
-      z.object({ name, employeeRange, requestId: uuid }).strict(),
+      z.object({ name: companyName, employeeRange, requestId: uuid }).strict(),
       input,
     );
     return transaction(this.identity.db, async (db) => {
@@ -478,6 +506,12 @@ export class CompanyAdministrationController {
         );
         results.push({ email: address, status: 'queued', id: inviteId });
       }
+      await this.service.reserveDelivery(
+        db,
+        id,
+        user.id,
+        results.filter((r) => r.status === 'queued').map((r) => r.email),
+      );
       await this.service.audit(db, id, user.id, null, 'invite-batch', {
         batchId,
         results,
@@ -538,6 +572,7 @@ export class CompanyAdministrationController {
       );
       if (latest)
         fail(409, 'INVITE_PENDING', '더 최근의 초대를 확인해 주세요.');
+      await this.service.reserveDelivery(db, id, user.id, [invite.email]);
       await write(
         db,
         'UPDATE admin_invitations SET revoked_at=UTC_TIMESTAMP(3),revoked_by=?,token_cipher=NULL,resend_request_id=? WHERE id=?',
@@ -744,6 +779,7 @@ export class CompanyAdministrationController {
           enabled: z.boolean(),
           role: z.enum(['leader', 'member']).optional(),
           teamId: uuid.nullable().optional(),
+          teamName: name.optional(),
           spaceIds: z.array(uuid).max(200).optional(),
           version,
         })
@@ -760,9 +796,9 @@ export class CompanyAdministrationController {
       const role = b.enabled ? (b.role ?? 'member') : null;
       if (b.enabled && !b.spaceIds)
         fail(400, 'SPACES_REQUIRED', '참여 스페이스를 확인해 주세요.');
-      if (role === 'leader' && !b.teamId)
+      const teamId = b.enabled ? await this.resolveTeam(db, id, b) : null;
+      if (role === 'leader' && !teamId)
         fail(400, 'TEAM_REQUIRED', '팀장이 담당할 팀을 선택해 주세요.');
-      await this.checkTeam(db, id, b.teamId ?? null);
       const previousSpaces = await rows<{ id: string }>(
         db,
         'SELECT s.id FROM spaces s JOIN space_memberships sm ON sm.space_id=s.id WHERE s.company_id=? AND sm.user_id=? AND s.deleted_at IS NULL',
@@ -772,13 +808,7 @@ export class CompanyAdministrationController {
       await write(
         db,
         'UPDATE memberships SET employee_enabled=?,employee_role=?,role=?,team_id=?,version=version+1 WHERE id=?',
-        [
-          b.enabled,
-          role,
-          role ?? 'admin',
-          b.enabled ? (b.teamId ?? null) : null,
-          member.id,
-        ],
+        [b.enabled, role, role ?? 'admin', teamId, member.id],
       );
       await this.service.audit(db, id, user.id, userId, 'employee-access', {
         before: {
@@ -787,7 +817,7 @@ export class CompanyAdministrationController {
           teamId: member.team_id,
           spaceIds: previousSpaces.map((s) => s.id),
         },
-        after: b,
+        after: { ...b, teamId },
       });
       return { ok: true, version: b.version + 1 };
     });
@@ -836,6 +866,17 @@ export class CompanyAdministrationController {
     )
       fail(400, 'INVALID_TEAM', '회사에 속한 팀을 선택해 주세요.');
   }
+  async resolveTeam(
+    db: Sql,
+    id: string,
+    input: { teamId?: string | null; teamName?: string },
+  ) {
+    if (input.teamId && input.teamName)
+      fail(400, 'INVALID_TEAM', '기존 팀과 새 팀 중 하나를 선택해 주세요.');
+    if (input.teamName) return this.identity.team(db, id, input.teamName);
+    await this.checkTeam(db, id, input.teamId ?? null);
+    return input.teamId ?? null;
+  }
   @Get('companies/:id/employee-management') async employees(
     @Req() req: Request,
     @Param('id') id: string,
@@ -880,37 +921,57 @@ export class CompanyAdministrationController {
     const b = parse(
       z
         .object({
-          role: z.enum(['leader', 'member']),
-          teamId: uuid.nullable(),
+          role: z.enum(['leader', 'member']).optional(),
+          teamId: uuid.nullable().optional(),
+          teamName: name.optional(),
+          status: z.enum(['active', 'disabled']).optional(),
           version,
         })
         .strict(),
       input,
     );
     return transaction(this.identity.db, async (db) => {
-      await this.service.company(db, id);
+      const company = await this.service.company(db, id);
       const user = await this.identity.membership(req, id, true, db),
         member = await this.service.member(db, id, userId);
       if (
         member.is_administrator ||
-        !['leader', 'member'].includes(member.role) ||
-        member.status !== 'active'
+        company.owner_user_id === userId ||
+        !['leader', 'member'].includes(member.role)
       )
-        fail(403, 'EMPLOYEE_REQUIRED', '일반 활성 사원만 변경할 수 있어요.');
+        fail(403, 'EMPLOYEE_REQUIRED', '일반 사원만 변경할 수 있어요.');
       if (member.version !== b.version)
         fail(409, 'VERSION_CONFLICT', '구성원 정보를 다시 확인해 주세요.');
-      await this.checkTeam(db, id, b.teamId);
-      if (b.role === 'leader' && !b.teamId)
+      if (b.status === undefined && b.role === undefined)
+        fail(400, 'CHANGE_REQUIRED', '변경할 역할이나 상태를 선택해 주세요.');
+      if (b.role && member.status !== 'active')
+        fail(400, 'INACTIVE_MEMBER', '사원을 먼저 활성화해 주세요.');
+      const role = b.role ?? member.role;
+      const teamId = b.role
+        ? await this.resolveTeam(db, id, b)
+        : member.team_id;
+      if (b.role === 'leader' && !teamId)
         fail(400, 'TEAM_REQUIRED', '팀장의 팀을 선택해 주세요.');
       await write(
         db,
-        'UPDATE memberships SET role=?,employee_role=?,team_id=?,version=version+1 WHERE id=?',
-        [b.role, b.role, b.teamId, member.id],
+        'UPDATE memberships SET role=?,employee_role=?,team_id=?,status=?,version=version+1 WHERE id=?',
+        [role, role, teamId, b.status ?? member.status, member.id],
       );
-      await this.service.audit(db, id, user.id, userId, 'employee-role', {
-        before: { role: member.role, teamId: member.team_id },
-        after: b,
-      });
+      await this.service.audit(
+        db,
+        id,
+        user.id,
+        userId,
+        b.status ? 'employee-status' : 'employee-role',
+        {
+          before: {
+            role: member.role,
+            teamId: member.team_id,
+            status: member.status,
+          },
+          after: { role, teamId, status: b.status ?? member.status },
+        },
+      );
       return { ok: true };
     });
   }

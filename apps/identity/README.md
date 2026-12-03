@@ -158,3 +158,13 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 - 실제 Gmail 어댑터는 기존 SMTP 설정을 사용하며, 이번 검증은 loopback 개발 메일함으로 했다. Gmail 자격 증명/발신 주소/수신함 도착은 미검증이다. 보안·인프라·환경 파일은 수정하지 않는다.
 
 실제 API 검사: `node apps/identity/scripts/check-company-administration.mjs`. 브라우저 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-administration-ui.mjs`. API 검사가 생성한 합성 계정의 임시 세션 fixture를 브라우저 검사에 사용한다. 테스트 계정은 로컬 DB에 남으며, 검사 반복은 인증 한도에 합산된다.
+
+정책2 관리 경로 보완:
+
+- 스페이스 생성의 `memberIds`는 일반 활성 사원(팀장/팀원)만 받는다. 대표·관리자 배정은 거부하며 공간 생성도 롤백한다. 관리자 업무 배정은 대표의 `employee-access`에서만 한다.
+- `PATCH /companies/:id/employees/:userId`: `{version,role?,teamId?,teamName?,status?}`. role은 leader/member, status는 active/disabled다. role 또는 status가 필요하며 비활성 사원의 역할 변경은 먼저 활성화해야 한다. 대표·관리자는 대상이 될 수 없다. 상태 변경은 기존 팀·공간 배정을 보존하고 모든 회사/문서 접근은 활성 상태를 재검증한다.
+- `employee-access`와 위 직원 역할 변경은 기존 `teamId` 또는 새 `teamName`을 받는다(동시 지정 불가). 팀 생성/역할 변경/버전 증가/감사 기록을 회사 행 잠금 안의 한 트랜잭션으로 처리한다. 같은 이름의 기존 팀은 재사용한다.
+- 초대 발행/재발송은 대표별·회사별 각각100명/15분, 수신자별5회/15분, 수신자별1회/60초로 제한한다. 배치는 실제 신규 발송 대상 수로 예약하며 한도 초과는429 `INVITE_RATE_LIMIT`과 전체 롤백이다. 기존 동일 requestId 재시도는 추가 발송/차감이 없다. 자동 SMTP 재시도는 기존 예약 작업의 최대3회 재시도이며 새로운 사용자 발행이 아니다. 기존 `auth_rate_buckets`를 재사용하므로 추가 마이그레이션은 없다.
+- 새 회사 이름에는 URL(`http://`, `https://`, `www.`)·줄바꿈·제어 문자를 받지 않는다.
+
+관리 팝업 오류 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-management-recovery.mjs`. 실제 API fixture를 읽되 변경 요청/조회 실패는 가로채며, 선택 보존·전송 차단·복구·409 후 최신 버전을 검사한다. 실제 API/UI 검사와 같은 fixture를 변경하므로 순서대로 실행한다. `PB_PROBE_DEFECT=1`은 선택지를 강제로 제거하는 음성 대조군이며 반드시 실패해야 한다.

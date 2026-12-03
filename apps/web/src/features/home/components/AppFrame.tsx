@@ -1,4 +1,6 @@
 'use client';
+import { canManageCompany } from '@/features/company/model/permissions';
+
 import { CompanyNavigation } from '@/features/company/components/CompanyNavigation';
 import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import { UserAvatar } from '@/components/common/UserAvatar';
@@ -176,10 +178,7 @@ function AppFrameShell({
       : '/spaces/new'
     : previewBase;
   const canManage =
-    !product ||
-    product.account.companies?.some(
-      (c) => c.isAdministrator || c.role === 'admin',
-    );
+    !product || product.account.companies?.some(canManageCompany);
   const role = product
     ? product.space?.role === 'member'
       ? '직원'
@@ -592,21 +591,22 @@ function AppFrameShell({
                   </div>
                 );
               })}
-            {hasSpace && role !== '직원' && (
-              <ShellTooltip label="설정" disabled={!compact} side="right">
-                <Link
-                  href={base + '/settings'}
-                  aria-label="설정"
-                  aria-current={
-                    path === base + '/settings' ? 'page' : undefined
-                  }
-                  className="navitem"
-                >
-                  <Settings size={18} />
-                  <span className="wide">설정</span>
-                </Link>
-              </ShellTooltip>
-            )}
+            {hasSpace &&
+              (canManageCompany(product?.space) || role !== '직원') && (
+                <ShellTooltip label="설정" disabled={!compact} side="right">
+                  <Link
+                    href={base + '/settings'}
+                    aria-label="설정"
+                    aria-current={
+                      path === base + '/settings' ? 'page' : undefined
+                    }
+                    className="navitem"
+                  >
+                    <Settings size={18} />
+                    <span className="wide">설정</span>
+                  </Link>
+                </ShellTooltip>
+              )}
           </nav>
           <DropdownMenu
             modal={false}

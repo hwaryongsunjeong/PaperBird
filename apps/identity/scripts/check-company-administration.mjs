@@ -88,6 +88,18 @@ const companyBody = {
   employeeRange: '6-10',
   requestId: randomUUID(),
 };
+await owner.request(
+  '/companies',
+  'POST',
+  { ...companyBody, name: 'https://example.test' },
+  400,
+);
+await owner.request(
+  '/companies',
+  'POST',
+  { ...companyBody, name: '회사\n메일' },
+  400,
+);
 const { companyId } = await owner.request(
     '/companies',
     'POST',
@@ -261,6 +273,28 @@ const doc = await admin.request(
   201,
   'document',
 );
+const beforeSpaces = (await admin.request(path + '/spaces')).items.length;
+for (const actor of [admin, other]) {
+  for (const userId of [
+    adminId,
+    (await other.request('/auth/me')).user.id,
+    (await owner.request('/auth/me')).user.id,
+  ])
+    await actor.request(
+      path + '/spaces',
+      'POST',
+      { name: '배정 우회 거부', memberIds: [userId] },
+      403,
+    );
+}
+assert.equal(
+  (await admin.request(path + '/spaces')).items.length,
+  beforeSpaces,
+  'rejected assignment rolls back space',
+);
+console.log(
+  'PASS ON/OFF administrators cannot assign administrators or owner during space creation',
+);
 await admin.request(
   '/spaces/' + second.id + '/documents',
   'POST',
@@ -305,7 +339,6 @@ const invitation = await admin.request(
   {
     email: memberEmail,
     role: 'member',
-    teamName: '제품팀',
     spaceIds: [first.id],
   },
   201,
@@ -321,11 +354,14 @@ await employee.request(
 const employeeId = (await employee.request('/auth/me')).user.id;
 let roster = await admin.request(path + '/employee-management'),
   person2 = roster.items.find((p) => p.id === employeeId);
+assert.equal(roster.teams.length, 0);
 await admin.request(path + '/employees/' + employeeId, 'PATCH', {
   role: 'leader',
-  teamId: roster.teams[0].id,
+  teamName: '제품팀',
   version: person2.version,
 });
+roster = await admin.request(path + '/employee-management');
+assert.equal(roster.teams.length, 1);
 person2 = (await admin.request(path + '/employee-management')).items.find(
   (p) => p.id === employeeId,
 );
@@ -362,6 +398,52 @@ await admin.request(
 );
 console.log(
   'PASS employee role / atomic movement / idempotent retry / self-escalation blocked',
+);
+const employeeDoc = await employee.request(
+  '/spaces/' + second.id + '/documents',
+  'POST',
+  { title: '접근 회수 검사' },
+  201,
+  'document',
+);
+person2 = (await admin.request(path + '/employee-management')).items.find(
+  (p) => p.id === employeeId,
+);
+await admin.request(path + '/employees/' + employeeId, 'PATCH', {
+  status: 'disabled',
+  version: person2.version,
+});
+await employee.request(path + '/members', 'GET', undefined, 404);
+await employee.request(
+  '/spaces/' + second.id + '/documents/' + employeeDoc.id,
+  'GET',
+  undefined,
+  404,
+  'document',
+);
+assert.equal((await employee.request('/auth/me')).spaces.length, 0);
+await admin.request(
+  path + '/employees/' + employeeId,
+  'PATCH',
+  { status: 'active', version: person2.version },
+  409,
+);
+person2 = (await admin.request(path + '/employee-management')).items.find(
+  (p) => p.id === employeeId,
+);
+await admin.request(path + '/employees/' + employeeId, 'PATCH', {
+  status: 'active',
+  version: person2.version,
+});
+await employee.request(
+  '/spaces/' + second.id + '/documents/' + employeeDoc.id,
+  'GET',
+  undefined,
+  200,
+  'document',
+);
+console.log(
+  'PASS employee disable revokes company/document access / version guard / reactivation',
 );
 // Existing personal account accepts with its authenticated session; password untouched.
 const existingBatch = await owner.request(
@@ -450,6 +532,20 @@ assert.ok(pendingMail?.inviteUrl);
 const oldSecret = new URL(pendingMail.inviteUrl).pathname.split('/').at(-1);
 const resendId = randomUUID();
 const oldInvite = pendingBatch.results[0].id;
+await owner.request(
+  path + '/admin-invitations/' + oldInvite + '/resend',
+  'POST',
+  { requestId: resendId },
+  429,
+);
+assert.equal(
+  (await owner.request('/admin-invitations/' + oldSecret)).state,
+  'pending',
+);
+console.log(
+  'PASS resend cooldown preserves original invitation; waiting for real 60-second window',
+);
+await new Promise((r) => setTimeout(r, 60500));
 await owner.request(
   path + '/admin-invitations/' + oldInvite + '/resend',
   'POST',

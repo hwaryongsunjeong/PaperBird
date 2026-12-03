@@ -1,4 +1,6 @@
 'use client';
+import { canManageCompany } from '@/features/company/model/permissions';
+
 import '@/styles/account-settings.css';
 import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import Image from 'next/image';
@@ -81,7 +83,7 @@ export function ServerSettings({
   const [confirmName, setConfirmName] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [deleted, setDeleted] = useState(false);
-  const canEdit = !spaceId || space?.role === 'admin';
+  const canEdit = !spaceId || canManageCompany(space);
   const dirty =
     !deleted &&
     (JSON.stringify(profile) !== JSON.stringify(savedProfile) ||
@@ -314,10 +316,16 @@ export function ServerSettings({
                   : '내 계정 설정'}
               </p>
               <nav className="space-y-2" aria-label="계정 설정 이동">
-                {(company?.isAdministrator || company?.role === 'admin') && (
+                {(company?.policyVersion === 2
+                  ? company.isOwner
+                  : canManageCompany(company)) && (
                   <Link
                     className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
-                    href={'/onboarding/administrator?company=' + company.id}
+                    href={
+                      company?.policyVersion === 2
+                        ? '/companies/' + company.id + '/administrators'
+                        : '/onboarding/administrator?company=' + company?.id
+                    }
                   >
                     <ShieldCheck className="size-4 shrink-0" />
                     관리자 계정 추가

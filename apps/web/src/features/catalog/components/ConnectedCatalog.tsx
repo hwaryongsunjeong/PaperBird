@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { canWorkInSpace } from '@/features/company/model/permissions';
 import { api } from '@/lib/api/client';
 import { TemplateEditorDialog } from '@/features/catalog/components/TemplateEditorDialog';
 import type { CustomTemplate } from '@/features/catalog/model/customTemplates';
@@ -182,7 +183,7 @@ export function ConnectedCatalog({
             {catalogTab === 'templates' ? (
               <Button
                 className="mt-4"
-                disabled={busy || isAdmin}
+                disabled={busy || !canWorkInSpace(state.space)}
                 onClick={() => createDocument(preview.id)}
               >
                 이 양식으로 시작

@@ -5,6 +5,7 @@ import {
   transaction,
   fail,
   type database,
+  type Sql,
 } from '@paperbird/server';
 
 type Pool = ReturnType<typeof database>;
@@ -15,7 +16,11 @@ type Scope =
   | 'email-send-ip'
   | 'email-send'
   | 'email-cooldown'
-  | 'email-verify-ip';
+  | 'email-verify-ip'
+  | 'admin-invite-owner'
+  | 'admin-invite-company'
+  | 'admin-invite-email'
+  | 'admin-invite-cooldown';
 const limits: Record<Scope, number> = {
   'auth-ip': 100,
   'login-failure': 10,
@@ -24,6 +29,10 @@ const limits: Record<Scope, number> = {
   'email-send': 5,
   'email-cooldown': 1,
   'email-verify-ip': 60,
+  'admin-invite-owner': 100,
+  'admin-invite-company': 100,
+  'admin-invite-email': 5,
+  'admin-invite-cooldown': 1,
 };
 const limited = () =>
   fail(429, 'AUTH_RATE_LIMIT', '잠시 후 다시 시도해 주세요.');
@@ -42,34 +51,47 @@ export class AuthRateLimiter {
   }
 
   async consume(scope: Scope, key: string) {
-    const seconds = scope === 'email-cooldown' ? 60 : 900;
-    await transaction(this.db, async (db) => {
-      // The upsert obtains an exclusive key lock, including first-use races.
+    await transaction(this.db, (db) => this.consumeWithin(db, scope, key));
+  }
+
+  /** Reserve in the caller's transaction so rejected batches consume no quota. */
+  async consumeWithin(db: Sql, scope: Scope, key: string, amount = 1) {
+    if (!Number.isInteger(amount) || amount < 1)
+      throw new Error('Invalid quota amount');
+    const seconds = scope.endsWith('cooldown') ? 60 : 900;
+    // The upsert obtains an exclusive key lock, including first-use races.
+    await write(
+      db,
+      'INSERT INTO auth_rate_buckets (scope,key_hash,window_start,count,expires_at) VALUES (?,?,UTC_TIMESTAMP(3),0,TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(3))) ON DUPLICATE KEY UPDATE key_hash=key_hash',
+      [scope, key, seconds],
+    );
+    const [bucket] = await rows<{ count: number; expired: number }>(
+      db,
+      'SELECT count,expires_at<=UTC_TIMESTAMP(3) AS expired FROM auth_rate_buckets WHERE scope=? AND key_hash=? FOR UPDATE',
+      [scope, key],
+    );
+    if ((bucket.expired ? 0 : bucket.count) + amount > limits[scope]) {
+      if (scope.startsWith('admin-invite-'))
+        fail(
+          429,
+          'INVITE_RATE_LIMIT',
+          '초대 발송 한도에 도달했어요. 재발송은 1분 뒤, 반복 발송은 잠시 후 다시 시도해 주세요.',
+        );
+      limited();
+    }
+    if (bucket.expired) {
       await write(
         db,
-        'INSERT INTO auth_rate_buckets (scope,key_hash,window_start,count,expires_at) VALUES (?,?,UTC_TIMESTAMP(3),0,TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(3))) ON DUPLICATE KEY UPDATE key_hash=key_hash',
-        [scope, key, seconds],
+        'UPDATE auth_rate_buckets SET count=?,window_start=UTC_TIMESTAMP(3),expires_at=TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(3)) WHERE scope=? AND key_hash=?',
+        [amount, seconds, scope, key],
       );
-      const [bucket] = await rows<{ count: number; expired: number }>(
+    } else {
+      await write(
         db,
-        'SELECT count,expires_at<=UTC_TIMESTAMP(3) AS expired FROM auth_rate_buckets WHERE scope=? AND key_hash=? FOR UPDATE',
-        [scope, key],
+        'UPDATE auth_rate_buckets SET count=count+? WHERE scope=? AND key_hash=?',
+        [amount, scope, key],
       );
-      if (!bucket.expired && bucket.count >= limits[scope]) limited();
-      if (bucket.expired) {
-        await write(
-          db,
-          'UPDATE auth_rate_buckets SET count=1,window_start=UTC_TIMESTAMP(3),expires_at=TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(3)) WHERE scope=? AND key_hash=?',
-          [seconds, scope, key],
-        );
-      } else {
-        await write(
-          db,
-          'UPDATE auth_rate_buckets SET count=count+1 WHERE scope=? AND key_hash=?',
-          [scope, key],
-        );
-      }
-    });
+    }
   }
 
   async clear(scope: Scope, key: string) {

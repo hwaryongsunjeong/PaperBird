@@ -1,4 +1,6 @@
 'use client';
+import { canManageCompany } from '@/features/company/model/permissions';
+
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { calendarEvents } from '@/features/home/model/calendarData';
 import { api } from '@/lib/api/client';
@@ -56,7 +58,7 @@ export function CalendarPage({
     !product ||
     !draft?.version ||
     draft.authorId === product.account.user?.id ||
-    product.spaces.find((s) => s.id === draft.spaceId)?.role === 'admin';
+    canManageCompany(product.spaces.find((s) => s.id === draft.spaceId));
   async function persist(remove = false) {
     if (!draft || busy || !editable) return;
     if (!draft.title.trim()) {

@@ -6,7 +6,19 @@ import {
 } from 'node:crypto';
 import { fail } from '@paperbird/server';
 import { z } from 'zod';
-import { email } from '@paperbird/server';
+import { email, name } from '@paperbird/server';
+
+export const companyName = z
+  .string()
+  .refine(
+    (value) =>
+      !/https?:\/\/|www\./i.test(value) &&
+      !Array.from(value).some(
+        (c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127,
+      ),
+    '회사 이름에 링크나 줄바꿈을 넣을 수 없어요.',
+  )
+  .pipe(name);
 
 export const employeeRange = z.enum(['1-5', '6-10', '11-15', '16+']);
 export const agreements = z

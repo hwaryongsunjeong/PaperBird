@@ -1,4 +1,6 @@
 'use client';
+import { canManageCompany } from '@/features/company/model/permissions';
+
 import Link from 'next/link';
 import { useSession } from '@/features/auth/api/session';
 import { FileText, Plus, LogOut, RefreshCw, Send } from 'lucide-react';
@@ -233,7 +235,7 @@ function ConnectedWorkspaceSession() {
               스페이스 설정
             </Link>
           )}
-          {company?.role === 'admin' && (
+          {canManageCompany(company) && (
             <form
               className="space-y-3 rounded-xl border bg-white p-4"
               onSubmit={(e) => {
@@ -306,7 +308,7 @@ function ConnectedWorkspaceSession() {
               </Button>
             )}
           </div>
-          {company?.role === 'admin' && (
+          {canManageCompany(company) && (
             <form
               className="grid gap-3 rounded-xl border bg-white p-4 md:grid-cols-4"
               onSubmit={(e) => {
@@ -436,7 +438,7 @@ function ConnectedWorkspaceSession() {
               preview={preview}
               setPreview={setPreview}
               busy={busy}
-              isAdmin={space.role === 'admin'}
+              isAdmin={canManageCompany(space)}
               canEdit={canEdit}
               createDocument={createDocument}
               insertBlock={(blocks) => editorActions.current?.insert(blocks)}

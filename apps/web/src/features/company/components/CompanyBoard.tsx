@@ -15,7 +15,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useSession } from '@/features/auth/api/session';
-import { api, type Account } from '@/lib/api/client';
+import { api, ApiError, type Account } from '@/lib/api/client';
 import { apiKey } from '@/lib/api/query-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -165,7 +165,12 @@ function Board({
     queryFn: () => api<{ items: Option[] }>('identity', path + '/spaces'),
     enabled: allowed && admin,
   });
-  const data = query.error ? undefined : query.data;
+  const denied =
+    query.error instanceof ApiError &&
+    [401, 403, 404].includes(query.error.status);
+  const data = denied ? undefined : query.data;
+  const choicesFailed =
+    !!query.error || (mode === 'employees' && !!spaces.error);
   const [search, setSearch] = useState(''),
     [roleFilter, setRoleFilter] = useState('all'),
     [spaceFilter, setSpaceFilter] = useState('all');
@@ -177,6 +182,10 @@ function Board({
     person: Person;
     action: 'access' | 'role' | 'move' | 'status';
   } | null>(null);
+  const [choices, setChoices] = useState<{ spaces: Option[]; teams: Option[] }>(
+    { spaces: [], teams: [] },
+  );
+  const [teamChoice, setTeamChoice] = useState('');
   const [confirmation, setConfirmationState] = useState<{
     invite: Invite;
     action: 'resend' | 'revoke';
@@ -201,7 +210,11 @@ function Board({
     setInviteOpenState(value);
   }
   function setEditing(value: typeof editing) {
-    if (value) captureFocus();
+    if (value) {
+      captureFocus();
+      setChoices({ spaces: availableSpaces, teams: data?.teams ?? [] });
+      setTeamChoice(value.person.teamId ?? '');
+    }
     setError('');
     setEditingState(value);
   }
@@ -216,7 +229,19 @@ function Board({
     const current = await api<Account>('identity', '/auth/me');
     if (current.user?.id !== account.user?.id)
       throw new Error('계정이 변경됐어요. 페이지를 새로고침해 주세요.');
-    await api('identity', url, { method, body, csrf: current.csrfToken });
+    try {
+      await api('identity', url, { method, body, csrf: current.csrfToken });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) {
+        setEditingState(null);
+        setConfirmationState(null);
+        await client.invalidateQueries({ queryKey });
+        throw new Error(
+          '정보가 변경됐어요. 최신 목록을 확인한 뒤 다시 선택해 주세요.',
+        );
+      }
+      throw error;
+    }
     await client.invalidateQueries({ queryKey });
   }
   if (!allowed)
@@ -366,6 +391,10 @@ function Board({
           <div className="companyEmpty" role="status">
             구성원을 불러오고 있어요.
           </div>
+        ) : !data && query.error ? (
+          <div className="companyEmpty">
+            목록을 불러오지 못했어요. 다시 불러오기를 눌러 주세요.
+          </div>
         ) : !filtered.length ? (
           <div className="companyEmpty">
             <span className="companyRoundIcon">
@@ -497,6 +526,18 @@ function Board({
                             >
                               스페이스 이동
                             </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy || choicesFailed}
+                              onClick={() =>
+                                setEditing({ person, action: 'status' })
+                              }
+                            >
+                              {person.status === 'active'
+                                ? '비활성화'
+                                : '다시 활성화'}
+                            </Button>
                           </>
                         ) : (
                           <Button
@@ -623,7 +664,9 @@ function Board({
         >
           <DialogTitle>
             {editing?.action === 'status'
-              ? '관리자 상태 변경'
+              ? mode === 'administrators'
+                ? '관리자 상태 변경'
+                : '사원 상태 변경'
               : editing?.action === 'move'
                 ? '스페이스 이동'
                 : mode === 'administrators'
@@ -636,7 +679,7 @@ function Board({
               key={editing.person.id + editing.action}
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (busy) return;
+                if (busy || choicesFailed || !data) return;
                 const form = new FormData(e.currentTarget),
                   p = editing.person;
                 setBusy(true);
@@ -644,7 +687,9 @@ function Board({
                 try {
                   if (editing.action === 'status')
                     await mutate(
-                      path + '/administrators/' + p.id + '/status',
+                      mode === 'administrators'
+                        ? path + '/administrators/' + p.id + '/status'
+                        : path + '/employees/' + p.id,
                       'PATCH',
                       {
                         status: p.status === 'active' ? 'disabled' : 'active',
@@ -673,7 +718,9 @@ function Board({
                         ...(enabled
                           ? {
                               role: form.get('role'),
-                              teamId: form.get('team') || null,
+                              ...(teamChoice === 'new'
+                                ? { teamName: form.get('teamName') }
+                                : { teamId: teamChoice || null }),
                               spaceIds: form.getAll('spaces'),
                             }
                           : {}),
@@ -683,7 +730,9 @@ function Board({
                   } else
                     await mutate(path + '/employees/' + p.id, 'PATCH', {
                       role: form.get('role'),
-                      teamId: form.get('team') || null,
+                      ...(teamChoice === 'new'
+                        ? { teamName: form.get('teamName') }
+                        : { teamId: teamChoice || null }),
                       version: p.version,
                     });
                   setEditing(null);
@@ -699,12 +748,12 @@ function Board({
                 }
               }}
             >
-              <fieldset disabled={busy}>
+              <fieldset disabled={busy || denied}>
                 {editing.action === 'status' ? (
                   <p>
                     {editing.person.status === 'active'
                       ? '이 회사의 관리·업무 기능을 사용할 수 없게 됩니다.'
-                      : '이 회사의 관리자 기능을 다시 사용할 수 있어요.'}
+                      : '이 회사에서 기존 역할과 스페이스를 다시 사용할 수 있어요.'}
                   </p>
                 ) : editing.action === 'move' ? (
                   <>
@@ -718,7 +767,7 @@ function Board({
                         {editing.person.spaceIds?.length ? (
                           editing.person.spaceIds.map((id) => (
                             <option key={id} value={id}>
-                              {availableSpaces.find((s) => s.id === id)?.name}
+                              {choices.spaces.find((s) => s.id === id)?.name}
                             </option>
                           ))
                         ) : (
@@ -738,7 +787,7 @@ function Board({
                         <option value="" disabled>
                           스페이스 선택
                         </option>
-                        {availableSpaces.map((s) => (
+                        {choices.spaces.map((s) => (
                           <option key={s.id} value={s.id}>
                             {s.name}
                           </option>
@@ -780,21 +829,35 @@ function Board({
                       <select
                         aria-label="팀"
                         name="team"
-                        defaultValue={editing.person.teamId ?? ''}
+                        value={teamChoice}
+                        onChange={(event) => setTeamChoice(event.target.value)}
                       >
                         <option value="">미배정</option>
-                        {data?.teams?.map((t) => (
+                        {choices.teams.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.name}
                           </option>
                         ))}
+                        <option value="new">+ 새 팀 만들기</option>
                       </select>
                     </label>
+                    {teamChoice === 'new' && (
+                      <label>
+                        새 팀 이름
+                        <Input
+                          name="teamName"
+                          aria-label="새 팀 이름"
+                          placeholder="팀 이름을 입력해 주세요"
+                          required
+                          maxLength={120}
+                        />
+                      </label>
+                    )}
                     {mode === 'administrators' && (
                       <div className="companySpaceChoices">
                         <strong>참여 스페이스</strong>
-                        {availableSpaces.length ? (
-                          availableSpaces.map((s) => (
+                        {choices.spaces.length ? (
+                          choices.spaces.map((s) => (
                             <label key={s.id}>
                               <input
                                 type="checkbox"
@@ -817,6 +880,21 @@ function Board({
                   </>
                 )}
               </fieldset>
+              {choicesFailed && (
+                <p className="companyError" role="alert">
+                  최신 정보를 확인하지 못했어요. 선택은 유지되며, 다시 불러온 뒤
+                  저장할 수 있어요.
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void query.refetch();
+                      if (mode === 'employees') void spaces.refetch();
+                    }}
+                  >
+                    다시 불러오기
+                  </button>
+                </p>
+              )}
               {error && (
                 <p className="companyError" role="alert">
                   {error}
@@ -831,7 +909,7 @@ function Board({
                 >
                   취소
                 </Button>
-                <Button disabled={busy}>
+                <Button disabled={busy || choicesFailed || !data}>
                   {busy ? '저장 중…' : '변경하기'}
                 </Button>
               </DialogFooter>

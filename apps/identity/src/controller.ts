@@ -228,6 +228,14 @@ export class IdentityController {
       input,
     );
     return transaction(this.identity.db, async (db) => {
+      const [company] = await rows<{
+        policy_version: number;
+        owner_user_id: string | null;
+      }>(
+        db,
+        'SELECT policy_version,owner_user_id FROM companies WHERE id=? FOR UPDATE',
+        [id],
+      );
       await this.identity.membership(req, id, true, db);
       const spaceId = randomUUID();
       await write(
@@ -236,9 +244,13 @@ export class IdentityController {
         [spaceId, id, b.name, b.color, b.gameId],
       );
       for (const userId of new Set(b.memberIds)) {
-        const [member] = await rows(
+        const [member] = await rows<{
+          id: string;
+          role: string;
+          is_administrator: number;
+        }>(
           db,
-          "SELECT id FROM memberships WHERE company_id=? AND user_id=? AND status='active'",
+          "SELECT id,role,is_administrator FROM memberships WHERE company_id=? AND user_id=? AND status='active'",
           [id, userId],
         );
         if (!member)
@@ -246,6 +258,17 @@ export class IdentityController {
             400,
             'INVALID_MEMBER',
             '회사의 활성 구성원만 추가할 수 있습니다.',
+          );
+        if (
+          company?.policy_version === 2 &&
+          (member.is_administrator ||
+            company.owner_user_id === userId ||
+            !['leader', 'member'].includes(member.role))
+        )
+          fail(
+            403,
+            'EMPLOYEE_REQUIRED',
+            '스페이스 생성 시 일반 사원만 배정할 수 있어요. 관리자 업무 배정은 대표가 변경해 주세요.',
           );
         await write(
           db,

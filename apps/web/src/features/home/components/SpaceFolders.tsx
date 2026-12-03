@@ -1,3 +1,4 @@
+import { canManageCompany } from '@/features/company/model/permissions';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import Link from 'next/link';
 import { lightFolderColor } from '@/features/spaces/model/spaceAppearance';
@@ -14,7 +15,7 @@ export function SpaceFolders({
 }) {
   const product = useProduct();
   const canCreate =
-    !product || product.account.companies?.some((c) => c.role === 'admin');
+    !product || product.account.companies?.some(canManageCompany);
   const [localPins, setPins] = useStored<string[]>(
     sample ? 'folder-pins-preview' : 'folder-pins',
     sample ? ['demo'] : [],

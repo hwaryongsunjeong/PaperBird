@@ -1,4 +1,9 @@
 'use client';
+import {
+  canManageCompany,
+  canWorkInSpace,
+} from '@/features/company/model/permissions';
+
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { api, type CatalogItem } from '@/lib/api/client';
 import { findIndustryTemplate } from '@/features/catalog/model/industryTemplates';
@@ -608,7 +613,7 @@ export function Library({
             }
             template={template}
             disabledReason={
-              product?.space?.role === 'admin'
+              product && !canWorkInSpace(product.space)
                 ? '관리자는 양식을 관리할 수 있어요. 문서 작성은 팀원 계정을 사용해 주세요.'
                 : template && findTemplate(previewId)?.usable === false
                   ? '매주 금요일에 자동으로 만들어져요'
@@ -633,7 +638,7 @@ export function Library({
                     item.id === previewId &&
                     !item.readOnly &&
                     (item.authorId === product.account.user!.id ||
-                      product.space?.role === 'admin'),
+                      canManageCompany(product.space)),
                 ))
                 ? () => setDraft(chosenCustom)
                 : undefined
@@ -645,7 +650,7 @@ export function Library({
                   item.id === previewId &&
                   !item.readOnly &&
                   (item.authorId === product.account.user!.id ||
-                    product.space?.role === 'admin'),
+                    canManageCompany(product.space)),
               )
                 ? async () => {
                     if (
