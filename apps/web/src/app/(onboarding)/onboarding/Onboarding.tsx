@@ -13,6 +13,7 @@ export function Onboarding({
   children,
   company = false,
   onBrandClick,
+  className = '',
 }: {
   caption: ReactNode;
   detail: string;
@@ -20,6 +21,7 @@ export function Onboarding({
   description: string;
   children: ReactNode;
   company?: boolean;
+  className?: string;
   onBrandClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   return (
@@ -29,7 +31,7 @@ export function Onboarding({
         <p>{detail}</p>
       </Panel>
       <Right>
-        <div className="pb-onboarding-onboarding-content">
+        <div className={'pb-onboarding-onboarding-content ' + className}>
           <header>
             <AuthBrand onClick={onBrandClick} />
             {company && <AccountSteps current={2} />}

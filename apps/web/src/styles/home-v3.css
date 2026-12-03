@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: 20px;
   min-height: calc(100dvh - 104px);
+  padding-bottom: 12px;
 }
 .homeV3 > h1 {
   font-size: 28px;
@@ -179,16 +180,18 @@
 }
 .emptyFolder {
   position: relative;
-  width: 500px;
-  height: 210px;
-  max-width: 90%;
+  width: 390px;
+  height: 165px;
+  max-width: 100%;
+  flex-shrink: 0;
   margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  padding-top: 20px;
+  gap: 12px;
+  padding: 24px 20px 12px;
+  text-align: center;
 }
 .emptyFolder > svg {
   position: absolute;
@@ -209,8 +212,20 @@
   z-index: 1;
 }
 .emptyFolder h2 {
-  font-size: 22px;
+  font-size: 18px;
   font-weight: 750;
+}
+.folderShelf[data-empty='true'] {
+  height: 245px;
+}
+.folderShelf[data-empty='true'] .folderScroller {
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+}
+.emptyFolder p {
+  font-size: 12px;
+  line-height: 1.6;
 }
 .emptyFolder a {
   background: #7a1f2e;

@@ -65,7 +65,7 @@ export function SpaceFolders({
       setError('고정을 변경하지 못했어요. 다시 시도해 주세요.');
   }
   return (
-    <section className="folderShelf">
+    <section className="folderShelf" data-empty={spaces.length === 0}>
       <div className="folderScroller" ref={scroller} onScroll={update}>
         {ordered.length ? (
           ordered.map((space) => (

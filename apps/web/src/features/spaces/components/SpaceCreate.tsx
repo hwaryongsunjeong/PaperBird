@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth/api/session';
 import { api } from '@/lib/api/client';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
@@ -43,6 +44,40 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
     link.trim() && !selected && !steamId(link.trim())
       ? '목록에서 게임을 선택하거나 Steam 상점 링크를 입력해 주세요.'
       : '';
+  if (
+    !preview &&
+    account?.user &&
+    !account.companies?.some((company) => company.role === 'admin')
+  ) {
+    return (
+      <Onboarding
+        caption={
+          <>
+            팀이 함께할
+            <br />
+            공간을 준비해요
+          </>
+        }
+        detail="관리자가 스페이스를 만들고 구성원을 초대해요."
+        title="스페이스 추가하기"
+        description="스페이스는 회사 관리자가 만들 수 있어요."
+      >
+        <div className="rounded-xl border bg-muted p-5 text-sm leading-7">
+          <p>
+            회사 관리자에게 새 스페이스를 요청해 주세요. 초대를 받으면 스페이스
+            선택 메뉴에서 바로 참여할 수 있어요.
+          </p>
+          <p className="mt-3 text-muted-foreground">
+            아직 최초 관리자를 등록하지 않았다면 홈의 관리자 등록 안내에서 먼저
+            진행해 주세요.
+          </p>
+        </div>
+        <Button asChild variant="outline" className="mt-5">
+          <Link href="/">홈으로 돌아가기</Link>
+        </Button>
+      </Onboarding>
+    );
+  }
   return (
     <Onboarding
       caption={

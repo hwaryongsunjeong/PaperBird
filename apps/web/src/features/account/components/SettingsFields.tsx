@@ -82,6 +82,7 @@ export function ProfileFields({
         onChange={(avatar) => change({ ...p, avatar })}
         title="프로필 이미지 자르기"
         label="프로필 이미지"
+        description="동료들이 나를 알아볼 수 있는 사진을 골라보세요."
         fallback={
           <span className="text-xl font-bold">{p.name.slice(0, 1)}</span>
         }

@@ -344,6 +344,9 @@
     @apply flex;
     @apply flex-col;
     gap: 24px;
+    > .homeV3 {
+      flex-shrink: 0;
+    }
     h1,
     h2,
     h3,
@@ -1361,6 +1364,15 @@ a[href],
 }
 .pb-home-styles-rail .mascot {
   background: #faf3e9 url('/images/login.webp') 44% 47% / 340% auto;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+.pb-home-styles-rail .tool.brand {
+  padding: 0;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 
 .pb-home-styles-shell[data-compact='true'] .pb-home-styles-side > header {

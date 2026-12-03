@@ -3,6 +3,7 @@ import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import {
   House,
+  CalendarDays,
   Columns3,
   File,
   Users,
@@ -175,7 +176,7 @@ function AppFrameShell({
     : previewBase;
   const canManage =
     !product || product.account.companies?.some((c) => c.role === 'admin');
-  const noSpaceLink = canManage ? '/spaces/new' : '/';
+  const hasSpace = product ? !!product.space : !!previewSpaces.length;
   const role = product
     ? product.space?.role === 'member'
       ? '직원'
@@ -235,6 +236,9 @@ function AppFrameShell({
     setGroupToggles({});
   }
   const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    main.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [path]);
   const homeUrl = sample ? '/preview/home' : '/';
   const localSpaceRaw = useSyncExternalStore(
     subscribe,
@@ -256,10 +260,7 @@ function AppFrameShell({
         ? localSpaces.map((space) => ({ ...space, color: colors[space.color] }))
         : spaces;
   const selectedIndex = product
-    ? Math.max(
-        0,
-        product.spaces.findIndex((s) => s.id === product.space?.id),
-      )
+    ? product.spaces.findIndex((s) => s.id === product.space?.id)
     : sample
       ? Math.max(0, sampleIds.indexOf(base.split('/')[2]))
       : Math.max(
@@ -386,7 +387,11 @@ function AppFrameShell({
                 ) : (
                   <>
                     <Layers size={18} />
-                    <span className="wide">스페이스 없음</span>
+                    <span className="wide">
+                      {availableSpaces.length
+                        ? '스페이스 선택'
+                        : '스페이스 추가하기'}
+                    </span>
                   </>
                 )}
                 <ChevronsUpDown className="wide workspaceChevron" size={14} />
@@ -438,7 +443,7 @@ function AppFrameShell({
                   </Link>
                 </DropdownMenuItem>
               ))}
-              {canManage && (
+              {(canManage || !availableSpaces.length) && (
                 <DropdownMenuItem asChild className="addSpaceItem">
                   <Link href="/spaces/new">+ 스페이스 추가하기</Link>
                 </DropdownMenuItem>
@@ -458,124 +463,134 @@ function AppFrameShell({
                 <span className="wide">홈</span>
               </Link>
             </ShellTooltip>
-            <ShellTooltip label="보드" disabled={!compact} side="right">
+            <ShellTooltip label="캘린더" disabled={!compact} side="right">
               <Link
-                href={product && !product.space ? noSpaceLink : base + '/board'}
-                aria-label="보드"
-                aria-current={
-                  path === base + '/board' ||
-                  (path.startsWith(base + '/docs/') && !path.endsWith('/edit'))
-                    ? 'page'
-                    : undefined
-                }
+                href={sample ? '/calendar?preview=1' : '/calendar'}
+                aria-label="캘린더"
                 className="navitem"
+                aria-current={path === '/calendar' ? 'page' : undefined}
               >
-                <Columns3 size={18} />
-                <span className="wide">보드</span>
+                <CalendarDays size={18} />
+                <span className="wide">캘린더</span>
               </Link>
             </ShellTooltip>
-            {[
-              ['문서', '템플릿', '블록', '전달받은 보고서'],
-              ['멤버', '구성원 보기'],
-            ].map(([label, ...items]) => {
-              const Icon = label === '문서' ? File : Users;
-              const active = groupActive(label);
-              const expanded = groupToggles[label] ?? active;
-              const links = items
-                .filter(
-                  (item) => role === '임원' || !['관리', '초대'].includes(item),
-                )
-                .map((item) => (
-                  <Link
-                    key={item}
-                    aria-current={
-                      path === base + '/' + sections[item] ||
-                      (item === '전달받은 보고서' &&
-                        path.startsWith(base + '/reports/'))
-                        ? 'page'
-                        : undefined
-                    }
-                    href={
-                      product && !product.space
-                        ? noSpaceLink
-                        : base + '/' + sections[item]
-                    }
-                  >
-                    {item}
-                    {(item === '관리' || item === '초대') && (
-                      <span className="adminTag">관리자</span>
-                    )}
-                  </Link>
-                ));
-              return compact ? (
-                <DropdownMenu
-                  key={label}
-                  modal={false}
-                  open={opened === label}
-                  onOpenChange={(open) => setOpened(open ? label : '')}
+            {hasSpace && (
+              <ShellTooltip label="보드" disabled={!compact} side="right">
+                <Link
+                  href={base + '/board'}
+                  aria-label="보드"
+                  aria-current={
+                    path === base + '/board' ||
+                    (path.startsWith(base + '/docs/') &&
+                      !path.endsWith('/edit'))
+                      ? 'page'
+                      : undefined
+                  }
+                  className="navitem"
                 >
-                  <DropdownMenuTrigger asChild>
+                  <Columns3 size={18} />
+                  <span className="wide">보드</span>
+                </Link>
+              </ShellTooltip>
+            )}
+            {hasSpace &&
+              [
+                ['문서', '템플릿', '블록', '전달받은 보고서'],
+                ['멤버', '구성원 보기'],
+              ].map(([label, ...items]) => {
+                const Icon = label === '문서' ? File : Users;
+                const active = groupActive(label);
+                const expanded = groupToggles[label] ?? active;
+                const links = items
+                  .filter(
+                    (item) =>
+                      role === '임원' || !['관리', '초대'].includes(item),
+                  )
+                  .map((item) => (
+                    <Link
+                      key={item}
+                      aria-current={
+                        path === base + '/' + sections[item] ||
+                        (item === '전달받은 보고서' &&
+                          path.startsWith(base + '/reports/'))
+                          ? 'page'
+                          : undefined
+                      }
+                      href={base + '/' + sections[item]}
+                    >
+                      {item}
+                      {(item === '관리' || item === '초대') && (
+                        <span className="adminTag">관리자</span>
+                      )}
+                    </Link>
+                  ));
+                return compact ? (
+                  <DropdownMenu
+                    key={label}
+                    modal={false}
+                    open={opened === label}
+                    onOpenChange={(open) => setOpened(open ? label : '')}
+                  >
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        className={'navitem' + (active ? ' active' : '')}
+                        aria-label={label}
+                      >
+                        <Icon size={18} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      side="right"
+                      align="start"
+                      sideOffset={12}
+                      className="pb-shell-menu sidebarFlyout min-w-[220px] rounded-2xl p-3 border-[#30333d] bg-[#181b23] text-[#c7c8ce] [&_[data-slot=dropdown-menu-item]:focus]:bg-[#2c2f39] [&_[data-slot=dropdown-menu-item]:focus]:text-white"
+                    >
+                      <DropdownMenuLabel>{label}</DropdownMenuLabel>
+                      {links.map((link) => (
+                        <DropdownMenuItem key={link.key} asChild>
+                          {link}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <div className="sidebarGroup" key={label}>
                     <button
                       type="button"
-                      className={'navitem' + (active ? ' active' : '')}
-                      aria-label={label}
+                      className="navitem"
+                      aria-expanded={!!expanded}
+                      aria-controls={'sidebar-' + label}
+                      onClick={() => {
+                        setGroupToggles((current) => ({
+                          ...current,
+                          [label]: !expanded,
+                        }));
+                      }}
                     >
                       <Icon size={18} />
+                      <span>{label}</span>
+                      <ChevronUp
+                        className="disclosure"
+                        size={14}
+                        data-open={expanded}
+                      />
                     </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    side="right"
-                    align="start"
-                    sideOffset={12}
-                    className="pb-shell-menu sidebarFlyout min-w-[220px] rounded-2xl p-3 border-[#30333d] bg-[#181b23] text-[#c7c8ce] [&_[data-slot=dropdown-menu-item]:focus]:bg-[#2c2f39] [&_[data-slot=dropdown-menu-item]:focus]:text-white"
-                  >
-                    <DropdownMenuLabel>{label}</DropdownMenuLabel>
-                    {links.map((link) => (
-                      <DropdownMenuItem key={link.key} asChild>
-                        {link}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <div className="sidebarGroup" key={label}>
-                  <button
-                    type="button"
-                    className="navitem"
-                    aria-expanded={!!expanded}
-                    aria-controls={'sidebar-' + label}
-                    onClick={() => {
-                      setGroupToggles((current) => ({
-                        ...current,
-                        [label]: !expanded,
-                      }));
-                    }}
-                  >
-                    <Icon size={18} />
-                    <span>{label}</span>
-                    <ChevronUp
-                      className="disclosure"
-                      size={14}
+                    <div
+                      id={'sidebar-' + label}
+                      className="sidebarSubmenu"
                       data-open={expanded}
-                    />
-                  </button>
-                  <div
-                    id={'sidebar-' + label}
-                    className="sidebarSubmenu"
-                    data-open={expanded}
-                    inert={!expanded}
-                  >
-                    <div>{links}</div>
+                      inert={!expanded}
+                    >
+                      <div>{links}</div>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-            {role !== '직원' && (
+                );
+              })}
+            {hasSpace && role !== '직원' && (
               <ShellTooltip label="설정" disabled={!compact} side="right">
                 <Link
-                  href={
-                    product && !product.space ? noSpaceLink : base + '/settings'
-                  }
+                  href={base + '/settings'}
                   aria-label="설정"
                   aria-current={
                     path === base + '/settings' ? 'page' : undefined
@@ -701,7 +716,7 @@ function AppFrameShell({
                     setMobileMenu(false);
                 }}
               >
-                <Menu space={base.split('/').pop()} />
+                <Menu space={base.split('/').pop()} hasSpace={hasSpace} />
               </div>
             </DialogContent>
           </Dialog>

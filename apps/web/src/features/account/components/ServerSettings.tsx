@@ -1,4 +1,5 @@
 'use client';
+import '@/styles/account-settings.css';
 import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
@@ -233,7 +234,7 @@ export function ServerSettings({
   const loaded = spaceId ? !!space : !!profile;
   return (
     <section
-      className="serverSettings min-h-full min-w-0 bg-muted text-foreground"
+      className="serverSettings min-w-0 bg-muted text-foreground"
       onClickCapture={(e) => {
         const link =
           e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -260,7 +261,7 @@ export function ServerSettings({
           PaperBird · {company?.name ?? '내 계정'}
         </span>
       </header>
-      <div className="mx-auto max-w-[1440px] p-5 md:p-9">
+      <div className="serverSettingsContent mx-auto w-full max-w-[1160px] p-5 md:p-8">
         <div className="mb-7">
           <p className="mb-2 text-xs text-muted-foreground">
             계정과 스페이스 관리
@@ -269,11 +270,11 @@ export function ServerSettings({
             {spaceId ? '스페이스 설정' : '내 프로필'}
           </h1>
         </div>
-        <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="min-w-0 rounded-2xl border border-border bg-background p-6 lg:sticky lg:top-6">
+        <div className="serverSettingsGrid grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
+          <aside className="serverSettingsSummary min-w-0 rounded-2xl border border-border bg-background p-5">
             <div className="flex items-center gap-4 lg:block">
               <div
-                className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-2xl font-bold text-white lg:mb-5"
+                className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-2xl font-bold text-white lg:mb-5"
                 style={
                   space
                     ? {
@@ -342,7 +343,7 @@ export function ServerSettings({
               </nav>
             </div>
           </aside>
-          <section className="min-w-0 rounded-2xl border border-border bg-background p-5 md:p-8">
+          <section className="serverSettingsPanel min-w-0 rounded-2xl border border-border bg-background p-5 md:p-7">
             {!loaded ? (
               <div className="space-y-4 py-8">
                 {error ? (

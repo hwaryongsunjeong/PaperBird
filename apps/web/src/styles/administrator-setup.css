@@ -1,0 +1,113 @@
+.pb-onboarding-onboarding-content.administratorSetup {
+  width: 100%;
+  max-width: 460px;
+  padding-block: 24px;
+}
+.administratorSetup header h1 {
+  font-size: 26px;
+  margin-top: 28px;
+  line-height: 1.4;
+}
+.administratorSetup header p {
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+.administratorCompany {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #eadce1;
+  border-radius: 12px;
+  background: #fcf7f9;
+}
+.administratorSetup .administratorCompany strong,
+.administratorSetup strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.administratorSteps {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 0;
+  margin: 0 0 8px;
+  list-style: none;
+}
+.administratorSteps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #71717a;
+  font-size: 11px;
+}
+.administratorSteps span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  background: #f2e7eb;
+  color: #7a1f2e;
+  font-weight: 650;
+}
+.administratorSetup form {
+  gap: 16px;
+}
+.administratorSetup [data-slot='button'],
+.administratorSetupNotice [data-slot='button'] {
+  min-height: 36px;
+  height: auto;
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: normal;
+}
+.administratorSetup .administratorSubmit {
+  justify-self: start;
+  width: auto;
+  margin-top: 0;
+}
+.administratorSetup input:not([type='checkbox']) {
+  min-height: 42px;
+  height: 42px;
+  font-size: 14px;
+}
+.administratorPermissions {
+  border-top: 1px solid #e8e5e7;
+  margin-top: 24px;
+  padding-top: 16px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #71717a;
+}
+.administratorPermissions summary {
+  cursor: pointer;
+  color: #52525b;
+}
+.administratorPermissions p {
+  margin-top: 8px;
+}
+@media (max-width: 480px) {
+  .pb-components-auth-layout-layout:has(.administratorSetup) {
+    --art-width: 0%;
+  }
+  .pb-components-auth-layout-right:has(.administratorSetup) {
+    padding-inline: 24px;
+  }
+  .administratorSetup header h1 {
+    font-size: 23px;
+  }
+  .administratorSteps {
+    gap: 8px;
+  }
+  .administratorSteps li {
+    gap: 4px;
+    font-size: 10px;
+  }
+}

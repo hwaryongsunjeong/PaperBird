@@ -16,11 +16,13 @@ export function SpaceAvatarPicker({
   fallback,
   title = '스페이스 이미지 자르기',
   label = '스페이스 이미지',
+  description = '팀을 표현하는 이미지를 골라보세요.',
 }: {
   value: string;
   fallback?: ReactNode;
   title?: string;
   label?: string;
+  description?: string;
   onChange: (value: string) => void;
 }) {
   const [source, setSource] = useState('');
@@ -94,7 +96,7 @@ export function SpaceAvatarPicker({
         </div>
         <div className="spaceAvatarDetails">
           <strong>{label}</strong>
-          <p>팀을 표현하는 이미지를 골라보세요.</p>
+          <p>{description}</p>
           <div className="spaceAvatarActions">
             <label className="spaceAvatarUploadButton">
               {value ? '이미지 변경' : '이미지 업로드'}

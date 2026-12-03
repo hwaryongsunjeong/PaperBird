@@ -62,9 +62,8 @@ export function useProductResources(
   const requested = path.startsWith('/spaces/')
     ? path.split('/')[2]
     : undefined;
-  const selected =
-    granted.find((s) => s.id === requested) ??
-    (!requested ? granted[0] : undefined);
+  // Global pages do not implicitly select the first accessible space.
+  const selected = granted.find((s) => s.id === requested);
   const home = path === '/';
   const search = path.includes('/search');
   const calendar = home || path === '/calendar';

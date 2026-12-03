@@ -1,4 +1,5 @@
 'use client';
+import '@/styles/administrator-setup.css';
 import Link from 'next/link';
 import { useState, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -38,7 +39,7 @@ export function AdministratorSetupNotice({ account }: { account: Account }) {
   if (!company || !query.data?.canInvite || query.data.state === 'complete')
     return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e9d7de] bg-[#fdf7f9] p-5">
+    <div className="administratorSetupNotice flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9d7de] bg-[#fdf7f9] px-5 py-4">
       <div>
         <strong className="text-sm text-[#7a1f2e]">
           {query.data.state === 'invited'
@@ -85,6 +86,7 @@ function AdministratorSetupForm({
   const query = useSetup(account, company?.id);
   const [email, setEmail] = useState('');
   const [replace, setReplace] = useState(false);
+  const [editingInvite, setEditingInvite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [link, setLink] = useState('');
@@ -94,6 +96,7 @@ function AdministratorSetupForm({
   const existingAdmin = company?.role === 'admin';
   return (
     <Onboarding
+      className="administratorSetup"
       caption={
         <>
           문서 업무와
@@ -105,9 +108,9 @@ function AdministratorSetupForm({
       title={
         existingAdmin ? '관리자 계정 추가하기' : '관리자 계정을 등록하세요'
       }
-      description="관리자로 일할 분의 이메일로 초대 링크를 만들어요. 비밀번호는 초대받은 분이 직접 설정해요."
+      description="회사 운영을 맡길 분을 초대해 주세요."
     >
-      <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#eadce1] bg-[#fcf7f9] p-5 text-sm leading-7">
+      <div className="administratorCompany">
         <ShieldCheck className="mt-1 size-5 shrink-0 text-primary" />
         <div>
           <strong className="block text-sm leading-6">
@@ -115,12 +118,21 @@ function AdministratorSetupForm({
             {existingAdmin ? '관리자 계정 추가' : '최초 관리자 지정'}
           </strong>
           <p className="mt-1 text-xs leading-6 text-muted-foreground">
-            회사를 만든 계정은 임원이에요. 최초 관리자 지정 후 계정·역할·정책
-            관리는 관리자가 담당해요. 관리자에게 일반 문서 본문 열람 권한은
-            부여되지 않아요.
+            구성원 · 스페이스 · 권한 관리
           </p>
         </div>
       </div>
+      <ol className="administratorSteps" aria-label="관리자 등록 순서">
+        <li>
+          <span>1</span>이메일 입력
+        </li>
+        <li>
+          <span>2</span>초대 링크 전달
+        </li>
+        <li>
+          <span>3</span>관리자 가입
+        </li>
+      </ol>
       {(!account || query.isPending) && !session.error && company && (
         <p role="status">관리자 등록 상태를 확인하고 있어요.</p>
       )}
@@ -163,7 +175,7 @@ function AdministratorSetupForm({
       ) : (
         query.data?.canInvite && (
           <>
-            {query.data.state === 'invited' && (
+            {query.data.state === 'invited' && !link && (
               <div className="mb-5 rounded-xl bg-muted p-4 text-sm leading-7">
                 <strong className="block break-all text-sm leading-6">
                   {query.data.pendingEmail}
@@ -174,105 +186,127 @@ function AdministratorSetupForm({
                     `만료: ${new Date(query.data.expiresAt).toLocaleDateString('ko-KR')}`}
                 </p>
                 <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                  이전 초대 링크는 다시 볼 수 없어요. 링크를 잃어버렸다면
-                  아래에서 같은 이메일을 입력하고 기존 초대 폐기에 동의해 새
-                  링크를 만들어 주세요. 새 링크를 만들면 이전 링크는 사용할 수
-                  없어요.
+                  초대받은 분이 가입하면 관리자 등록이 완료돼요.
                 </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-3"
-                  onClick={() => void query.refetch()}
-                >
-                  등록 상태 새로고침
-                </Button>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void query.refetch()}
+                  >
+                    등록 상태 새로고침
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-expanded={editingInvite}
+                    onClick={() => {
+                      setEditingInvite(!editingInvite);
+                      if (!editingInvite)
+                        setEmail(query.data?.pendingEmail ?? '');
+                      setReplace(false);
+                    }}
+                  >
+                    초대 링크 다시 만들기
+                  </Button>
+                </div>
               </div>
             )}
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (busy || !account || !company) return;
-                setBusy(true);
-                setError('');
-                setNotice('');
-                setLink('');
-                try {
-                  const result = await api<{ token: string }>(
-                    'identity',
-                    '/companies/' + company.id + '/invites',
-                    {
-                      method: 'POST',
-                      csrf: account.csrfToken,
-                      body: {
-                        email,
-                        role: 'admin',
-                        ...(query.data?.state === 'invited'
-                          ? { replacePending: replace }
-                          : {}),
+            {!link && (query.data.state !== 'invited' || editingInvite) && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (busy || !account || !company) return;
+                  setBusy(true);
+                  setError('');
+                  setNotice('');
+                  setLink('');
+                  try {
+                    const result = await api<{ token: string }>(
+                      'identity',
+                      '/companies/' + company.id + '/invites',
+                      {
+                        method: 'POST',
+                        csrf: account.csrfToken,
+                        body: {
+                          email,
+                          role: 'admin',
+                          ...(query.data?.state === 'invited'
+                            ? { replacePending: replace }
+                            : {}),
+                        },
                       },
-                    },
-                  );
-                  setLink(window.location.origin + '/invite/' + result.token);
-                  setReplace(false);
-                  await query.refetch();
-                } catch (e) {
-                  setError(
-                    e instanceof Error
-                      ? e.message
-                      : '초대 링크를 만들지 못했어요.',
-                  );
-                  await query.refetch();
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="space-y-5"
-            >
-              <FormField id="administrator-email" label="관리자 이메일">
-                <Input
-                  id="administrator-email"
-                  name="administratorEmail"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  disabled={busy}
-                  value={email}
-                  placeholder="admin@company.com"
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </FormField>
-              {query.data.state === 'invited' && (
-                <label className="flex items-start gap-3 text-xs leading-6">
-                  <input
-                    type="checkbox"
-                    className="mt-1 size-4 shrink-0 accent-[#7a1f2e]"
-                    checked={replace}
-                    onChange={(e) => setReplace(e.target.checked)}
+                    );
+                    setLink(window.location.origin + '/invite/' + result.token);
+                    setReplace(false);
+                    await query.refetch();
+                  } catch (e) {
+                    setError(
+                      e instanceof Error
+                        ? e.message
+                        : '초대 링크를 만들지 못했어요.',
+                    );
+                    await query.refetch();
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+                className="space-y-5"
+              >
+                {query.data.state === 'invited' && (
+                  <p className="text-xs leading-6 text-muted-foreground">
+                    이전 초대 링크는 다시 볼 수 없어요. 링크를 잃어버렸다면 기존
+                    초대 폐기에 동의해 새 링크를 만들어 주세요. 새 링크를 만들면
+                    이전 링크는 사용할 수 없어요.
+                  </p>
+                )}
+                <FormField id="administrator-email" label="관리자 이메일">
+                  <Input
+                    id="administrator-email"
+                    name="administratorEmail"
+                    type="email"
+                    autoComplete="email"
                     required
                     disabled={busy}
+                    value={email}
+                    placeholder="admin@company.com"
+                    onChange={(e) => setEmail(e.target.value)}
                   />
-                  기존 초대 링크를 폐기하고 새 초대로 재지정할게요.
-                </label>
-              )}
-              {error && (
-                <p role="alert" className="text-sm text-red-700">
-                  {error}
-                </p>
-              )}
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={busy || (query.data.state === 'invited' && !replace)}
-              >
-                <Mail size={16} />
-                {busy
-                  ? '초대 만드는 중…'
-                  : query.data.state === 'invited'
-                    ? '기존 초대 폐기 후 새 링크 만들기'
-                    : '관리자 초대 링크 만들기'}
-              </Button>
-            </form>
+                </FormField>
+                {query.data.state === 'invited' && !link && (
+                  <label className="flex items-start gap-3 text-xs leading-6">
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-4 shrink-0 accent-[#7a1f2e]"
+                      checked={replace}
+                      onChange={(e) => setReplace(e.target.checked)}
+                      required
+                      disabled={busy}
+                    />
+                    기존 초대 링크를 폐기하고 새 초대로 재지정할게요.
+                  </label>
+                )}
+                {error && (
+                  <p role="alert" className="text-sm text-red-700">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  className="administratorSubmit"
+                  disabled={
+                    busy || (query.data.state === 'invited' && !replace)
+                  }
+                >
+                  <Mail size={16} />
+                  {busy
+                    ? '초대 만드는 중…'
+                    : query.data.state === 'invited'
+                      ? '기존 초대 폐기 후 새 링크 만들기'
+                      : '관리자 초대 링크 만들기'}
+                </Button>
+              </form>
+            )}
             {link && (
               <section className="mt-6 space-y-3 rounded-2xl border border-[#e9d7de] bg-[#fdf7f9] p-5">
                 <h2 className="text-sm font-bold">초대 링크가 준비됐어요</h2>
@@ -314,6 +348,14 @@ function AdministratorSetupForm({
           </>
         )
       )}
+      <details className="administratorPermissions">
+        <summary>관리자는 어떤 일을 하나요?</summary>
+        <p>
+          계정·역할·정책과 스페이스를 관리해요. 일반 문서 본문 열람 권한은
+          부여되지 않으며, 회사를 만든 임원 계정은 그대로 유지돼요. 초대받은
+          분이 직접 비밀번호를 설정해요.
+        </p>
+      </details>
       {!complete && (
         <p className="mt-6 text-center text-sm">
           <Link
