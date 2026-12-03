@@ -46,7 +46,9 @@ export function AdministratorSetupNotice({ account }: { account: Account }) {
             : '회사 관리자를 등록해 주세요'}
         </strong>
         <p className="mt-2 text-xs text-muted-foreground">
-          임원 계정과 별도로 회사의 계정·스페이스를 관리할 담당자를 지정해요.
+          {query.data.state === 'invited'
+            ? '관리자가 초대를 수락한 뒤 스페이스를 만들고 임원님을 참여자로 초대할 수 있어요.'
+            : '별도 관리자 계정을 먼저 등록해 주세요. 관리자가 스페이스를 만들고 임원님을 참여자로 초대할 수 있어요.'}
         </p>
       </div>
       <Button asChild variant="outline">
@@ -108,7 +110,7 @@ function AdministratorSetupForm({
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#eadce1] bg-[#fcf7f9] p-5 text-sm leading-7">
         <ShieldCheck className="mt-1 size-5 shrink-0 text-primary" />
         <div>
-          <strong>
+          <strong className="block text-sm leading-6">
             {company?.name ?? '회사'} ·{' '}
             {existingAdmin ? '관리자 계정 추가' : '최초 관리자 지정'}
           </strong>
@@ -163,11 +165,19 @@ function AdministratorSetupForm({
           <>
             {query.data.state === 'invited' && (
               <div className="mb-5 rounded-xl bg-muted p-4 text-sm leading-7">
-                <strong className="break-all">{query.data.pendingEmail}</strong>
+                <strong className="block break-all text-sm leading-6">
+                  {query.data.pendingEmail}
+                </strong>
                 <p>
                   초대 수락을 기다리고 있어요.{' '}
                   {query.data.expiresAt &&
                     `만료: ${new Date(query.data.expiresAt).toLocaleDateString('ko-KR')}`}
+                </p>
+                <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                  이전 초대 링크는 다시 볼 수 없어요. 링크를 잃어버렸다면
+                  아래에서 같은 이메일을 입력하고 기존 초대 폐기에 동의해 새
+                  링크를 만들어 주세요. 새 링크를 만들면 이전 링크는 사용할 수
+                  없어요.
                 </p>
                 <Button
                   type="button"
@@ -268,7 +278,8 @@ function AdministratorSetupForm({
                 <h2 className="text-sm font-bold">초대 링크가 준비됐어요</h2>
                 <p className="text-xs leading-6 text-muted-foreground">
                   이메일은 자동 발송되지 않아요. 아래 링크를 관리자에게 직접
-                  전달해 주세요. 링크는 7일 동안 유효해요.
+                  전달해 주세요. 링크는 7일 동안 유효해요. 화면을 떠나거나
+                  새로고침하면 이 링크를 다시 볼 수 없으니 지금 복사해 주세요.
                 </p>
                 <Input
                   aria-label="관리자 초대 링크"

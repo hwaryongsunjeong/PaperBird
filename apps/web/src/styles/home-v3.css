@@ -204,6 +204,7 @@
   stroke-dasharray: 10 8;
 }
 .emptyFolder h2,
+.emptyFolder p,
 .emptyFolder a {
   z-index: 1;
 }
