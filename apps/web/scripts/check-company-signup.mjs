@@ -150,6 +150,53 @@ try {
     'PASS committed signup with failed response resumes authenticated founder onboarding without a second POST',
   );
 
+  const lostCookieEmail = `lost-cookie-${suffix}@example.test`;
+  const lostCookie = await form(lostCookieEmail);
+  let lostCookiePosts = 0;
+  await lostCookie.page.route('**/v1/auth/signup', async (route) => {
+    lostCookiePosts++;
+    const result = await route.fetch();
+    assert.equal(result.status(), 201);
+    // Simulate a committed write whose response and session Set-Cookie never
+    // reach the browser. Keep the pre-existing verification cookie intact.
+    await lostCookie.context.clearCookies({ name: /^pb_(session|csrf)$/ });
+    await route.abort('connectionreset');
+  });
+  await lostCookie.page
+    .getByRole('button', { name: '회사 만들기', exact: true })
+    .click();
+  await lostCookie.page
+    .getByText(/^가입이 완료됐을 수 있어요\. 가입한 이메일로 로그인해 주세요/)
+    .waitFor();
+  assert.equal(lostCookiePosts, 1);
+  await lostCookie.page
+    .locator('form')
+    .evaluate((form) => form.requestSubmit());
+  assert.equal(lostCookiePosts, 1);
+  assert.equal(
+    (await (await lostCookie.context.request.get(base + '/auth/me')).json())
+      .user,
+    null,
+  );
+  await lostCookie.page
+    .getByRole('link', { name: '기존 계정으로 로그인', exact: true })
+    .click();
+  await lostCookie.page.waitForURL('**/login');
+  await lostCookie.page.locator('[name=email]').fill(lostCookieEmail);
+  await lostCookie.page.locator('[name=password]').fill(password);
+  await lostCookie.page
+    .getByRole('button', { name: '로그인', exact: true })
+    .click();
+  await lostCookie.page.waitForURL(origin + '/');
+  assert.equal(
+    (await (await lostCookie.context.request.get(base + '/auth/me')).json())
+      .companies.length,
+    1,
+  );
+  console.log(
+    'PASS committed signup with lost session cookies offers login, does not POST again, and resumes the existing account',
+  );
+
   const sessionFailure = await form(`session-${suffix}@example.test`);
   let remainingFailures = 0,
     failedReads = 0;

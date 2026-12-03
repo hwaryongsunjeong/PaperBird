@@ -8,7 +8,7 @@ import { useEmailVerification } from '@/features/auth/model/useEmailVerification
 import { TextLink } from '@/components/common/TextLink';
 export default function Page() {
   const draft = useSignupPreview();
-  const verification = useEmailVerification();
+  const verification = useEmailVerification(undefined, draft.email);
   const email = verification.proof?.email ?? draft.email;
   return (
     <Layout>

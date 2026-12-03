@@ -1,6 +1,11 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { api, ApiError, type Account } from '@/lib/api/client';
 import { registerCompany } from './companySignup';
+import { emailStatus } from './emailVerification';
+vi.mock('./emailVerification', async (original) => ({
+  ...(await original<typeof import('./emailVerification')>()),
+  emailStatus: vi.fn(),
+}));
 vi.mock('@/lib/api/client', async (original) => ({
   ...(await original<typeof import('@/lib/api/client')>()),
   api: vi.fn(),
@@ -18,7 +23,62 @@ const registered: Account = {
   csrfToken: 'fixture',
   companies: [{ id: 'company', name: '같은 회사 이름', role: 'executive' }],
 };
-beforeEach(() => request.mockReset());
+const proof = {
+  state: 'verified' as const,
+  email: draft.email,
+  challengeId: draft.emailVerificationId,
+  verifiedUntil: '2099-01-01T00:00:00Z',
+};
+beforeEach(() => {
+  request.mockReset();
+  vi.mocked(emailStatus).mockReset().mockResolvedValue(proof);
+});
+
+it('이미 소비된 증명인데 세션이 없으면 가입을 재전송하지 않고 로그인을 안내한다', async () => {
+  request.mockResolvedValue(anonymous);
+  vi.mocked(emailStatus).mockResolvedValue({ ...proof, state: 'consumed' });
+  await expect(registerCompany(draft, '회사')).rejects.toMatchObject({
+    code: 'SIGNUP_LOGIN_REQUIRED',
+    message: expect.stringContaining('로그인'),
+  });
+  expect(
+    request.mock.calls.filter((c) => c[2]?.method === 'POST'),
+  ).toHaveLength(0);
+});
+
+it('커밋 후 응답과 세션 쿠키를 잃어도 소비 상태를 확인해 로그인으로 복구한다', async () => {
+  vi.mocked(emailStatus)
+    .mockResolvedValueOnce(proof)
+    .mockResolvedValueOnce({ ...proof, state: 'consumed' });
+  request
+    .mockResolvedValueOnce(anonymous)
+    .mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', '응답 유실'))
+    .mockResolvedValueOnce(anonymous);
+  await expect(registerCompany(draft, '회사')).rejects.toMatchObject({
+    code: 'SIGNUP_LOGIN_REQUIRED',
+  });
+  expect(
+    request.mock.calls.filter((c) => c[2]?.method === 'POST'),
+  ).toHaveLength(1);
+});
+
+it('410 뒤에는 최신 소비 상태를 읽고 만료와 가입 완료 가능성을 구분한다', async () => {
+  vi.mocked(emailStatus)
+    .mockResolvedValueOnce(proof)
+    .mockResolvedValueOnce({ ...proof, state: 'consumed' });
+  request
+    .mockResolvedValueOnce(anonymous)
+    .mockRejectedValueOnce(
+      new ApiError(410, 'EMAIL_VERIFICATION_EXPIRED', '만료'),
+    )
+    .mockResolvedValueOnce(anonymous);
+  await expect(registerCompany(draft, '회사')).rejects.toMatchObject({
+    code: 'SIGNUP_LOGIN_REQUIRED',
+  });
+  expect(
+    request.mock.calls.filter((c) => c[2]?.method === 'POST'),
+  ).toHaveLength(1);
+});
 
 it('같은 회사명의 NFC/NFD 표기는 같은 인증 회사로 복구한다', async () => {
   request

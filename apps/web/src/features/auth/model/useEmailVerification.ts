@@ -8,7 +8,7 @@ import {
 } from '../api/emailVerification';
 import { ApiError } from '@/lib/api/client';
 
-export function useEmailVerification(email?: string) {
+export function useEmailVerification(email?: string, fallbackEmail = '') {
   const [proof, setProof] = useState<EmailProof | null>(null);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
@@ -44,7 +44,7 @@ export function useEmailVerification(email?: string) {
       window.removeEventListener('focus', refresh);
     };
   }, []);
-  const effectiveEmail = email ?? proof?.email ?? '';
+  const effectiveEmail = email ?? proof?.email ?? fallbackEmail;
   const current =
     proof?.email === effectiveEmail.trim().toLowerCase() ? proof : null;
   async function action(kind: 'request' | 'verify' | 'status') {
@@ -80,6 +80,20 @@ export function useEmailVerification(email?: string) {
           ['EMAIL_VERIFICATION_EXPIRED', 'EMAIL_CODE_LIMIT'].includes(e.code)
         )
           setProof(null);
+        if (
+          kind === 'request' ||
+          (e instanceof ApiError && e.code === 'EMAIL_VERIFICATION_EXPIRED')
+        ) {
+          // A failed/uncertain delivery may already have replaced the challenge.
+          // Hide the old code immediately; never restore it if the status read fails.
+          setProof(null);
+          setCode('');
+          const latest = await emailStatus().catch(() => null);
+          if (rev === revision.current) {
+            setProof(latest);
+            setNow(Date.now());
+          }
+        }
       }
     } finally {
       locked.current = false;

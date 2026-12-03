@@ -30,6 +30,9 @@ export default function Page() {
   const [leave, setLeave] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [duplicateEmail, setDuplicateEmail] = useState(false);
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const consumedProof =
+    matchingProof && verification.proof?.state === 'consumed';
   return (
     <Onboarding
       company
@@ -56,7 +59,14 @@ export default function Page() {
         onChange={() => setDirty(true)}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || duplicateEmail || !signup.draft || !canSubmit) return;
+          if (
+            busy ||
+            duplicateEmail ||
+            needsLogin ||
+            !signup.draft ||
+            !canSubmit
+          )
+            return;
           const data = new FormData(e.currentTarget);
           const name = String(data.get('company')).trim();
           const field = e.currentTarget.elements.namedItem(
@@ -81,6 +91,10 @@ export default function Page() {
               '/onboarding/administrator?company=' + created.companyId,
             );
           } catch (error) {
+            setNeedsLogin(
+              error instanceof ApiError &&
+                error.code === 'SIGNUP_LOGIN_REQUIRED',
+            );
             setDuplicateEmail(
               error instanceof ApiError && error.code === 'ALREADY_EXISTS',
             );
@@ -89,6 +103,11 @@ export default function Page() {
                 ? error.message
                 : '회사를 만들지 못했어요.',
             );
+            if (
+              error instanceof ApiError &&
+              (error.status === 410 || error.code === 'SIGNUP_LOGIN_REQUIRED')
+            )
+              await verification.action('status');
           } finally {
             setBusy(false);
           }
@@ -139,7 +158,13 @@ export default function Page() {
             {saveError}
           </p>
         )}
-        {duplicateEmail && (
+        {consumedProof && !needsLogin && (
+          <p role="status" className="text-sm text-muted-foreground">
+            가입이 완료됐을 수 있어요. 가입 결과를 확인하거나 가입한 이메일로
+            로그인해 주세요.
+          </p>
+        )}
+        {(duplicateEmail || needsLogin || consumedProof) && (
           <div className="flex flex-wrap gap-3">
             <Button asChild variant="outline">
               <Link href="/login" onClick={() => signup.setDraft(null)}>
@@ -155,7 +180,9 @@ export default function Page() {
         )}
         <Button
           type="submit"
-          disabled={busy || duplicateEmail || !signup.draft || !canSubmit}
+          disabled={
+            busy || duplicateEmail || needsLogin || !signup.draft || !canSubmit
+          }
         >
           {busy
             ? '회사 만드는 중…'
