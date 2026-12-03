@@ -148,3 +148,9 @@ Low 4건은 소스에 근거한 정적 지적이며 추가 브라우저/DB 장�
 신규 Low 1건은 cleanup 실패를 무기록 처리하는 문제였다. 서버 오류 진단과 동일한 8개 허용 코드 또는 UNCLASSIFIED만 `Auth rate cleanup deferred` 경고로 남기도록 보완했다. 오류 객체·메시지·SQL은 출력하지 않으며 분당1회 청소 주기를 따라 로그 빈도도 제한된다. 실제 수집/경보 배포는 추가하지 않는다.
 
 구현자 재실행: Identity format/lint/typecheck/test6/build 통과. throttle 테스트에서 허용된 ECONNREFUSED 기록, 미허용 code의 UNCLASSIFIED 대체, 원문 비밀번호/SQL 미노출, 같은 주기의 중복 로그 없음, 청소 실패와 무관한 필수 consume 호출 및 그 실패 전파를 확인했다. 이 마지막 로그 변경의 독립 판정은 별도로 요청한다.
+
+## 청소 로그 최종 판정 — 06f1ff0
+
+독립 리뷰 `ctx_b0aa9d9ebe5e`는 06f1ff0에서 PASS를 보고했다. Identity 단위6·format/lint/typecheck 직접 통과. 허용 코드 또는 UNCLASSIFIED만 출력하는 로그, 비밀값 미출력, 분당1회 주기, 필수 consume 오류 전파를 확인했고 이전 로그 누락 Low는 해소됐다. build·웹/브라우저·rate-limit·실제 DB 장애 주입·프록시/다중 인스턴스는 이번 리뷰에서 미실행이다.
+
+새 Low는 Identity와 server에 중복된 허용 코드 목록을 공유 상수로 추출하라는 유지보수 권고다. 현재 동작 결함으로 판정된 것은 아니며 후속 체크리스트에 기록했다. 사용자 요청 Low 4건과 추가 로그 누락 수정은 이 판정으로 종료한다. 운영 프록시 출시 차단과 전체 API 미완료 범위는 바뀌지 않는다. 마지막 판정 이후에는 결과 문서만 갱신한다.
