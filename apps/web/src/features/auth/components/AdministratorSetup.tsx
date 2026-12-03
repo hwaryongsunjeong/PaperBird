@@ -142,11 +142,12 @@ function AdministratorSetupForm({
   // form control. Background queries alone must not move the user's focus.
   const focusStage = useCallback(
     (returnToSubmit = false) => {
-      const target =
-        busy || finished
-          ? stageContainer.current
-          : stage === 'link'
-            ? copyButton.current
+      const target = finished
+        ? stageContainer.current
+        : stage === 'link'
+          ? copyButton.current
+          : busy
+            ? stageContainer.current
             : stage === 'pending'
               ? pendingButton.current
               : returnToSubmit
@@ -159,8 +160,8 @@ function AdministratorSetupForm({
   useLayoutEffect(() => {
     if (!focusRequested.current || (confirm && !finished)) return;
     focusStage();
-    if (!busy) focusRequested.current = false;
-  }, [focusStage, confirm, finished, busy]);
+    if (!busy || stage === 'link' || finished) focusRequested.current = false;
+  }, [focusStage, confirm, finished, busy, stage]);
 
   function editInvitation() {
     focusRequested.current = true;

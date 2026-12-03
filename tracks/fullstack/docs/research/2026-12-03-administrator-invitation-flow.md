@@ -42,3 +42,11 @@
 - POST 중 상태 재조회가 invited로 바뀌어도 입력 stage를 유지해 대기 카드가 잠깐 나타나지 않게 했다. 기존 요청 잠금·disabled·계정/회사 key 격리는 유지했다.
 - 이전 빌드에서 포커스 검사4그룹 실패 확인(`/tmp/pb-invite-focus-before.log`). 350ms 지연 응답과 Dialog 종료 뒤 activeElement 단정을 보강했다. 최종 검사 결과는 아래에 추가한다.
 - 웹 format/lint/typecheck/test68/build와 mock followup9그룹 통과(`/tmp/pb-invite-focus-{format,lint,types,tests,build,after}.log`). 웹3960 반영. 이번 포커스 수정에서는 실제 API·메일·layout5·Safari/Firefox·화면낭독기를 재실행하지 않았다. 독립 재리뷰는 별도로 요청한다.
+
+## 658bf23 독립 PASS와 단계 음파 효과
+
+- `ctx_628335c30c4f` 독립 리뷰 PASS. reviewer가 웹 검사68·mock9·지연 응답/reduced-motion/계정 전환 probe를 직접 통과시켰다. 이전 Medium 포커스 유실은 해소됐고 느린 상태 GET 완료 때 사용자 포커스를 되가져오는 Low1이 남았다.
+- Low는 유효하여 링크가 표시되면 바로 복사 버튼에 한 번만 포커스하고 요청 포커스 의도를 소비하도록 수정했다. 이후 GET 완료는 사용자가 옮긴 포커스를 건드리지 않는다. 중복 요청 잠금은 기존대로 유지한다.
+- 사용자 추가 요청 중 독립적으로 가능한 현재 단계의 옅은 포인트색 음파를 반영했다. 두 겹의 원이 2.4초 주기로 퍼지며, 완료 단계와 reduced-motion에서는 동작하지 않는다.
+- 플랫폼 가입/회사 건너뛰기/관리자 활성화/최초 스페이스 권한 예외는 [별도 설계안](../design/2026-12-03-optional-company-managed-administrator.md)으로 작성했다. 승인 전 DB/API나 가입 흐름을 변경하지 않았다.
+- 웹 format/lint/typecheck/test68/build와 mock10그룹 통과(`/tmp/pb-signup-design-*.log`). 두 파동 시차 선택자 조정 후 최종 format/build·대상 mock1그룹과 `::after`의 -1.2s 시차를 확인했다. `/tmp/pb-administrator-step-wave.png` 캡처 직접 열람. 최종 웹3960 반영, 실제 API/메일·Safari/Firefox/화면낭독기는 이번 미검사. 코드 보완은 독립 재리뷰를 요청하며 새 DB/API 설계 승인과 구분한다.

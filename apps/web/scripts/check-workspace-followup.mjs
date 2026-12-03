@@ -18,6 +18,7 @@ async function fixture(role = 'member', width = 1920) {
     state: role === 'admin' ? 'complete' : 'required',
     failInvite: '',
     postDelay: 0,
+    setupDelay: 0,
     denyCatalog: '',
     calls: [],
     posts: [],
@@ -114,14 +115,16 @@ async function fixture(role = 'member', width = 1920) {
             name: `주간 ${label} ${path.endsWith('/templates') ? '양식' : '블록'}`,
           });
       }
-    } else if (path.endsWith('/administrator-setup'))
+    } else if (path.endsWith('/administrator-setup')) {
+      if (control.setupDelay)
+        await new Promise((resolve) => setTimeout(resolve, control.setupDelay));
       body = {
         state: control.state,
         canInvite: true,
         pendingEmail: 'admin@example.test',
         expiresAt: '2026-12-10T10:00:00Z',
       };
-    else if (path.endsWith('/invites') && r.request().method() === 'POST') {
+    } else if (path.endsWith('/invites') && r.request().method() === 'POST') {
       control.posts.push(r.request().postDataJSON());
       if (control.state !== 'complete') control.state = 'invited';
       if (control.postDelay)
@@ -147,6 +150,7 @@ async function fixture(role = 'member', width = 1920) {
   return { ctx, page, control, errors };
 }
 async function check(name, run, role = 'member', width = 1920) {
+  if (process.env.PB_CHECK && !name.includes(process.env.PB_CHECK)) return;
   const f = await fixture(role, width);
   try {
     await run(f);
@@ -633,6 +637,43 @@ try {
       assert.equal(control.posts.length, 1);
     },
     'executive',
+  );
+  await check(
+    'slow status refresh preserves the user-selected focus after a link appears',
+    async ({ page, control }) => {
+      await page.goto(origin + '/onboarding/administrator?company=' + cid);
+      await page
+        .getByRole('textbox', { name: '관리자 이메일', exact: true })
+        .fill('next@example.test');
+      control.setupDelay = 2000;
+      await page
+        .getByRole('button', { name: '초대 링크 만들기', exact: true })
+        .click();
+      await page
+        .getByRole('textbox', { name: '관리자 초대 링크', exact: true })
+        .waitFor();
+      const home = page.getByRole('link', { name: '홈으로 이동', exact: true });
+      await home.focus();
+      await page.locator('.administratorStage[aria-busy=false]').waitFor();
+      assert(await home.evaluate((el) => document.activeElement === el));
+      const number = page.locator(
+        '.administratorSteps [data-active=true] .administratorStepNumber',
+      );
+      assert.equal(
+        await number.evaluate(
+          (el) => getComputedStyle(el, '::before').animationName,
+        ),
+        'administrator-step-wave',
+      );
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(
+        await number.evaluate(
+          (el) => getComputedStyle(el, '::before').animationName,
+        ),
+        'none',
+      );
+    },
+    'admin',
   );
   await check(
     'account and company changes clear invitation secrets and inputs',
