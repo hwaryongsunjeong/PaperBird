@@ -33,3 +33,12 @@
 - 웹: http://localhost:3960/onboarding/administrator
 - 최종 빌드를 실행 중이며 커밋 뒤 독립 재리뷰를 요청한다. 이전 FAIL을 이번 로컬 검사만으로 독립 PASS로 바꿔 기록하지 않는다.
 - Identity4010·Document4020·개발 메일함4030은 기존 프로세스를 유지한다. 인프라·보안·공통 하네스·환경 파일 변경 없음.
+
+## 36ceb0e 독립 재리뷰 후 포커스 수정
+
+- `ctx_3f20882db0da` 리뷰는 Medium1로 FAIL. 이전 공유 양식 중복/오류 잔존은 해소됐고 reviewer가 웹 검사68·mock8·layout5를 직접 통과시켰다.
+- 신규 지적은 유효: 생성·재발급 성공/실패와 form 취소 뒤 BODY로 포커스가 빠지고, 다음 초대에서는 입력란을 건너뛰었다. Dialog 닫힘 시점에 disabled 버튼을 focus하던 것이 원인이었다.
+- 렌더 이후 포커스 처리를 추가했다. 사용자 조작에서만 포커스를 요청하며, 요청 중에는 명명된 stage에 유지하고 완료 후 성공=복사·실패=이메일/대기 카드의 재발급 버튼·form 취소=재발급 버튼·다음 초대=이메일로 연결한다. 팝업이 늦게 닫혀도 현재 상태 기준으로 복구한다. 입력 오류는 aria-describedby로 연결했다.
+- POST 중 상태 재조회가 invited로 바뀌어도 입력 stage를 유지해 대기 카드가 잠깐 나타나지 않게 했다. 기존 요청 잠금·disabled·계정/회사 key 격리는 유지했다.
+- 이전 빌드에서 포커스 검사4그룹 실패 확인(`/tmp/pb-invite-focus-before.log`). 350ms 지연 응답과 Dialog 종료 뒤 activeElement 단정을 보강했다. 최종 검사 결과는 아래에 추가한다.
+- 웹 format/lint/typecheck/test68/build와 mock followup9그룹 통과(`/tmp/pb-invite-focus-{format,lint,types,tests,build,after}.log`). 웹3960 반영. 이번 포커스 수정에서는 실제 API·메일·layout5·Safari/Firefox·화면낭독기를 재실행하지 않았다. 독립 재리뷰는 별도로 요청한다.

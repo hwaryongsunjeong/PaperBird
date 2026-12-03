@@ -1,7 +1,7 @@
 'use client';
 import '@/styles/administrator-setup.css';
 import Link from 'next/link';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useLayoutEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -117,12 +117,11 @@ function AdministratorSetupForm({
   const submitButton = useRef<HTMLButtonElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  const focusEmail = useCallback(
-    (node: HTMLInputElement | null) => {
-      if (node && editingInvite) node.focus();
-    },
-    [editingInvite],
-  );
+  const emailInput = useRef<HTMLInputElement>(null);
+  const pendingButton = useRef<HTMLButtonElement>(null);
+  const stageContainer = useRef<HTMLDivElement>(null);
+  const focusRequested = useRef(false);
+  const dialogCancelled = useRef(true);
   const complete = query.data?.state === 'complete';
   const existingAdmin = company?.role === 'admin';
   const finished = complete && !existingAdmin;
@@ -131,14 +130,40 @@ function AdministratorSetupForm({
     ? 'complete'
     : link
       ? 'link'
-      : pending && !editingInvite
+      : pending && !editingInvite && !busy
         ? 'pending'
         : 'form';
   const step = finished || stage === 'pending' ? 3 : stage === 'link' ? 2 : 1;
   const showError = error && error.state === query.data?.state && !finished;
   const expiry = query.data?.expiresAt ? new Date(query.data.expiresAt) : null;
 
+  // Radix closes after its exit animation. Restore again there as well as
+  // after React commits the request result; never focus a disabled/unmounted
+  // form control. Background queries alone must not move the user's focus.
+  const focusStage = useCallback(
+    (returnToSubmit = false) => {
+      const target =
+        busy || finished
+          ? stageContainer.current
+          : stage === 'link'
+            ? copyButton.current
+            : stage === 'pending'
+              ? pendingButton.current
+              : returnToSubmit
+                ? submitButton.current
+                : emailInput.current;
+      target?.focus();
+    },
+    [busy, finished, stage],
+  );
+  useLayoutEffect(() => {
+    if (!focusRequested.current || (confirm && !finished)) return;
+    focusStage();
+    if (!busy) focusRequested.current = false;
+  }, [focusStage, confirm, finished, busy]);
+
   function editInvitation() {
+    focusRequested.current = true;
     setEmail(query.data?.pendingEmail ?? '');
     setError(undefined);
     setNotice('');
@@ -154,6 +179,8 @@ function AdministratorSetupForm({
     )
       return;
     inFlight.current = true;
+    focusRequested.current = true;
+    dialogCancelled.current = false;
     setBusy(true);
     setConfirm(null);
     setError(undefined);
@@ -250,11 +277,30 @@ function AdministratorSetupForm({
         </p>
       )}
       {showError && (
-        <p role="alert" className="administratorError">
+        <p
+          id="administrator-invite-error"
+          role="alert"
+          className="administratorError"
+        >
           {error.message}
         </p>
       )}
-      <div className="administratorStage" key={stage} data-stage={stage}>
+      <div
+        className="administratorStage"
+        key={stage}
+        data-stage={stage}
+        ref={stageContainer}
+        role="group"
+        tabIndex={-1}
+        aria-label={
+          busy
+            ? '초대 링크를 만들고 있어요'
+            : finished
+              ? '관리자 등록 완료'
+              : '관리자 초대'
+        }
+        aria-busy={busy}
+      >
         {finished ? (
           <section
             className="administratorInviteCard administratorComplete"
@@ -298,7 +344,11 @@ function AdministratorSetupForm({
                 </p>
               )}
               <div className="administratorCardActions">
-                <Button variant="outline" onClick={editInvitation}>
+                <Button
+                  ref={pendingButton}
+                  variant="outline"
+                  onClick={editInvitation}
+                >
                   초대 링크 다시 만들기
                 </Button>
               </div>
@@ -308,8 +358,10 @@ function AdministratorSetupForm({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (busy) return;
-                if (pending) setConfirm('replace');
-                else void createInvitation();
+                if (pending) {
+                  dialogCancelled.current = true;
+                  setConfirm('replace');
+                } else void createInvitation();
               }}
             >
               <FormField id="administrator-email" label="관리자 이메일">
@@ -322,7 +374,10 @@ function AdministratorSetupForm({
                   disabled={busy}
                   value={email}
                   placeholder="이메일 주소를 입력해 주세요"
-                  ref={focusEmail}
+                  ref={emailInput}
+                  aria-describedby={
+                    showError ? 'administrator-invite-error' : undefined
+                  }
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setError(undefined);
@@ -336,6 +391,7 @@ function AdministratorSetupForm({
                     variant="ghost"
                     disabled={busy}
                     onClick={() => {
+                      focusRequested.current = true;
                       setEditingInvite(false);
                       setError(undefined);
                     }}
@@ -409,7 +465,13 @@ function AdministratorSetupForm({
               </p>
               {existingAdmin && (
                 <div className="administratorCardActions">
-                  <Button variant="outline" onClick={() => setConfirm('next')}>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      dialogCancelled.current = true;
+                      setConfirm('next');
+                    }}
+                  >
                     다른 관리자 초대하기
                   </Button>
                 </div>
@@ -437,7 +499,7 @@ function AdministratorSetupForm({
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            (link ? copyButton : submitButton).current?.focus();
+            focusStage(dialogCancelled.current);
           }}
         >
           <DialogTitle>
@@ -462,6 +524,8 @@ function AdministratorSetupForm({
               onClick={() => {
                 if (confirm === 'replace') void createInvitation(true);
                 else {
+                  focusRequested.current = true;
+                  dialogCancelled.current = false;
                   setConfirm(null);
                   setLink('');
                   setEmail('');

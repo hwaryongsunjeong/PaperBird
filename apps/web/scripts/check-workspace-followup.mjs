@@ -17,6 +17,7 @@ async function fixture(role = 'member', width = 1920) {
     company: cid,
     state: role === 'admin' ? 'complete' : 'required',
     failInvite: '',
+    postDelay: 0,
     denyCatalog: '',
     calls: [],
     posts: [],
@@ -123,6 +124,8 @@ async function fixture(role = 'member', width = 1920) {
     else if (path.endsWith('/invites') && r.request().method() === 'POST') {
       control.posts.push(r.request().postDataJSON());
       if (control.state !== 'complete') control.state = 'invited';
+      if (control.postDelay)
+        await new Promise((resolve) => setTimeout(resolve, control.postDelay));
       if (control.failInvite === 'network') return r.abort();
       if (control.failInvite === 'conflict') {
         status = 409;
@@ -154,6 +157,15 @@ async function check(name, run, role = 'member', width = 1920) {
   } finally {
     await f.ctx.close();
   }
+}
+async function focused(page, locator) {
+  // Wait until Radix's exit focus restoration has run, not only React's render.
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.waitForFunction(
+    (el) => document.activeElement === el,
+    await locator.elementHandle(),
+    { timeout: 3000 },
+  );
 }
 async function menu(page) {
   await page.getByRole('button', { name: '메뉴', exact: true }).click();
@@ -411,6 +423,13 @@ try {
           .locator('.administratorFormActions')
           .getByRole('button', { name: '취소', exact: true })
           .click();
+        await focused(
+          page,
+          page.getByRole('button', {
+            name: '초대 링크 다시 만들기',
+            exact: true,
+          }),
+        );
         control.state = 'complete';
         await page.evaluate(() =>
           window.dispatchEvent(new Event('visibilitychange')),
@@ -428,6 +447,7 @@ try {
   await check(
     'existing admin can issue a second invitation without reload',
     async ({ page, control }) => {
+      control.postDelay = 350;
       await page.goto(origin + '/onboarding/administrator?company=' + cid);
       for (const email of ['first@example.test', 'second@example.test']) {
         await page
@@ -439,6 +459,10 @@ try {
         await page
           .getByRole('textbox', { name: '관리자 초대 링크', exact: true })
           .waitFor();
+        await focused(
+          page,
+          page.getByRole('button', { name: '복사', exact: true }),
+        );
         await page
           .getByRole('button', { name: '다른 관리자 초대하기', exact: true })
           .click();
@@ -446,6 +470,10 @@ try {
           .getByRole('dialog')
           .getByRole('button', { name: '다음 초대', exact: true })
           .click();
+        await focused(
+          page,
+          page.getByRole('textbox', { name: '관리자 이메일', exact: true }),
+        );
         assert.equal(
           await page
             .getByRole('textbox', { name: '관리자 이메일', exact: true })
@@ -463,6 +491,7 @@ try {
   await check(
     'pending invitation switches to form, confirms replacement and automatically completes',
     async ({ page, control }) => {
+      control.postDelay = 350;
       control.state = 'invited';
       await page.goto(origin + '/onboarding/administrator?company=' + cid);
       await page
@@ -535,6 +564,10 @@ try {
       await page
         .getByRole('textbox', { name: '관리자 초대 링크', exact: true })
         .waitFor();
+      await focused(
+        page,
+        page.getByRole('button', { name: '복사', exact: true }),
+      );
       assert.deepEqual(control.posts, [
         {
           email: 'replacement@example.test',
@@ -567,6 +600,37 @@ try {
         animations: 'disabled',
         path: captures + '/administrator-complete-320.png',
       });
+    },
+    'executive',
+  );
+  await check(
+    'replacement failure restores email focus and describes the error',
+    async ({ page, control }) => {
+      control.postDelay = 350;
+      control.state = 'invited';
+      control.failInvite = 'conflict';
+      await page.goto(origin + '/onboarding/administrator?company=' + cid);
+      await page
+        .getByRole('button', { name: '초대 링크 다시 만들기', exact: true })
+        .click();
+      await page
+        .getByRole('button', { name: '새 링크 만들기', exact: true })
+        .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '새 링크 만들기', exact: true })
+        .click();
+      await page.locator('.administratorSetup [role=alert]').waitFor();
+      const email = page.getByRole('textbox', {
+        name: '관리자 이메일',
+        exact: true,
+      });
+      await focused(page, email);
+      assert.equal(
+        await email.getAttribute('aria-describedby'),
+        'administrator-invite-error',
+      );
+      assert.equal(control.posts.length, 1);
     },
     'executive',
   );
