@@ -283,6 +283,34 @@ await check('single-use invitations and last-admin protection', async () => {
     `/companies/${company}/members/${admin.userId}`,
     { method: 'PATCH', status: 409, body: { role: 'member' } },
   );
+  await admin.request(
+    'identity',
+    `/companies/${company}/members/${author.userId}`,
+    {
+      method: 'PATCH',
+      body: { role: 'admin' },
+    },
+  );
+  const promoted = await author.me();
+  assert.ok(promoted.companies[0].isAdministrator);
+  assert.equal(Boolean(promoted.companies[0].employeeEnabled), false);
+  assert.equal(promoted.spaces.find((s) => s.id === space.id).role, 'admin');
+  await admin.request(
+    'identity',
+    `/companies/${company}/members/${author.userId}`,
+    {
+      method: 'PATCH',
+      body: { role: 'member' },
+    },
+  );
+  const demoted = await author.me();
+  assert.equal(Boolean(demoted.companies[0].isAdministrator), false);
+  assert.ok(demoted.companies[0].employeeEnabled);
+  await author.request('identity', `/companies/${company}/spaces`, {
+    method: 'POST',
+    status: 403,
+    body: { name: '승격 취소 후 생성 거부' },
+  });
 });
 await check('space settings are administrator-only', async () => {
   await author.request('identity', spacePath + '/settings', {

@@ -314,7 +314,7 @@ export function ServerSettings({
                   : '내 계정 설정'}
               </p>
               <nav className="space-y-2" aria-label="계정 설정 이동">
-                {company?.role === 'admin' && (
+                {(company?.isAdministrator || company?.role === 'admin') && (
                   <Link
                     className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground hover:bg-muted"
                     href={'/onboarding/administrator?company=' + company.id}

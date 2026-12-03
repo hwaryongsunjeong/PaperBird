@@ -16,7 +16,7 @@ import {
   page,
   type Sql,
 } from '@paperbird/server';
-import { IdentityGateway } from './identity.js';
+import { IdentityGateway, canUseDocuments } from './identity.js';
 import { content, plainText, type Content } from './content.js';
 type Actor = Awaited<ReturnType<IdentityGateway['principal']>>;
 type Doc = {
@@ -107,7 +107,7 @@ export class Documents implements OnModuleDestroy {
     }
   }
   async related(db: Sql, actor: Actor, doc: Doc) {
-    if (actor.space.role === 'admin') return false;
+    if (!canUseDocuments(actor.space)) return false;
     return (
       doc.author_id === actor.user.id ||
       doc.reviewer_id === actor.user.id ||
@@ -163,7 +163,7 @@ export class Documents implements OnModuleDestroy {
   }
   async list(req: Request, spaceId: string) {
     const actor = await this.actor(req, spaceId);
-    if (actor.space.role === 'admin')
+    if (!canUseDocuments(actor.space))
       fail(
         403,
         'WORK_ROLE_REQUIRED',
@@ -239,7 +239,7 @@ export class Documents implements OnModuleDestroy {
   }
   async create(req: Request, spaceId: string, input: unknown) {
     const actor = await this.actor(req, spaceId);
-    if (actor.space.role === 'admin')
+    if (!canUseDocuments(actor.space))
       fail(
         403,
         'WORK_ROLE_REQUIRED',

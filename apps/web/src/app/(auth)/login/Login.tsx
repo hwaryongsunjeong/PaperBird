@@ -24,10 +24,12 @@ const serverReady = () => false;
 export function Login({
   preview,
   invitation,
+  adminInvitation,
   resetPreview = false,
 }: {
   preview?: 'invalid' | 'loading' | 'server';
   invitation?: string;
+  adminInvitation?: string;
   resetPreview?: boolean;
 }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
@@ -72,7 +74,11 @@ export function Login({
       await session.refresh();
       password.value = '';
       router.push(
-        invitation ? '/invite/' + encodeURIComponent(invitation) : '/',
+        adminInvitation
+          ? '/admin-invite/' + encodeURIComponent(adminInvitation)
+          : invitation
+            ? '/invite/' + encodeURIComponent(invitation)
+            : '/',
       );
     } catch (error) {
       setServerError(

@@ -53,7 +53,29 @@ function useSetup(
 }
 export function AdministratorSetupNotice({ account }: { account: Account }) {
   const company = account.companies?.find((c) => c.role === 'executive');
-  const query = useSetup(account, company?.id);
+  const query = useSetup(
+    account,
+    company?.policyVersion === 2 ? undefined : company?.id,
+  );
+  const owned = account.companies?.find((c) => c.isOwner);
+  if (owned)
+    return (
+      <div className="administratorSetupNotice flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9d7de] bg-[#fdf7f9] px-5 py-4">
+        <div>
+          <strong className="text-sm text-[#7a1f2e]">
+            {owned.name} 관리자 관리
+          </strong>
+          <p className="mt-2 text-xs text-muted-foreground">
+            관리자를 초대하고 사원 권한을 설정하세요.
+          </p>
+        </div>
+        <Button asChild variant="outline">
+          <Link href={`/companies/${owned.id}/administrators`}>
+            관리자 관리
+          </Link>
+        </Button>
+      </div>
+    );
   if (!company || !query.data?.canInvite || query.data.state === 'complete')
     return null;
   return (
@@ -85,6 +107,21 @@ export function AdministratorSetup() {
   const company = requested
     ? account?.companies?.find((c) => c.id === requested)
     : account?.companies?.[0];
+  if (company?.policyVersion === 2)
+    return (
+      <Onboarding
+        title="관리자 관리"
+        description="여러 관리자를 초대하고 권한을 설정하세요."
+        caption="함께 운영하는 회사"
+        detail="관리자 관리보드에서 이어가세요."
+      >
+        <Button asChild>
+          <Link href={`/companies/${company.id}/administrators`}>
+            관리자 관리보드
+          </Link>
+        </Button>
+      </Onboarding>
+    );
   return (
     <AdministratorSetupForm
       key={(account?.user?.id ?? 'anonymous') + ':' + (company?.id ?? '')}

@@ -1,5 +1,7 @@
 'use client';
 import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
+import { api, type Account } from '@/lib/api/client';
+import { useSession } from '@/features/auth/api/session';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -12,6 +14,7 @@ import {
 } from '@/features/auth/components/AuthControls';
 import {
   rememberSignupPreview,
+  clearSignupPreview,
   useSignupPreview,
 } from '@/features/auth/model/authPreview';
 import { Input } from '@/components/ui/input';
@@ -43,6 +46,7 @@ export default function Signup() {
   );
   const router = useRouter();
   const signup = useSignupDraft();
+  const session = useSession(false);
   const saved = useSignupPreview();
   const [edited, setValues] = useState<{
     name?: string;
@@ -134,14 +138,44 @@ export default function Signup() {
               return;
             }
             setBusy(true);
-            signup.setDraft({
-              name: values.name.trim(),
-              email: values.email.trim(),
-              password: values.password,
-              emailVerificationId: verification.proof!.challengeId!,
-            });
-            router.push('/onboarding/company');
-            signup.setForm(null);
+            try {
+              const current = await api<Account>('identity', '/auth/me');
+              await api('identity', '/auth/register', {
+                method: 'POST',
+                csrf: current.csrfToken,
+                body: {
+                  name: values.name.trim(),
+                  email: values.email.trim(),
+                  password: values.password,
+                  emailVerificationId: verification.proof!.challengeId!,
+                  agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
+                },
+              });
+              signup.setDraft(null);
+              signup.setForm(null);
+              clearSignupPreview();
+              setValues((v) => ({ ...v, password: '', confirm: '' }));
+              await session.refresh().catch(() => undefined);
+              router.push('/onboarding/company');
+            } catch (error) {
+              const restored = await api<Account>('identity', '/auth/me').catch(
+                () => null,
+              );
+              if (restored?.user?.email === values.email.trim().toLowerCase()) {
+                signup.setDraft(null);
+                signup.setForm(null);
+                clearSignupPreview();
+                await session.refresh().catch(() => undefined);
+                router.push('/onboarding/company');
+              } else
+                setSaveError(
+                  error instanceof Error
+                    ? error.message + ' 가입이 완료됐다면 로그인해 주세요.'
+                    : '가입하지 못했어요.',
+                );
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           <header>
@@ -182,7 +216,7 @@ export default function Signup() {
                     placeholder={placeholder}
                     autoComplete={autoComplete}
                     required
-                    disabled={!ready || verification.busy}
+                    disabled={!ready || verification.busy || busy}
                     aria-invalid={!!error}
                     aria-describedby={
                       error || id === 'password' ? id + '-message' : undefined
@@ -262,7 +296,7 @@ export default function Signup() {
             <label>
               <input
                 type="checkbox"
-                disabled={verification.busy}
+                disabled={verification.busy || busy}
                 checked={agreements.every(Boolean)}
                 onChange={(e) =>
                   setAgreements(terms.map(() => e.target.checked))
@@ -275,7 +309,7 @@ export default function Signup() {
                 <label>
                   <input
                     type="checkbox"
-                    disabled={verification.busy}
+                    disabled={verification.busy || busy}
                     checked={agreements[i]}
                     required
                     onChange={(e) =>

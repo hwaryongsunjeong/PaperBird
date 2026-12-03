@@ -7,9 +7,18 @@ import { Identity } from './auth.js';
 import { IdentityController } from './controller.js';
 import { PreferencesController } from './preferences.js';
 import { SettingsController } from './settings.js';
+import {
+  CompanyAdministration,
+  CompanyAdministrationController,
+} from './company-administration.js';
 @Module({
-  controllers: [IdentityController, SettingsController, PreferencesController],
-  providers: [Identity],
+  controllers: [
+    IdentityController,
+    SettingsController,
+    PreferencesController,
+    CompanyAdministrationController,
+  ],
+  providers: [Identity, CompanyAdministration],
 })
 class AppModule {}
 async function main() {

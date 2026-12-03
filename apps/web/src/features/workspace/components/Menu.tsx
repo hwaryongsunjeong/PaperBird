@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CompanyNavigation } from '@/features/company/components/CompanyNavigation';
 export const menuItems = [
   ['홈', '/'],
   ['캘린더', '/calendar'],
@@ -47,6 +48,7 @@ export function Menu({
             {name}
           </Link>
         ))}
+      <CompanyNavigation />
       {!!spaces.length && (
         <div className="mt-3 grid gap-1 border-t pt-4">
           <p className="px-3 pb-1 text-xs text-muted-foreground">

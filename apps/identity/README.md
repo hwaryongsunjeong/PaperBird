@@ -132,6 +132,8 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 
 ### 최초 관리자 등록 (권한 정책 v1.3)
 
+아래 단일 관리자 지정 흐름은 기존 `policy_version=1` 회사의 호환 경로다. 새 개인 가입/회사 등록 화면은 다음 절의 정책2를 사용한다.
+
 신규 `/v1/auth/signup`은 회사 창립자를 `executive`로 생성한다. `005_initial_administrator.sql`은 기존 회사의 관리자 역할을 바꾸지 않는다.
 
 - `GET /v1/companies/:id/administrator-setup`: 회사 활성 구성원만 조회. `{state: "required"|"invited"|"complete", canInvite: boolean, pendingEmail?, expiresAt?}`. 대기 이메일/만료는 지정 권한자만 받으며 토큰은 조회 API에 반환하지 않는다.
@@ -141,3 +143,18 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 - 이메일 서비스는 아직 연결 전이므로 링크를 직접 전달한다. 이미 가입한 이메일이면 해당 계정으로 로그인한 뒤 수락한다.
 
 검사: `node apps/identity/scripts/check-administrator-setup.mjs` (루트에서, 로컬 4010/4020 실행 필요). 최초 등록·권한 제한·병렬 초대·재지정·병렬 수락·회사 격리를 확인한다.
+
+### 선택적 회사 등록·대표 관리보드 (정책2)
+
+승인: [설계](../../tracks/fullstack/docs/design/2026-12-03-owner-admin-employee-permissions.md), [ADR](../../tracks/fullstack/docs/adr/ADR-27-company-owner-administration.md). `007_company_administration.sql`을 적용한다. 기존 회사는 정책1과 기존 역할을 유지한다.
+
+- `POST /v1/auth/register`: `{name,email,password,emailVerificationId,agreements:{terms:"2026-12-03",privacy:"2026-12-03"}}`. 인증 완료 증명을 소비해 개인 계정·동의 이력·세션을 만들며 회사는 생성하지 않는다.
+- `POST /v1/companies`: `{name,employeeRange:"1-5"|"6-10"|"11-15"|"16+",requestId}`. 생성자·이메일 생성권을 한 트랜잭션에서 기록한다. 같은 requestId와 본문은 같은 회사, 다른 본문은409. 이미 생성권을 썼다면 새 요청은409. 회사 삭제/이메일 변경을 생성권 초기화로 사용하지 않는다.
+- 대표 전용 관리자/초대/권한 API와 관리자 전용 직원/이동 API는 위 설계 표를 따른다. `GET /companies/:id/employee-management`는 일반 사원과 팀·공간 배정을 페이지로 반환한다. `GET administrators`는 관리자 `cursor`와 대기 초대 `inviteCursor`를 별도 처리하며 `nextCursor`/`invitesNextCursor`를 반환한다. UI는 둘 다 이어 읽는다.
+- 신규 관리자는 관리 ON·사원 OFF. ON에서도 배정된 공간의 업무 역할만 반환하고, 미배정 공간은 관리 전용이다. Document가 매 요청 Identity를 조회하고 업무 OFF를 작성자/참조자 일치보다 먼저 거부한다. 기존 `members` 수정으로 새 정책을 우회하지 못한다. 정책1 역할 변경은 새 관리/업무 필드도 함께 갱신한다.
+- 관리자 초대는 이메일별 개별 발송, 최대50명/배치, 중복 주소 제거, 동일 requestId 재시도 시 같은 항목 결과를 반환한다. 기존 계정은 로그인 수락만 가능하며 비밀번호를 바꾸지 않는다. 신규 수신자는 비밀번호/확인·필수 동의로 자동 로그인한다. 초대 GET은 쓰기를 하지 않는다.
+- 발송기는 최대3개 작업에 DB lease를 잡고 잠금 밖에서 발송한다. 1분 간격, 최대3회; 프로세스 중단 작업은2분 lease 만료 후 다시 처리한다. 실패는 해당 행만 재시도하고 명시적 재발송은 이전 링크를 폐기한다. SMTP 수락은 실제 받은 편지함 도착 확인과 다르다.
+- 토큰은 AES-256-GCM으로 발송 전까지만 보관한다. 런타임의 `ADMIN_INVITE_ENCRYPTION_KEY` 또는 기존 `EMAIL_VERIFICATION_HMAC_KEY`(최소32자)를 용도 분리해 사용한다. 키를 파일/로그/응답에 노출하지 않는다. 운영에서는 키를 재시작 간 유지해야 한다. 현재 로컬 실행기는 매 실행 임시 키를 만들므로 재시작 전 미발송 초대는 재발송해야 한다. 전용 키의 운영 주입은 별도 배포 담당 범위다.
+- 실제 Gmail 어댑터는 기존 SMTP 설정을 사용하며, 이번 검증은 loopback 개발 메일함으로 했다. Gmail 자격 증명/발신 주소/수신함 도착은 미검증이다. 보안·인프라·환경 파일은 수정하지 않는다.
+
+실제 API 검사: `node apps/identity/scripts/check-company-administration.mjs`. 브라우저 검사: `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-administration-ui.mjs`. API 검사가 생성한 합성 계정의 임시 세션 fixture를 브라우저 검사에 사용한다. 테스트 계정은 로컬 DB에 남으며, 검사 반복은 인증 한도에 합산된다.

@@ -162,12 +162,12 @@ export class Identity implements OnModuleDestroy {
     if (!user) return { user: null, csrfToken };
     const companies = await rows<Principal['companies'][number]>(
       this.db,
-      "SELECT c.id,c.name,m.role FROM companies c JOIN memberships m ON m.company_id=c.id WHERE m.user_id=? AND m.status='active'",
+      "SELECT c.id,c.name,m.role,m.is_administrator AS isAdministrator,m.employee_enabled AS employeeEnabled,m.employee_role AS employeeRole,c.policy_version AS policyVersion,(c.owner_user_id=m.user_id) AS isOwner FROM companies c JOIN memberships m ON m.company_id=c.id WHERE m.user_id=? AND m.status='active'",
       [user.id],
     );
     const spaces = await rows<Principal['spaces'][number]>(
       this.db,
-      "SELECT s.id,s.company_id AS companyId,s.name,s.color,s.game_id AS gameId,m.role,m.team_id AS teamId FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
+      "SELECT s.id,s.company_id AS companyId,s.name,s.color,s.game_id AS gameId,IF(m.is_administrator AND (NOT m.employee_enabled OR NOT EXISTS(SELECT 1 FROM space_memberships sm2 WHERE sm2.space_id=s.id AND sm2.user_id=m.user_id)),'admin',m.role) AS role,m.is_administrator AS isAdministrator,m.employee_enabled AS employeeEnabled,m.team_id AS teamId FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.is_administrator=TRUE OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
       [user.id],
     );
     const requested = req.query.spaceId;
@@ -177,7 +177,13 @@ export class Identity implements OnModuleDestroy {
         : undefined;
     if (requested && !space)
       fail(404, 'SPACE_NOT_FOUND', '스페이스를 찾을 수 없습니다.');
+    const created = await rows(
+      this.db,
+      'SELECT id FROM companies WHERE founder_user_id=? UNION SELECT company_id AS id FROM company_creation_claims WHERE founder_user_id=? OR normalized_email=?',
+      [user.id, user.id, user.email],
+    );
     return {
+      canCreateCompany: created.length === 0,
       user: { id: user.id, name: user.name, email: user.email },
       csrfToken,
       companies,
@@ -192,15 +198,23 @@ export class Identity implements OnModuleDestroy {
     db: Sql = this.db,
   ) {
     const user = await this.require(req, db);
-    const [member] = await rows<{ id: string; role: string }>(
+    const [member] = await rows<{
+      id: string;
+      role: string;
+      isAdministrator: number;
+    }>(
       db,
-      "SELECT id,role FROM memberships WHERE user_id=? AND company_id=? AND status='active'",
+      "SELECT id,role,is_administrator AS isAdministrator FROM memberships WHERE user_id=? AND company_id=? AND status='active'",
       [user.id, companyId],
     );
     if (!member) fail(404, 'COMPANY_NOT_FOUND', '회사를 찾을 수 없습니다.');
-    if (admin && member.role !== 'admin')
+    if (admin && !member.isAdministrator && member.role !== 'admin')
       fail(403, 'ADMIN_REQUIRED', '관리자만 변경할 수 있습니다.');
-    return { ...user, role: member.role };
+    return {
+      ...user,
+      role: member.role,
+      isAdministrator: !!member.isAdministrator,
+    };
   }
   async team(db: Sql, companyId: string, teamName?: string) {
     if (!teamName) return null;

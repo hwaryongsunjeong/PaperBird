@@ -16,7 +16,7 @@ type SignupPreview = { name: string; email: string; agreements: boolean[] };
 const fallback: SignupPreview = {
   name: '',
   email: '',
-  agreements: [true, true],
+  agreements: [false, false],
 };
 
 export function useSignupPreview(): SignupPreview {
@@ -48,4 +48,13 @@ export function rememberSignupPreview({
 }: SignupPreview) {
   sessionStorage.setItem(key, JSON.stringify({ name, email, agreements }));
   window.dispatchEvent(new Event('pb-auth-preview'));
+}
+
+export function clearSignupPreview() {
+  try {
+    sessionStorage.removeItem(key);
+    window.dispatchEvent(new Event('pb-auth-preview'));
+  } catch {
+    // Account creation has already succeeded; storage cleanup must not undo it.
+  }
 }

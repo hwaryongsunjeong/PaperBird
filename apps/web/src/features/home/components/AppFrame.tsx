@@ -1,4 +1,5 @@
 'use client';
+import { CompanyNavigation } from '@/features/company/components/CompanyNavigation';
 import { spaceTextColor } from '@/features/spaces/model/spaceAppearance';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import {
@@ -175,7 +176,10 @@ function AppFrameShell({
       : '/spaces/new'
     : previewBase;
   const canManage =
-    !product || product.account.companies?.some((c) => c.role === 'admin');
+    !product ||
+    product.account.companies?.some(
+      (c) => c.isAdministrator || c.role === 'admin',
+    );
   const role = product
     ? product.space?.role === 'member'
       ? '직원'
@@ -474,6 +478,7 @@ function AppFrameShell({
                 <span className="wide">캘린더</span>
               </Link>
             </ShellTooltip>
+            <CompanyNavigation />
             {hasSpace && (
               <ShellTooltip label="보드" disabled={!compact} side="right">
                 <Link

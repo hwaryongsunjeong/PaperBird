@@ -7,6 +7,16 @@ import {
   type Principal,
   type Member,
 } from '@paperbird/server';
+export function canUseDocuments(space: {
+  role: string;
+  employeeEnabled?: boolean | number;
+}) {
+  return (
+    space.role !== 'admin' &&
+    space.employeeEnabled !== false &&
+    space.employeeEnabled !== 0
+  );
+}
 @Injectable()
 export class IdentityGateway {
   private readonly base = process.env.IDENTITY_URL ?? 'http://127.0.0.1:4010';
@@ -68,7 +78,7 @@ export class IdentityGateway {
     )) as Member & { spaceIds: string[] };
     if (
       member.status !== 'active' ||
-      member.role === 'admin' ||
+      !canUseDocuments(member) ||
       !member.spaceIds.includes(spaceId)
     )
       fail(

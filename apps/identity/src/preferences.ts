@@ -50,7 +50,7 @@ export class PreferencesController {
   private allowedSpaces(userId: string) {
     return rows<Principal['spaces'][number]>(
       this.identity.db,
-      "SELECT s.id FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
+      "SELECT s.id FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.is_administrator=TRUE OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
       [userId],
     );
   }

@@ -25,7 +25,11 @@ import {
 
 export function SpaceCreate({ first = false }: { first?: boolean }) {
   const router = useRouter();
-  const preview = useSearchParams().get('preview') === '1';
+  const params = useSearchParams();
+  const preview = params.get('preview') === '1';
+  const [companyChoice, setCompanyChoice] = useState(
+    params.get('company') ?? '',
+  );
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState('');
   const session = useSession();
@@ -47,7 +51,9 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
   if (
     !preview &&
     account?.user &&
-    !account.companies?.some((company) => company.role === 'admin')
+    !account.companies?.some(
+      (company) => company.isAdministrator || company.role === 'admin',
+    )
   ) {
     return (
       <Onboarding
@@ -129,7 +135,9 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
           }
           const id = selected?.id ?? steamId(link.trim());
           const company = account?.companies?.find(
-            (company) => company.role === 'admin',
+            (company) =>
+              (company.isAdministrator || company.role === 'admin') &&
+              (!companyChoice || company.id === companyChoice),
           );
           if (account.user && !company) {
             setSaveError('스페이스 생성은 회사 관리자만 할 수 있어요.');
@@ -202,6 +210,31 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
         }}
       >
         <fieldset disabled={busy} className="contents">
+          {account?.user &&
+            (account.companies?.filter(
+              (c) => c.isAdministrator || c.role === 'admin',
+            ).length ?? 0) > 1 && (
+              <FormField id="space-company" label="회사">
+                <select
+                  id="space-company"
+                  value={
+                    companyChoice ||
+                    account.companies?.find(
+                      (c) => c.isAdministrator || c.role === 'admin',
+                    )?.id
+                  }
+                  onChange={(e) => setCompanyChoice(e.target.value)}
+                >
+                  {account.companies
+                    ?.filter((c) => c.isAdministrator || c.role === 'admin')
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </FormField>
+            )}
           <SpaceAvatarPicker
             value={avatar}
             onChange={setAvatar}

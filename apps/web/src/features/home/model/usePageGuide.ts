@@ -6,6 +6,58 @@ import 'driver.js/dist/driver.css';
 
 type Hint = [string, string, string];
 function hints(path: string): Hint[] {
+  if (/^\/companies\/[^/]+\/administrators$/.test(path))
+    return [
+      [
+        '.companyBoardHeader',
+        '관리자 초대',
+        '대표만 관리자를 초대하고 관리할 수 있어요. 초대할 이메일을 쉼표나 Enter로 구분하면 뱃지가 만들어져요. 한 번에 최대 50명까지 각자 초대장을 받아요.',
+      ],
+      [
+        '.companyRoster',
+        '사원 권한 관리',
+        '관리자는 기본적으로 회사 운영 기능만 사용해요. 사원 권한을 켤 때 팀장·팀원 역할과 참여 스페이스를 선택하세요. 문서 접근은 배정과 문서의 검토·참조 권한을 함께 따릅니다.',
+      ],
+      [
+        '.companyInviteList',
+        '보낸 초대 확인',
+        '발송 상태와 수락 여부가 자동으로 갱신돼요. 실패한 주소만 다시 보낼 수 있고, 재발송하면 이전 링크는 취소됩니다. 비활성화는 해당 회사의 접근만 중지해요.',
+      ],
+    ];
+  if (/^\/companies\/[^/]+\/employees$/.test(path))
+    return [
+      [
+        '.companyBoardHeader',
+        '회사 사원 관리',
+        '관리자 계정으로 일반 사원의 역할과 스페이스를 관리해요. 스페이스가 없다면 먼저 만들고 구성원을 초대하세요.',
+      ],
+      [
+        '.companyRosterToolbar',
+        '직원 찾기',
+        '이름·이메일로 검색하거나 역할·스페이스로 목록을 좁힐 수 있어요.',
+      ],
+      [
+        '.companyRoster',
+        '역할과 스페이스 이동',
+        '팀장으로 바꿀 때 담당 팀을 확인하세요. 스페이스 이동은 출발 배정만 제거하고 도착 공간에 추가하며 다른 배정과 작성 이력은 남아요. 관리자 겸임 권한은 대표가 별도로 관리합니다.',
+      ],
+    ];
+  if (path.startsWith('/admin-invite/'))
+    return [
+      [
+        '.companyAccept',
+        '초대받은 관리자 계정',
+        '회사와 이메일을 확인한 뒤 비밀번호와 필수 동의를 입력하세요. 가입하면 자동 로그인됩니다. 이미 계정이 있다면 해당 이메일로 로그인해 수락하고 기존 비밀번호를 계속 사용해요.',
+      ],
+    ];
+  if (path === '/onboarding/company')
+    return [
+      [
+        '.companyCreateForm',
+        '회사 등록은 선택이에요',
+        '회사 이름과 규모를 선택하거나 건너뛰세요. 홈의 회사 만들기로 나중에 등록할 수 있어요. 한 이메일로 회사 하나를 만들 수 있고, 등록 후 관리자 관리보드에서 여러 관리자를 초대할 수 있어요.',
+      ],
+    ];
   if (path === '/verify-email')
     return [
       [

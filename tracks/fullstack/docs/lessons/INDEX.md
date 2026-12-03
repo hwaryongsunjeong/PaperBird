@@ -25,3 +25,4 @@
 - [내비게이션 선택 상태와 전역 조회 범위를 분리한다](2026-12-03-navigation-selection-consumers.md) — L3
 - [공유 양식은 조회 스페이스가 아니라 종류와 ID로 구분한다](2026-12-03-shared-catalog-search.md) — L3
 - [팝업 닫힘과 비동기 결과 렌더링의 포커스를 따로 처리한다](2026-12-03-invitation-result-focus.md) — L3
+- [역할 호환 필드와 재시도 결과를 실제 저장 왕복으로 검사한다](2026-12-03-permission-compatibility-idempotency.md) — L3

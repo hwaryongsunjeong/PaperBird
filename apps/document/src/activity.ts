@@ -24,7 +24,7 @@ import {
   cursor,
 } from '@paperbird/server';
 import { Documents } from './documents.js';
-import { IdentityGateway } from './identity.js';
+import { IdentityGateway, canUseDocuments } from './identity.js';
 export const eventInput = z
   .object({
     title: z.string().trim().min(1).max(300),
@@ -135,7 +135,11 @@ export class ActivityController {
       );
       if (!e) fail(404, 'EVENT_NOT_FOUND', '일정을 찾을 수 없습니다.');
       if (e.document_id) await this.docs.get(db, actor, e.document_id);
-      if (e.author_id !== actor.user.id && actor.space.role !== 'admin')
+      if (
+        e.author_id !== actor.user.id &&
+        !actor.space.isAdministrator &&
+        actor.space.role !== 'admin'
+      )
         fail(
           403,
           'EVENT_OWNER_REQUIRED',
@@ -181,7 +185,11 @@ export class ActivityController {
       );
       if (!e) fail(404, 'EVENT_NOT_FOUND', '일정을 찾을 수 없습니다.');
       if (e.document_id) await this.docs.get(db, actor, e.document_id);
-      if (e.author_id !== actor.user.id && actor.space.role !== 'admin')
+      if (
+        e.author_id !== actor.user.id &&
+        !actor.space.isAdministrator &&
+        actor.space.role !== 'admin'
+      )
         fail(
           403,
           'EVENT_OWNER_REQUIRED',
@@ -199,7 +207,7 @@ export class ActivityController {
   }
   @Get('notifications') async notifications(@Req() req: Request) {
     const actor = await this.identity.session(req);
-    const spaces = actor.spaces.filter((s) => s.role !== 'admin');
+    const spaces = actor.spaces.filter(canUseDocuments);
     const q = parse(pageQuery, req.query);
     const after = cursor(q.cursor);
     const [anchor] = after

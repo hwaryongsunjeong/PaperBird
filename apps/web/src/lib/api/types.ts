@@ -1,6 +1,14 @@
 import type { EditorBlock } from '@/features/editor/components/editorSchema';
 export type Content = { schemaVersion: 1; blocks: EditorBlock[] };
-export type Space = {
+export type CompanyPermissions = {
+  isOwner?: boolean | number;
+  isAdministrator?: boolean | number;
+  employeeEnabled?: boolean | number;
+  employeeRole?: string | null;
+  policyVersion?: number;
+  version?: number;
+};
+export type Space = CompanyPermissions & {
   id: string;
   companyId: string;
   name: string;
@@ -9,9 +17,14 @@ export type Space = {
   gameId: string | null;
 };
 export type Account = {
+  canCreateCompany?: boolean;
   user: { id: string; name: string; email: string } | null;
   csrfToken: string;
-  companies?: { id: string; name: string; role: string }[];
+  companies?: ({
+    id: string;
+    name: string;
+    role: string;
+  } & CompanyPermissions)[];
   spaces?: Space[];
 };
 export type ServerDocument = {
@@ -39,4 +52,9 @@ export type CatalogItem = {
   authorId: string | null;
   readOnly: boolean;
 };
-export type Member = { id: string; name: string; role: string; status: string };
+export type Member = CompanyPermissions & {
+  id: string;
+  name: string;
+  role: string;
+  status: string;
+};

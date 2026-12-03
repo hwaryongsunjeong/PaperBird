@@ -107,7 +107,14 @@ export function Members({
   const product = useProduct();
   const session = useSession(false);
   const [busy, setBusy] = useState(false);
-  const admin = !product || product.space?.role === 'admin';
+  const companyPolicy = product?.account.companies?.find(
+    (c) => c.id === product.space?.companyId,
+  );
+  const admin =
+    !product ||
+    !!companyPolicy?.isAdministrator ||
+    product.space?.role === 'admin';
+  const managedCompany = companyPolicy?.policyVersion === 2;
   const [localMembers, setMembers] = useStored(base + '/members', seed);
   const [localRemoved] = useStored<
     { member: (typeof seed)[number]; removedAt: number }[]
@@ -231,7 +238,7 @@ export function Members({
   }
   function memberActions(m: (typeof seed)[number]) {
     const archived = inactive(m.email);
-    if (!admin || (!product && m.role === '임원'))
+    if (!admin || managedCompany || (!product && m.role === '임원'))
       return <span className="memberActionSpace" aria-hidden />;
     return (
       <DropdownMenu>
@@ -318,7 +325,7 @@ export function Members({
             onChange={(e) => Q(e.target.value)}
           />
         </label>
-        {admin && product?.space && (
+        {admin && product?.space && !managedCompany && (
           <Button asChild variant="outline">
             <Link
               href={
@@ -326,6 +333,13 @@ export function Members({
               }
             >
               관리자 계정 추가
+            </Link>
+          </Button>
+        )}
+        {admin && managedCompany && (
+          <Button asChild variant="outline">
+            <Link href={`/companies/${companyPolicy!.id}/employees`}>
+              사원 관리보드
             </Link>
           </Button>
         )}

@@ -254,7 +254,7 @@ export class SettingsController {
       [id],
     );
     if (!space) fail(404, 'SPACE_NOT_FOUND', '스페이스를 찾을 수 없습니다.');
-    if (user.role !== 'admin') {
+    if (!user.isAdministrator && user.role !== 'admin') {
       const members = await rows(
         db,
         'SELECT user_id FROM space_memberships WHERE space_id=? AND user_id=?',
@@ -263,7 +263,7 @@ export class SettingsController {
       if (!members.length)
         fail(404, 'SPACE_NOT_FOUND', '스페이스를 찾을 수 없습니다.');
     }
-    return { space, role: user.role };
+    return { space, role: user.isAdministrator ? 'admin' : user.role };
   }
   private output(space: SpaceRow, role: string) {
     return {

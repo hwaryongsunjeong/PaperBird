@@ -272,7 +272,7 @@ export class IdentityController {
       status: string;
     }>(
       this.identity.db,
-      'SELECT u.id,u.name,u.email,m.role,m.team_id AS teamId,m.status FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND u.id>? AND LOCATE(?,u.name)>0 AND (? IS NULL OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.user_id=u.id AND sm.space_id=?)) ORDER BY u.id LIMIT ?',
+      'SELECT u.id,u.name,u.email,m.role,m.is_administrator AS isAdministrator,m.employee_enabled AS employeeEnabled,m.employee_role AS employeeRole,m.version,m.team_id AS teamId,m.status FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND u.id>? AND LOCATE(?,u.name)>0 AND (? IS NULL OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.user_id=u.id AND sm.space_id=?)) ORDER BY u.id LIMIT ?',
       [
         companyId,
         cursor(q.cursor),
@@ -300,7 +300,7 @@ export class IdentityController {
       status: string;
     }>(
       this.identity.db,
-      'SELECT u.id,u.name,m.role,m.team_id AS teamId,m.status FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND u.id=?',
+      'SELECT u.id,u.name,m.role,m.is_administrator AS isAdministrator,m.employee_enabled AS employeeEnabled,m.employee_role AS employeeRole,m.version,m.team_id AS teamId,m.status FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND u.id=?',
       [companyId, userId],
     );
     if (!member) fail(404, 'MEMBER_NOT_FOUND', '구성원을 찾을 수 없습니다.');
@@ -336,6 +336,17 @@ export class IdentityController {
         companyId,
       ]);
       await this.identity.membership(req, companyId, true, db);
+      const [policy] = await rows<{ policy_version: number }>(
+        db,
+        'SELECT policy_version FROM companies WHERE id=?',
+        [companyId],
+      );
+      if (policy?.policy_version === 2)
+        fail(
+          409,
+          'USE_EMPLOYEE_MANAGEMENT',
+          '새 사원 관리보드에서 변경해 주세요.',
+        );
       const [member] = await rows<{
         role: string;
         status: string;
@@ -373,8 +384,17 @@ export class IdentityController {
             : await this.identity.team(db, companyId, b.teamName ?? undefined);
       await write(
         db,
-        'UPDATE memberships SET role=?,status=?,team_id=? WHERE company_id=? AND user_id=?',
-        [nextRole, nextStatus, teamId, companyId, userId],
+        'UPDATE memberships SET role=?,status=?,team_id=?,is_administrator=?,employee_enabled=?,employee_role=?,version=version+1 WHERE company_id=? AND user_id=?',
+        [
+          nextRole,
+          nextStatus,
+          teamId,
+          nextRole === 'admin',
+          nextRole !== 'admin',
+          nextRole === 'admin' ? null : nextRole,
+          companyId,
+          userId,
+        ],
       );
       if (b.spaceIds) {
         await write(
@@ -447,9 +467,23 @@ export class IdentityController {
     return transaction(this.identity.db, async (db) => {
       const company = await companySetup(db, companyId, true);
       const member = await this.identity.membership(req, companyId, false, db);
+      const [policy] = await rows<{ policy_version: number }>(
+        db,
+        'SELECT policy_version FROM companies WHERE id=?',
+        [companyId],
+      );
+      if (
+        policy?.policy_version === 2 &&
+        (b.role === 'admin' || b.role === 'executive')
+      )
+        fail(
+          403,
+          'OWNER_REQUIRED',
+          '대표의 관리자 관리보드에서 초대해 주세요.',
+        );
       const bootstrap =
         b.role === 'admin' && canDesignateInitialAdministrator(company, member);
-      if (member.role !== 'admin' && !bootstrap)
+      if (!member.isAdministrator && member.role !== 'admin' && !bootstrap)
         fail(403, 'ADMIN_REQUIRED', '관리자만 초대할 수 있습니다.');
       if (b.role === 'admin' && (b.teamName || b.spaceIds.length))
         fail(
@@ -613,8 +647,17 @@ export class IdentityController {
       }
       await write(
         db,
-        'INSERT INTO memberships (id,company_id,user_id,team_id,role) VALUES (?,?,?,?,?)',
-        [randomUUID(), invite.company_id, userId, invite.team_id, invite.role],
+        'INSERT INTO memberships (id,company_id,user_id,team_id,role,is_administrator,employee_enabled,employee_role) VALUES (?,?,?,?,?,?,?,?)',
+        [
+          randomUUID(),
+          invite.company_id,
+          userId,
+          invite.team_id,
+          invite.role,
+          invite.role === 'admin',
+          invite.role !== 'admin',
+          invite.role === 'admin' ? null : invite.role,
+        ],
       );
       await write(
         db,

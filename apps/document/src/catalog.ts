@@ -157,7 +157,11 @@ export class Catalog {
       );
       if (!item)
         fail(404, 'CATALOG_NOT_FOUND', '수정 가능한 양식을 찾을 수 없습니다.');
-      if (item.author_id !== a.user.id && a.space.role !== 'admin')
+      if (
+        item.author_id !== a.user.id &&
+        !a.space.isAdministrator &&
+        a.space.role !== 'admin'
+      )
         fail(
           403,
           'CATALOG_OWNER_REQUIRED',
@@ -214,7 +218,11 @@ export class Catalog {
         [id, a.space.companyId],
       );
       if (!item) fail(404, 'CATALOG_NOT_FOUND', '양식을 찾을 수 없습니다.');
-      if (item.author_id !== a.user.id && a.space.role !== 'admin')
+      if (
+        item.author_id !== a.user.id &&
+        !a.space.isAdministrator &&
+        a.space.role !== 'admin'
+      )
         fail(
           403,
           'CATALOG_OWNER_REQUIRED',

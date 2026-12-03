@@ -288,7 +288,15 @@ export class Errors implements ExceptionFilter {
     });
   }
 }
-export type Member = {
+export type CompanyPermissions = {
+  isAdministrator?: boolean | number;
+  employeeEnabled?: boolean | number;
+  employeeRole?: string | null;
+  isOwner?: boolean | number;
+  policyVersion?: number;
+  version?: number;
+};
+export type Member = CompanyPermissions & {
   id: string;
   name: string;
   role: 'admin' | 'member' | 'leader' | 'executive';
@@ -296,10 +304,15 @@ export type Member = {
   status: string;
 };
 export type Principal = {
+  canCreateCompany?: boolean;
   user: { id: string; name: string; email: string };
   csrfToken: string;
-  companies: { id: string; name: string; role: string }[];
-  spaces: {
+  companies: ({
+    id: string;
+    name: string;
+    role: string;
+  } & CompanyPermissions)[];
+  spaces: (CompanyPermissions & {
     id: string;
     companyId: string;
     name: string;
@@ -307,8 +320,8 @@ export type Principal = {
     gameId: string | null;
     role: string;
     teamId: string | null;
-  }[];
-  space?: {
+  })[];
+  space?: CompanyPermissions & {
     id: string;
     companyId: string;
     role: string;

@@ -1,201 +1,149 @@
 'use client';
-import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
-import { useSession } from '@/features/auth/api/session';
-import { ApiError } from '@/lib/api/client';
-import { registerCompany } from '@/features/auth/api/companySignup';
-import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-
+import { useSession } from '@/features/auth/api/session';
+import { api } from '@/lib/api/client';
 import { Onboarding } from '../Onboarding';
-import { FormField } from '@/components/common/FormField';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { AuthLeaveDialog } from '@/features/auth/components/AuthControls';
-
+import { FormField } from '@/components/common/FormField';
+import '@/styles/company-management.css';
 export default function Page() {
-  const router = useRouter();
-  const signup = useSignupDraft();
-  const session = useSession(false);
-  const verification = useEmailVerification(signup.draft?.email ?? '');
-  const matchingProof =
-    verification.proof?.challengeId === signup.draft?.emailVerificationId;
-  const canSubmit =
-    matchingProof &&
-    (verification.verified || verification.proof?.state === 'consumed');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [dirty, setDirty] = useState(false);
-  const [leave, setLeave] = useState(false);
-  const [saveError, setSaveError] = useState('');
-  const [duplicateEmail, setDuplicateEmail] = useState(false);
-  const [needsLogin, setNeedsLogin] = useState(false);
-  const consumedProof =
-    matchingProof && verification.proof?.state === 'consumed';
+  const session = useSession(),
+    router = useRouter();
+  const [name, setName] = useState(''),
+    [size, setSize] = useState(''),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState('');
+  const request = useRef<{ body: string; id: string } | null>(null);
+  const owned = session.account?.companies?.find((c) => c.isOwner);
   return (
     <Onboarding
       company
-      onBrandClick={(event) => {
-        if (dirty) {
-          event.preventDefault();
-          setLeave(true);
-        }
-      }}
       caption={
         <>
-          회사를 만들면
+          함께 일할 공간을
           <br />
-          임원으로 시작해요
+          준비해 볼까요?
         </>
       }
-      detail="별도의 관리자 계정을 지정해 회사 운영을 맡길 수 있어요."
-      title="회사 만들기"
-      description="우리 팀이 함께 쓸 회사 공간을 만들어요."
+      detail="회사 등록은 나중에 해도 괜찮아요."
+      title="우리 회사 만들기"
+      description="회사 이름과 팀 규모를 알려주세요."
     >
-      <form
-        method="post"
-        noValidate
-        onChange={() => setDirty(true)}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (
-            busy ||
-            duplicateEmail ||
-            needsLogin ||
-            !signup.draft ||
-            !canSubmit
-          )
-            return;
-          const data = new FormData(e.currentTarget);
-          const name = String(data.get('company')).trim();
-          const field = e.currentTarget.elements.namedItem(
-            'company',
-          ) as HTMLInputElement;
-          setSaveError('');
-          setDuplicateEmail(false);
-          if (!name) {
-            setError('회사 이름을 입력해 주세요.');
-            field.focus();
-            return;
-          }
-          setBusy(true);
-          try {
-            const created = await registerCompany(signup.draft, name);
-            setDirty(false);
-            signup.setDraft(null);
-            // Registration already succeeded. A failed session read must not
-            // strand the user on a disabled form or trigger another signup.
-            await session.refresh().catch(() => undefined);
-            router.push(
-              '/onboarding/administrator?company=' + created.companyId,
-            );
-          } catch (error) {
-            setNeedsLogin(
-              error instanceof ApiError &&
-                error.code === 'SIGNUP_LOGIN_REQUIRED',
-            );
-            setDuplicateEmail(
-              error instanceof ApiError && error.code === 'ALREADY_EXISTS',
-            );
-            setSaveError(
-              error instanceof Error
-                ? error.message
-                : '회사를 만들지 못했어요.',
-            );
-            if (
-              error instanceof ApiError &&
-              (error.status === 410 || error.code === 'SIGNUP_LOGIN_REQUIRED')
-            )
-              await verification.action('status');
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <FormField id="company" label="회사 이름" error={error}>
-          <Input
-            id="company"
-            name="company"
-            required
-            placeholder="회사 이름을 입력해 주세요"
-            maxLength={120}
-            autoComplete="organization"
-            onChange={() => setError('')}
-            onBlur={(e) =>
+      {!session.account?.user ? (
+        <p role="status">
+          {session.isError
+            ? '계정을 확인하지 못했어요.'
+            : '로그인 정보를 확인하고 있어요.'}{' '}
+          <Link href="/login">로그인</Link>
+          <Button variant="ghost" onClick={() => void session.refetch()}>
+            다시 확인
+          </Button>
+        </p>
+      ) : owned || session.account.canCreateCompany === false ? (
+        <div className="companyEmpty">
+          <h2>이미 만든 회사가 있어요</h2>
+          <p>{owned?.name ?? '이 계정의 회사 등록이 완료되어 있어요.'}</p>
+          <Button asChild>
+            <Link href={owned ? `/companies/${owned.id}/administrators` : '/'}>
+              {owned ? '회사 관리하기' : '홈으로'}
+            </Link>
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="companyCreateForm"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (busy || !name.trim() || !size) return;
+            const body = JSON.stringify({
+              name: name.trim(),
+              employeeRange: size,
+            });
+            if (request.current?.body !== body)
+              request.current = { body, id: crypto.randomUUID() };
+            setBusy(true);
+            setError('');
+            try {
+              const result = await api<{ companyId: string }>(
+                'identity',
+                '/companies',
+                {
+                  method: 'POST',
+                  csrf: session.account!.csrfToken,
+                  body: { ...JSON.parse(body), requestId: request.current.id },
+                },
+              );
+              await session.refresh().catch(() => undefined);
+              router.push(`/companies/${result.companyId}/administrators`);
+            } catch (error) {
               setError(
-                e.target.value.trim() ? '' : '회사 이름을 입력해 주세요.',
-              )
+                error instanceof Error
+                  ? error.message
+                  : '회사를 만들지 못했어요.',
+              );
+            } finally {
+              setBusy(false);
             }
-            aria-invalid={!!error}
-            aria-describedby={error ? 'company-message' : undefined}
-          />
-        </FormField>
-        {!signup.draft && (
-          <p role="alert">
-            가입 정보를 다시 입력해 주세요. 비밀번호는 새로고침 후 보관되지
-            않아요. <Link href="/signup">회원가입으로</Link>
-          </p>
-        )}
-        {signup.draft && !canSubmit && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {verification.error ||
-              '유효한 이메일 인증을 확인해야 회사를 만들 수 있어요.'}{' '}
-            <Link href="/signup" onClick={() => signup.setDraft(null)}>
-              이메일 다시 인증하기
-            </Link>{' '}
-            <button
+          }}
+        >
+          <FormField id="company" label="회사 이름" required>
+            <Input
+              id="company"
+              maxLength={120}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="회사 이름을 입력해 주세요"
+              autoComplete="organization"
+              required
+              disabled={busy}
+            />
+          </FormField>
+          <fieldset disabled={busy}>
+            <legend>회사 규모</legend>
+            <div className="companySizeOptions">
+              {[
+                ['1-5', '1~5명'],
+                ['6-10', '6~10명'],
+                ['11-15', '11~15명'],
+                ['16+', '16명 이상'],
+              ].map(([value, label]) => (
+                <label key={value} data-selected={size === value}>
+                  <input
+                    type="radio"
+                    name="employeeRange"
+                    value={value}
+                    checked={size === value}
+                    onChange={() => setSize(value)}
+                    required
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {error && (
+            <p role="alert" className="companyError">
+              {error}
+            </p>
+          )}
+          <div className="companyFormActions">
+            <Button
               type="button"
-              disabled={verification.busy}
-              onClick={() => void verification.action('status')}
+              variant="outline"
+              disabled={busy}
+              onClick={() => router.push('/')}
             >
-              상태 다시 확인
-            </button>
-          </p>
-        )}
-        {saveError && (
-          <p className="authFormError" role="alert">
-            {saveError}
-          </p>
-        )}
-        {consumedProof && !needsLogin && (
-          <p role="status" className="text-sm text-muted-foreground">
-            가입이 완료됐을 수 있어요. 가입 결과를 확인하거나 가입한 이메일로
-            로그인해 주세요.
-          </p>
-        )}
-        {(duplicateEmail || needsLogin || consumedProof) && (
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="outline">
-              <Link href="/login" onClick={() => signup.setDraft(null)}>
-                기존 계정으로 로그인
-              </Link>
+              건너뛰기
             </Button>
-            <Button asChild variant="ghost">
-              <Link href="/signup" onClick={() => signup.setDraft(null)}>
-                이메일 수정하기
-              </Link>
+            <Button disabled={busy || !name.trim() || !size}>
+              {busy ? '만드는 중…' : '회사 만들기'}
             </Button>
           </div>
-        )}
-        <Button
-          type="submit"
-          disabled={
-            busy || duplicateEmail || needsLogin || !signup.draft || !canSubmit
-          }
-        >
-          {busy
-            ? '회사 만드는 중…'
-            : verification.proof?.state === 'consumed'
-              ? '가입 결과 확인'
-              : '회사 만들기'}
-        </Button>
-      </form>
-      <AuthLeaveDialog
-        open={leave}
-        onOpenChange={setLeave}
-        onLeave={() => router.push('/')}
-      />
+        </form>
+      )}
     </Onboarding>
   );
 }

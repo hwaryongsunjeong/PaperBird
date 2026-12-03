@@ -6,6 +6,8 @@ export type VerificationMail = {
   email: string;
   code: string;
   challengeId: string;
+  inviteUrl?: string;
+  companyName?: string;
 };
 export interface SignupMailer {
   delivery: 'smtp' | 'local';
@@ -80,7 +82,7 @@ export function createSignupMailer(): SignupMailer {
           .reverse()
           .map(
             (m) =>
-              `<article><p>${escape(m.email)}</p><strong>${m.code}</strong><p>${new Date(m.receivedAt).toISOString()}</p></article>`,
+              `<article><p>${escape(m.email)}</p>${m.inviteUrl ? `<p>${escape(m.companyName ?? '')} 관리자 초대</p><a href="${escape(m.inviteUrl)}">관리자 계정 만들기</a>` : `<strong>${m.code}</strong>`}<p>${new Date(m.receivedAt).toISOString()}</p></article>`,
           )
           .join('')}</html>`,
       );
@@ -137,8 +139,12 @@ export function createSignupMailer(): SignupMailer {
       const result = await transport.sendMail({
         from: { name: 'PaperBird', address: user },
         to: mail.email,
-        subject: 'PaperBird 가입 인증번호',
-        text: `PaperBird 가입 인증번호는 ${mail.code}입니다.\n10분 안에 입력해 주세요. 요청하지 않았다면 이 메일을 무시해 주세요.`,
+        subject: mail.inviteUrl
+          ? 'PaperBird 회사 관리자 초대'
+          : 'PaperBird 가입 인증번호',
+        text: mail.inviteUrl
+          ? `${mail.companyName}의 관리자로 초대받았어요.\n아래 링크에서 관리자 계정을 만들어 주세요. 링크는 7일간 사용할 수 있어요.\n${mail.inviteUrl}\n요청하지 않았다면 이 메일을 무시해 주세요.`
+          : `PaperBird 가입 인증번호는 ${mail.code}입니다.\n10분 안에 입력해 주세요. 요청하지 않았다면 이 메일을 무시해 주세요.`,
       });
       if (!result.accepted?.length)
         fail(
