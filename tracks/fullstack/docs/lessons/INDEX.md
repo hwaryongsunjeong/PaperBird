@@ -17,3 +17,4 @@
 - [조회 실패와 사용자 입력 상태를 분리한다](2026-12-02-query-refresh-and-drafts.md) — L3
 
 - [인증 제한은 주체별 실패와 전체 요청을 분리한다](2026-12-03-auth-limiter-scope.md) — L3
+- [진단 코드 목록과 안전한 변환을 함께 공유한다](2026-12-03-shared-diagnostics.md) — L3

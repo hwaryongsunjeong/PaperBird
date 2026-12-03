@@ -16,6 +16,8 @@ import {
 } from 'mysql2/promise';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { safeDiagnosticCode } from './diagnostics.js';
+export { safeDiagnosticCode } from './diagnostics.js';
 export type Sql = Pool | PoolConnection;
 export const uuid = z.string().uuid();
 export const role = z.enum(['admin', 'member', 'leader', 'executive']);
@@ -278,18 +280,7 @@ export class Errors implements ExceptionFilter {
     console.error(
       'Request failed',
       error instanceof Error ? error.name : 'UnknownError',
-      [
-        'ECONNREFUSED',
-        'ECONNRESET',
-        'ETIMEDOUT',
-        'PROTOCOL_CONNECTION_LOST',
-        'ER_CON_COUNT_ERROR',
-        'ER_SERVER_SHUTDOWN',
-        'ER_BAD_FIELD_ERROR',
-        'ER_NO_SUCH_TABLE',
-      ].includes(code ?? '')
-        ? code
-        : 'UNCLASSIFIED',
+      safeDiagnosticCode(code),
     );
     res.status(503).json({
       code: 'SERVICE_UNAVAILABLE',

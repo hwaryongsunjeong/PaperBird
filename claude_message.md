@@ -237,4 +237,13 @@ PR·push는 하지 않는다. 이 체크는 후속 구현·검사 내역이며 �
 - [x] Identity format/lint/typecheck/test6/build 통과. 허용 코드·미허용 값 차단·로그 빈도·필수 제한 실행/실패 전파 확인.
 - [x] 06f1ff0 청소 로그 보완의 독립 리뷰 PASS 수신. Identity 단위6·format/lint/typecheck 재실행 통과.
 
-- [ ] 유지보수 권고: Identity와 server의 진단 허용 코드 목록을 공유 상수로 공통화. 현재 동작 결함은 아니며 이번 Low 4건 수정 범위와 별도 후속으로 기록.
+- [x] 유지보수 권고: Identity와 server의 진단 허용 코드 목록 공통화. `@paperbird/server`의 변경 불가능한 내부 목록과 `safeDiagnosticCode`를 두 호출부가 공유하며 알 수 없는 값은 문자열화 없이 UNCLASSIFIED로 처리.
+
+### 2026-12-03 공통화·실제 연동 재확인
+
+- [x] server6·Identity6·Document11 단위23, 세 실행 단위 format/lint/typecheck/build 통과.
+- [x] 실제 API11·브라우저 후속9·프로필/스페이스 설정 저장 및 새로고침 재실행 통과.
+- [x] 프론트3960 유지, 최신 백엔드4010/4020 재시작. 페이지 현황은 `/pages`, 실제 가입·API 기능은 `/workspace`에서 확인.
+- [x] 실제 연결 화면과 프리뷰를 API 구현 현황 문서에 구분. 전체 프리뷰 전환·외부 서비스·운영 연결은 여전히 미완료.
+
+PR·push와 인프라/보안 폴더 수정 없음. 이번 공통화의 독립 리뷰는 별도로 요청한다.

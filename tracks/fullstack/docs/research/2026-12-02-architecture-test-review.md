@@ -154,3 +154,18 @@ Low 4건은 소스에 근거한 정적 지적이며 추가 브라우저/DB 장�
 독립 리뷰 `ctx_b0aa9d9ebe5e`는 06f1ff0에서 PASS를 보고했다. Identity 단위6·format/lint/typecheck 직접 통과. 허용 코드 또는 UNCLASSIFIED만 출력하는 로그, 비밀값 미출력, 분당1회 주기, 필수 consume 오류 전파를 확인했고 이전 로그 누락 Low는 해소됐다. build·웹/브라우저·rate-limit·실제 DB 장애 주입·프록시/다중 인스턴스는 이번 리뷰에서 미실행이다.
 
 새 Low는 Identity와 server에 중복된 허용 코드 목록을 공유 상수로 추출하라는 유지보수 권고다. 현재 동작 결함으로 판정된 것은 아니며 후속 체크리스트에 기록했다. 사용자 요청 Low 4건과 추가 로그 누락 수정은 이 판정으로 종료한다. 운영 프록시 출시 차단과 전체 API 미완료 범위는 바뀌지 않는다. 마지막 판정 이후에는 결과 문서만 갱신한다.
+
+## 2026-12-03 사용자 요청 — 진단 코드 공통화와 서버 연동 확인
+
+공용 패키지에 `safeDiagnosticCode(unknown)`를 추가했다. 8개 허용 코드는 변경 불가능한 내부 목록 하나로 관리하며 외부로 목록 자체를 노출하지 않는다. Identity와 공통 Errors 필터는 이 함수만 호출한다. 새 테스트는 허용 코드, 미허용 문자열·개행·null·숫자와 문자열화하면 예외가 발생하는 객체를 확인한다. 기존 필터/청소 로그 테스트도 그대로 통과한다.
+
+구현자 실행 결과:
+
+- server → Identity/Document 순으로 build 통과. 세 단위 format·lint·typecheck와 test23(server6/Identity6/Document11) 통과.
+- 최신 백엔드 빌드로 로컬 launcher 재시작. 기존 웹3960·MySQL 데이터를 유지했다.
+- `node apps/document/scripts/check-api-flow.mjs`: 실제 API11 통과.
+- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-review-followup.mjs`: Chrome9 통과, runtime 오류 없음.
+- 같은 NODE_PATH의 `apps/web/scripts/check-settings.mjs`: 프로필·스페이스·보고서 수신 설정 저장/새로고침, 세션 조회 실패 시 초안 유지 통과. 캡처는 `/tmp/pb-ux/settings/`.
+- `/`, `/pages`, `/workspace`, `/me`와 Identity 세션 응답 확인. Document는 익명 접근을 차단한다.
+
+브라우저 검사와 API 검사는 고유 로컬 테스트 계정을 만든다. 테스트 계정은 로컬 DB에 남으며 API 검사의 공간은 논리 삭제된다. 이번 변경은 프론트 소스를 수정하지 않아 웹 빌드/전체144페이지/rate-limit 부하/실제 DB 장애/운영 프록시를 재검사하지 않았다. 전체 화면 API 전환과 외부 서비스는 여전히 미완료이며 [기능별 현황](../design/2026-12-02-api-implementation-status.md)에 주소와 제한을 갱신했다. 공통화에 대한 독립 판정은 별도 리뷰로 구분한다.

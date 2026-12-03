@@ -212,3 +212,10 @@
 - `06f1ff0` 독립 리뷰 `ctx_b0aa9d9ebe5e` PASS 수신. Identity 단위6·format/lint/typecheck 직접 통과, 로그 누락 지적 해소. 이번 리뷰의 build·실제 DB 장애·웹/부하 검사는 미실행이며 이전 실행 결과와 구분한다.
 - 사용자 요청 Low 4건과 추가 청소 로그 누락 수정·커밋·독립 리뷰를 완료했다. 신규 Low는 진단 허용 코드 목록 공통화 권고(정적 판단, 현재 동작 결함 아님)로 체크리스트에 별도 기록했다.
 - 마지막 결과 수신 후 변경은 문서뿐이다. 구현 승인 SHA는 `06f1ff0`. 프록시 IP 운영 출시 차단 및 전체 API 미완료 상태는 유지한다. PR·push·인프라/보안 폴더 변경 없음.
+
+## 2026-12-03 진단 코드 공통화 및 실행 상태 재확인 (#27)
+
+- 사용자 요청으로 진단 코드 8개의 목록과 안전한 변환을 `@paperbird/server`의 `safeDiagnosticCode`에 모았다. Identity 청소 경고와 공통 오류 필터에서 사용하며 로그 형식·인증 제한·HTTP 계약은 유지한다.
+- server/Identity/Document format·lint·typecheck·build 및 단위23(server6/Identity6/Document11) 통과. 실제 API11·브라우저 후속9·설정 저장/새로고침을 다시 통과했다.
+- 웹3960은 유지하고 최신 Identity4010·Document4020을 실행했다. 실제 서버 기능은 `/workspace`, 시안 확인은 `/pages`를 사용한다. 홈·칸반·갤러리 등 기존 프리뷰의 서버 전환은 끝나지 않았다. [주소와 기능별 현황](design/2026-12-02-api-implementation-status.md).
+- 프록시 원본 IP 출시 차단·외부 서비스 미완료 상태는 유지한다. PR·push·인프라/보안 폴더 변경 없음. 공통화 커밋의 독립 리뷰는 대기한다.

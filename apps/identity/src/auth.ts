@@ -12,6 +12,7 @@ import {
   cookie,
   fail,
   origin,
+  safeDiagnosticCode,
   type Sql,
   type Principal,
 } from '@paperbird/server';
@@ -56,23 +57,7 @@ export class Identity implements OnModuleDestroy {
           error && typeof error === 'object' && 'code' in error
             ? error.code
             : undefined;
-        // Keep the same allowlist as the server request diagnostics.
-        const safe =
-          typeof code === 'string' &&
-          [
-            'ECONNREFUSED',
-            'ECONNRESET',
-            'ETIMEDOUT',
-            'PROTOCOL_CONNECTION_LOST',
-            'ER_CON_COUNT_ERROR',
-            'ER_SERVER_SHUTDOWN',
-            'ER_BAD_FIELD_ERROR',
-            'ER_NO_SUCH_TABLE',
-          ].includes(code);
-        console.warn(
-          'Auth rate cleanup deferred',
-          safe ? code : 'UNCLASSIFIED',
-        );
+        console.warn('Auth rate cleanup deferred', safeDiagnosticCode(code));
       }
     }
     await this.rateLimit.consume('auth-ip', digest(req.ip ?? 'unknown'));
