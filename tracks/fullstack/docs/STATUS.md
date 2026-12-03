@@ -1,5 +1,11 @@
 # fullstack STATUS
 
+## 2026-12-03 이메일 인증 UI 재리뷰 완료
+
+- 구현 `06aa2cc`의 독립 재리뷰 `ctx_8dfdf9c982fc` PASS. 이전 Medium1·Low3 모두 해소, 신규 지적 없음.
+- 리뷰어 직접 실행: 웹 format/lint/tsc/test68, motion-followup5·motion5·recovery6, 추가 mock 경계8개 모두 통과. build·실제 로컬 API·회사 가입 전수·Identity/Document·Safari/Firefox·실제 Gmail 발송은 이번 독립 리뷰에서 미실행이다. [상세 기록](research/2026-12-03-email-verification-motion.md).
+- 리뷰 수신 후에는 기록 문서만 변경했다. 인증 UI 구현·재리뷰를 완료했고 웹3960에서 확인할 수 있다. 실제 Gmail 발송과 Google 로그인은 기존 미완료 범위이며 PR/원격/인프라/보안 파일은 변경하지 않았다.
+
 ## 2026-12-03 이메일 인증 UI 리뷰 보완
 
 - 2f3b0c8 독립 리뷰는 Medium1·Low3으로 FAIL. 인증 진입 전 서버 상태 재사용, 조회 오류 복구, 알아보기 대상, 숫자칸 재클릭 교체, 성공 선택 표시를 수정했다.

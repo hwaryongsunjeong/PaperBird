@@ -37,3 +37,9 @@ DB/API 계약·서비스 구현·인프라·보안 폴더는 수정하지 않았
 4. disabled 숫자칸의 선택 배경을 투명하게 바꿔 성공 시 여섯 칸 모두 회색으로 보이게 했다. 390px 순차 입력 성공 캡처를 다시 열어 확인했다.
 
 웹 format/lint/typecheck/test68/build 모두 exit0. `check-email-motion-followup.mjs` 5그룹은 수정 전 모두 실패, 수정 후 모두 통과했다. 기존 motion5·recovery6도 재실행 통과했으며 모두 API mock이라 인증 제한을 소비하지 않는다. 실제 로컬 API `check-email-ui.mjs` 4그룹도 통과했다. 이번 후속에서 실제 회사 가입 전수·Identity/Document·Gmail 검사는 재실행하지 않았다. 커밋 후 재리뷰를 요청한다.
+
+## 06aa2cc 독립 재리뷰 결과
+
+`ctx_8dfdf9c982fc` VERDICT PASS. 이전 Medium1·Low3 해소, 신규 지적 없음. 리뷰어가 웹 format/lint/tsc/test68, motion-followup5·motion5·recovery6을 직접 통과했다. 추가 mock8개에서는 상태 조회 중 이탈, 연속 클릭, 다른 이메일·만료 증명, 실패 상태의 재발송 대기, focus 후 발송/번호 오류 유지, 중복 문구와 숫자 재입력을 확인했다.
+
+리뷰어는 성공 캡처를 다시 열어 여섯 숫자칸의 회색 표시를 확인했다. build·실제 로컬 API·회사 가입 전수·Identity/Document·Safari/Firefox·실제 모바일 키보드·Gmail 발송은 이번 리뷰에서 실행하지 않았으며 구현자 검사와 구분한다. 상세 보고는 `/tmp/pb27-motion-followup-review/report.md`다. 결과 수신 후 변경은 기록 문서뿐이다.
