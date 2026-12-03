@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, X } from 'lucide-react';
 import { useStored } from '@/features/workspace/model/useStored';
@@ -12,7 +14,7 @@ const thinking = [
   '오목이가 서가를 살펴보고 있어요..',
 ];
 type Message = { id: string; role: 'user' | 'assistant'; text: string };
-export function OmokChat({
+function PreviewOmokChat({
   open,
   onClose,
   space,
@@ -176,5 +178,34 @@ export function OmokChat({
         {profile && <OmokProfileSheet onClose={() => setProfile(false)} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+export function OmokChat(props: React.ComponentProps<typeof PreviewOmokChat>) {
+  const product = useProduct();
+  return product ? (
+    <Dialog
+      open={props.open}
+      onOpenChange={(v) => {
+        if (!v) props.onClose();
+      }}
+    >
+      <DialogContent className="floatingOmokChat">
+        <DialogTitle>오목이</DialogTitle>
+        <div className="floatingOmokWelcome">
+          <span className="omokAvatar" />
+          <h2>문서 답변 서비스를 준비하고 있어요</h2>
+          <p>
+            AI 답변이 연결되기 전에는 통합 검색에서 접근 가능한 문서의 제목과
+            본문을 찾아볼 수 있어요.
+          </p>
+          <Link className="underline" href="/search" onClick={props.onClose}>
+            문서 검색으로 이동
+          </Link>
+        </div>
+      </DialogContent>
+    </Dialog>
+  ) : (
+    <PreviewOmokChat {...props} />
   );
 }

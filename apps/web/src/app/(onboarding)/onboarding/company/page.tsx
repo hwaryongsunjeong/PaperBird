@@ -1,4 +1,8 @@
 'use client';
+import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
+import { useSession } from '@/features/auth/api/session';
+import { api, type Account } from '@/lib/api/client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -10,6 +14,9 @@ import { AuthLeaveDialog } from '@/features/auth/components/AuthControls';
 
 export default function Page() {
   const router = useRouter();
+  const signup = useSignupDraft();
+  const session = useSession(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const [leave, setLeave] = useState(false);
@@ -27,10 +34,10 @@ export default function Page() {
         <>
           회사를 만들면
           <br />
-          임원이 돼요
+          관리자가 돼요
         </>
       }
-      detail="관리자 계정은 회사를 만든 뒤에 추가할 수 있어요."
+      detail="관리자는 팀의 구성원과 스페이스를 관리해요."
       title="회사 만들기"
       description="우리 팀이 함께 쓸 회사 공간을 만들어요."
     >
@@ -38,8 +45,9 @@ export default function Page() {
         method="post"
         noValidate
         onChange={() => setDirty(true)}
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
+          if (busy || !signup.draft) return;
           const data = new FormData(e.currentTarget);
           const name = String(data.get('company')).trim();
           const field = e.currentTarget.elements.namedItem(
@@ -51,31 +59,26 @@ export default function Page() {
             field.focus();
             return;
           }
+          setBusy(true);
           try {
-            const saved: unknown = JSON.parse(
-              sessionStorage.getItem('pb-company-names') ?? '[]',
-            );
-            const names: string[] = Array.isArray(saved)
-              ? saved.filter(
-                  (value): value is string => typeof value === 'string',
-                )
-              : [];
-            if (names.includes(name)) {
-              setError('이미 사용 중인 회사 이름이에요.');
-              field.focus();
-              return;
-            }
-            sessionStorage.setItem(
-              'pb-company-names',
-              JSON.stringify([...names, name]),
-            );
-          } catch {
+            const current = await api<Account>('identity', '/auth/me');
+            await api('identity', '/auth/signup', {
+              method: 'POST',
+              csrf: current.csrfToken,
+              body: { ...signup.draft, companyName: name },
+            });
+            signup.setDraft(null);
+            await session.refresh();
+            router.push('/onboarding/space');
+          } catch (error) {
             setSaveError(
-              '회사 정보를 저장하지 못했어요. 입력값을 유지했으니 다시 시도해 주세요.',
+              error instanceof Error
+                ? error.message
+                : '회사를 만들지 못했어요.',
             );
-            return;
+          } finally {
+            setBusy(false);
           }
-          router.push('/onboarding/space');
         }}
       >
         <FormField id="company" label="회사 이름" error={error}>
@@ -95,40 +98,24 @@ export default function Page() {
             aria-describedby={error ? 'company-message' : undefined}
           />
         </FormField>
-        <fieldset className="pb-company-page-sizes">
-          <legend>회사 규모</legend>
-          <div>
-            {['1–10명', '11–50명', '51–200명', '200명+'].map((label) => (
-              <label key={label}>
-                <input
-                  type="radio"
-                  name="size"
-                  value={label}
-                  defaultChecked={label === '11–50명'}
-                />
-                {label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <FormField id="title" label="내 직함">
-          <Input
-            id="title"
-            name="title"
-            placeholder="대표"
-            autoComplete="organization-title"
-          />
-        </FormField>
         <p className="pb-company-page-notice">
-          회사를 만든 사람이 임원이 돼요. 임원이 관리자 계정을 하나 추가하면, 그
-          관리자가 팀원을 초대할 수 있어요.
+          회사를 만든 계정은 관리자예요. 문서를 작성할 팀원을 초대하고 역할을
+          배정해 주세요.
         </p>
+        {!signup.draft && (
+          <p role="alert">
+            가입 정보를 다시 입력해 주세요. 비밀번호는 새로고침 후 보관되지
+            않아요. <Link href="/signup">회원가입으로</Link>
+          </p>
+        )}
         {saveError && (
           <p className="authFormError" role="alert">
             {saveError}
           </p>
         )}
-        <Button type="submit">회사 만들기</Button>
+        <Button type="submit" disabled={busy || !signup.draft}>
+          {busy ? '회사 만드는 중…' : '회사 만들기'}
+        </Button>
       </form>
       <AuthLeaveDialog
         open={leave}

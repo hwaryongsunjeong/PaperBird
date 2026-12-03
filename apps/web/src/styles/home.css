@@ -285,8 +285,13 @@
     }
     .profile > .wide {
       min-width: 0;
+      flex: 1;
+      overflow: hidden;
     }
     .profile small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-size: var(--pb-font-12);
       line-height: 16px;
       white-space: nowrap;

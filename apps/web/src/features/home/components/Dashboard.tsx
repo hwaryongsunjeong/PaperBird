@@ -1,4 +1,5 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Bell } from 'lucide-react';
@@ -20,6 +21,7 @@ export function Dashboard({
   sample?: boolean;
   state?: HomeState;
 }) {
+  const product = useProduct();
   const spaces = useHomeSpaces(sample, sample && state === 'empty');
   const [profile] = useStored('profile', {
     name: '이승열',
@@ -49,7 +51,10 @@ export function Dashboard({
   return (
     <AppFrame spaces={spaces} base={base} sample={sample} home>
       <div className="homeV3">
-        <h1>어서오세요, {profile.name || '이승열'}님</h1>
+        <h1>
+          어서오세요, {product?.account.user?.name || profile.name || '이승열'}
+          님
+        </h1>
         <SpaceFolders spaces={spaces} sample={sample} />
         <div className="homeV3Columns">
           <section className="homeV3Recent">
@@ -103,7 +108,15 @@ export function Dashboard({
                 <div>
                   {spaces.length > 0 && (
                     <Button asChild variant="outline">
-                      <Link href={base + '/templates'}>템플릿 둘러보기</Link>
+                      <Link
+                        href={
+                          product && !product.spaces.length
+                            ? '/spaces/new'
+                            : base + '/templates'
+                        }
+                      >
+                        템플릿 둘러보기
+                      </Link>
                     </Button>
                   )}
                   <Button onClick={() => setPicker(true)}>

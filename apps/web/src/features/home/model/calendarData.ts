@@ -5,6 +5,11 @@ export type CalendarEvent = {
   title: string;
   kind: 'report' | 'review' | 'team';
   space: string;
+  spaceId?: string;
+  version?: number;
+  authorId?: string;
+  documentId?: string | null;
+  durationMs?: number;
 };
 export const eventKinds = {
   report: { name: '주간 보고', color: '#7a1f2e', background: '#f6e7ea' },
@@ -87,4 +92,20 @@ export function monthDays(month: Date) {
     (_, i) =>
       new Date(first.getFullYear(), first.getMonth(), first.getDate() + i),
   );
+}
+
+export function calendarEvents(
+  events: import('@/features/workspace/model/ProductProvider').ServerEvent[],
+  spaces: { id: string; name: string }[],
+): CalendarEvent[] {
+  return events.map((e) => {
+    const start = new Date(e.startsAt);
+    return {
+      ...e,
+      date: dateKey(start),
+      time: `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`,
+      space: spaces.find((s) => s.id === e.spaceId)?.name ?? '',
+      durationMs: new Date(e.endsAt).getTime() - start.getTime(),
+    };
+  });
 }

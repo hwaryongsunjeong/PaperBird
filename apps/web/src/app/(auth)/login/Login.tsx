@@ -1,4 +1,6 @@
 'use client';
+import { api, type Account } from '@/lib/api/client';
+import { useSession } from '@/features/auth/api/session';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
   AuthBrand,
@@ -30,6 +32,8 @@ export function Login({
 }) {
   const ready = useSyncExternalStore(subscribe, clientReady, serverReady);
   const router = useRouter();
+  const session = useSession(false);
+  const [serverError, setServerError] = useState('');
   const [errors, setErrors] = useState({
     email: preview === 'invalid' ? '이메일 주소를 확인해 주세요.' : '',
     password: '',
@@ -53,22 +57,32 @@ export function Login({
       return;
     }
     setBusy(true);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setBusy(false);
-    if (preview === 'server') {
-      setFailed(true);
-      password.value = '';
-      return;
-    }
-    // This local marker only drives the invitation preview, never API access.
+    setServerError('');
     try {
-      sessionStorage.setItem('pb-auth-preview-signed-in', 'true');
-      if (invitation)
-        sessionStorage.setItem('pb-auth-preview-invite', invitation);
-    } catch {
-      /* Navigation remains available when preview storage is blocked. */
+      if (preview) {
+        if (preview === 'server' || preview === 'invalid') setFailed(true);
+        return;
+      }
+      const current = await api<Account>('identity', '/auth/me');
+      await api('identity', '/auth/login', {
+        method: 'POST',
+        csrf: current.csrfToken,
+        body: { email: email.value.trim(), password: password.value },
+      });
+      await session.refresh();
+      password.value = '';
+      router.push(
+        invitation ? '/invite/' + encodeURIComponent(invitation) : '/',
+      );
+    } catch (error) {
+      setServerError(
+        error instanceof Error
+          ? error.message
+          : '로그인하지 못했어요. 다시 시도해 주세요.',
+      );
+    } finally {
+      setBusy(false);
     }
-    router.push('/');
   }
   return (
     <Layout>
@@ -98,6 +112,11 @@ export function Login({
             <h1>다시 만나서 반가워요</h1>
             <p>회사 이메일로 로그인해 주세요.</p>
           </header>
+          {serverError && (
+            <p className="pb-login-login-errortext" role="alert">
+              {serverError}
+            </p>
+          )}
           {failed && (
             <p className="pb-login-login-errortext" role="alert">
               이메일 또는 비밀번호가 맞지 않아요
@@ -116,7 +135,7 @@ export function Login({
                   id={id}
                   name={id}
                   type={id}
-                  disabled={!ready}
+                  disabled={!ready || busy}
                   required
                   autoComplete={
                     id === 'email' ? 'username' : 'current-password'

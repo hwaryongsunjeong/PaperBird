@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { api } from '@/lib/api/client';
 import { useEffect, useRef, useState } from 'react';
 import { Info, LoaderCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +23,8 @@ export function InviteMembers({
   onClose: () => void;
   onSuccess: () => void;
 }) {
+  const product = useProduct();
+  const [links, setLinks] = useState<{ email: string; url: string }[]>([]);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -45,13 +49,14 @@ export function InviteMembers({
       className="memberInviteDialog sm:max-w-[560px]"
       title="구성원 초대"
       open
-      onOpenChange={(open) => !open && onClose()}
+      onOpenChange={(open) => !open && !sending && onClose()}
     >
       <form
         className="inviteForm memberInviteForm"
         noValidate
         onSubmit={async (e) => {
           e.preventDefault();
+          if (sending) return;
           const form = e.currentTarget;
           const all = draft.trim() ? add(draft) : emails;
           if (!all.length || all.some((email) => !validEmail(email))) {
@@ -65,6 +70,38 @@ export function InviteMembers({
           }
           const data = new FormData(form);
           setSending(true);
+          if (product?.space) {
+            setError('');
+            try {
+              for (const email of all) {
+                const result = await api<{ token: string }>(
+                  'identity',
+                  `/companies/${product.space.companyId}/invites`,
+                  {
+                    method: 'POST',
+                    csrf: product.account.csrfToken,
+                    body: {
+                      email,
+                      role: data.get('role') === '팀장' ? 'leader' : 'member',
+                      spaceIds: spaces,
+                    },
+                  },
+                );
+                setLinks((current) => [
+                  ...current,
+                  { email, url: location.origin + '/invite/' + result.token },
+                ]);
+                setEmails((current) => current.filter((v) => v !== email));
+              }
+            } catch (e) {
+              setError(
+                e instanceof Error ? e.message : '초대 링크를 만들지 못했어요.',
+              );
+            } finally {
+              setSending(false);
+            }
+            return;
+          }
           await new Promise((resolve) => setTimeout(resolve, 250));
           if (!active.current) return;
           if (
@@ -86,127 +123,164 @@ export function InviteMembers({
         <p className="muted">
           초대할 팀원의 이메일과 역할, 참여할 스페이스를 정해 주세요.
         </p>
-        <label className="field" htmlFor="invite-email">
-          이메일
-        </label>
-        <div
-          className="inviteEmailBox"
-          onClick={(e) => {
-            if (e.target === e.currentTarget)
-              e.currentTarget.querySelector('input')?.focus();
-          }}
-        >
-          {emails.map((email) => (
-            <span
-              className="inviteEmailChip"
-              data-invalid={!validEmail(email)}
-              key={email}
-            >
-              {email}
-              <button
-                type="button"
-                aria-label={email + ' 제거'}
-                onClick={() => {
-                  setEmails(emails.filter((s) => s !== email));
-                  setError('');
-                }}
+        <fieldset disabled={sending}>
+          <label className="field" htmlFor="invite-email">
+            이메일
+          </label>
+          <div
+            className="inviteEmailBox"
+            onClick={(e) => {
+              if (e.target === e.currentTarget)
+                e.currentTarget.querySelector('input')?.focus();
+            }}
+          >
+            {emails.map((email) => (
+              <span
+                className="inviteEmailChip"
+                data-invalid={!validEmail(email)}
+                key={email}
               >
-                <X size={12} />
-              </button>
-            </span>
-          ))}
-          <input
-            id="invite-email"
-            name="emails"
-            autoComplete="off"
-            inputMode="email"
-            value={draft}
-            placeholder="이메일을 입력하고 Enter"
-            aria-invalid={emails.some((email) => !validEmail(email))}
-            aria-describedby="invite-email-help"
-            onChange={(e) => {
-              const value = e.target.value;
-              if (/[,\s]$/.test(value)) add(value);
-              else {
-                setDraft(value);
-                setError('');
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                if (draft.trim()) add(draft);
-              }
-              if (e.key === 'Backspace' && !draft)
-                setEmails(emails.slice(0, -1));
-            }}
-            onBlur={() => draft.trim() && add(draft)}
-          />
-        </div>
-        <small id="invite-email-help">
-          여러 명을 한 번에 초대할 수 있어요.
-        </small>
-        <fieldset className="roleChoices">
-          <legend>역할</legend>
-          {['직원', '팀장'].map((role, i) => (
-            <label key={role}>
-              <input
-                type="radio"
-                name="role"
-                value={role}
-                defaultChecked={!i}
-              />
-              {role}
-            </label>
-          ))}
-        </fieldset>
-        <small>임원과 관리자 역할은 초대로 지정할 수 없어요.</small>
-        <fieldset className="spaceChoices">
-          <legend>참여할 스페이스</legend>
-          {(sampleIds.includes(space) ? sampleIds : [space]).map((id, i) => (
-            <label key={id}>
-              <Initial
-                name={sampleName(id)}
-                color={
-                  [
-                    'var(--pb-text-secondary)',
-                    'var(--pb-avatar-jeong)',
-                    'var(--pb-avatar-kim)',
-                  ][i % 3]
+                {email}
+                <button
+                  type="button"
+                  aria-label={email + ' 제거'}
+                  onClick={() => {
+                    setEmails(emails.filter((s) => s !== email));
+                    setError('');
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+            <input
+              id="invite-email"
+              name="emails"
+              autoComplete="off"
+              inputMode="email"
+              value={draft}
+              placeholder="이메일을 입력하고 Enter"
+              aria-invalid={emails.some((email) => !validEmail(email))}
+              aria-describedby="invite-email-help"
+              onChange={(e) => {
+                const value = e.target.value;
+                if (/[,\s]$/.test(value)) add(value);
+                else {
+                  setDraft(value);
+                  setError('');
                 }
-                small
-              />
-              {sampleName(id)}
-              <Checkbox
-                checked={spaces.includes(id)}
-                onCheckedChange={(checked) =>
-                  setSpaces(
-                    checked === true
-                      ? [...spaces, id]
-                      : spaces.filter((s) => s !== id),
-                  )
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (draft.trim()) add(draft);
                 }
+                if (e.key === 'Backspace' && !draft)
+                  setEmails(emails.slice(0, -1));
+              }}
+              onBlur={() => draft.trim() && add(draft)}
+            />
+          </div>
+          <small id="invite-email-help">
+            여러 명을 한 번에 초대할 수 있어요.
+          </small>
+          <fieldset className="roleChoices">
+            <legend>역할</legend>
+            {['직원', '팀장'].map((role, i) => (
+              <label key={role}>
+                <input
+                  type="radio"
+                  name="role"
+                  value={role}
+                  defaultChecked={!i}
+                />
+                {role}
+              </label>
+            ))}
+          </fieldset>
+          <small>임원과 관리자 역할은 초대로 지정할 수 없어요.</small>
+          <fieldset className="spaceChoices">
+            <legend>참여할 스페이스</legend>
+            {(product
+              ? product.spaces
+                  .filter((s) => s.companyId === product.space?.companyId)
+                  .map((s) => s.id)
+              : sampleIds.includes(space)
+                ? sampleIds
+                : [space]
+            ).map((id, i) => (
+              <label key={id}>
+                <Initial
+                  name={
+                    product?.spaces.find((s) => s.id === id)?.name ??
+                    sampleName(id)
+                  }
+                  color={
+                    [
+                      'var(--pb-text-secondary)',
+                      'var(--pb-avatar-jeong)',
+                      'var(--pb-avatar-kim)',
+                    ][i % 3]
+                  }
+                  small
+                />
+                {product?.spaces.find((s) => s.id === id)?.name ??
+                  sampleName(id)}
+                <Checkbox
+                  checked={spaces.includes(id)}
+                  onCheckedChange={(checked) =>
+                    setSpaces(
+                      checked === true
+                        ? [...spaces, id]
+                        : spaces.filter((s) => s !== id),
+                    )
+                  }
+                />
+              </label>
+            ))}
+          </fieldset>
+          {!product && (
+            <Field name="메시지 (선택)">
+              <textarea
+                name="message"
+                placeholder="함께 일하게 되어 반가워요! 아래 링크로 참여해 주세요."
               />
-            </label>
-          ))}
+            </Field>
+          )}
+          <p className="inviteExpiry">
+            <Info size={16} />
+            초대 링크는 7일 동안 유효해요. 만료되면 다시 보낼 수 있어요.
+          </p>
         </fieldset>
-        <Field name="메시지 (선택)">
-          <textarea
-            name="message"
-            placeholder="함께 일하게 되어 반가워요! 아래 링크로 참여해 주세요."
-          />
-        </Field>
-        <p className="inviteExpiry">
-          <Info size={16} />
-          초대 링크는 7일 동안 유효해요. 만료되면 다시 보낼 수 있어요.
-        </p>
+        {product && (
+          <p>
+            초대 링크를 생성한 뒤 팀원에게 직접 전달해 주세요. 이메일은 자동
+            발송되지 않아요.
+          </p>
+        )}
+        {links.map((link, i) => (
+          <label className="field" key={link.email + i}>
+            {link.email}
+            <input
+              readOnly
+              value={link.url}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label={link.email + ' 초대 링크'}
+            />
+          </label>
+        ))}
         {error && (
           <p className="managementError" role="alert">
             {error}
           </p>
         )}
         <div className="actions">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={sending}
+            onClick={onClose}
+          >
             취소
           </Button>
           <Button
@@ -216,7 +290,8 @@ export function InviteMembers({
             {sending ? (
               <LoaderCircle className="animate-spin" size={16} />
             ) : null}
-            초대 메일 보내기{emails.length ? ` (${emails.length}명)` : ''}
+            {product ? '초대 링크 만들기' : '초대 메일 보내기'}
+            {emails.length ? ` (${emails.length}명)` : ''}
           </Button>
         </div>
       </form>

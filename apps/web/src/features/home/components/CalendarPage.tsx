@@ -1,4 +1,7 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { calendarEvents } from '@/features/home/model/calendarData';
+import { api } from '@/lib/api/client';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { AppFrame } from '@/features/home/components/AppFrame';
@@ -21,6 +24,8 @@ export function CalendarPage({
   sample?: boolean;
   initialDate?: string;
 }) {
+  const product = useProduct();
+  const [busy, setBusy] = useState(false);
   const spaces = useHomeSpaces(sample);
   const valid =
     initialDate &&
@@ -33,7 +38,7 @@ export function CalendarPage({
       : new Date();
   const [month, setMonth] = useState(start),
     [selected, select] = useState(dateKey(start));
-  const [events, save] = useStored<CalendarEvent[]>(
+  const [localEvents, save] = useStored<CalendarEvent[]>(
     sample ? 'calendar-preview' : 'calendar',
     sample ? calendarSeed : [],
   );
@@ -44,6 +49,65 @@ export function CalendarPage({
   ]);
   const [draft, setDraft] = useState<CalendarEvent | null>(null),
     [error, setError] = useState('');
+  const events = product
+    ? calendarEvents(product.events, product.spaces)
+    : localEvents;
+  const editable =
+    !product ||
+    !draft?.version ||
+    draft.authorId === product.account.user?.id ||
+    product.spaces.find((s) => s.id === draft.spaceId)?.role === 'admin';
+  async function persist(remove = false) {
+    if (!draft || busy || !editable) return;
+    if (!draft.title.trim()) {
+      setError('일정 제목을 입력해 주세요.');
+      return;
+    }
+    if (!product) {
+      const ok = save((current) => [
+        ...current.filter((e) => e.id !== draft.id),
+        ...(remove ? [] : [{ ...draft, title: draft.title.trim() }]),
+      ]);
+      if (ok) setDraft(null);
+      else setError('저장하지 못했어요. 다시 시도해 주세요.');
+      return;
+    }
+    if (!draft.spaceId) {
+      setError('스페이스를 선택해 주세요.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const start = new Date(draft.date + 'T' + draft.time);
+      await api(
+        'document',
+        `/spaces/${draft.spaceId}/events${draft.version ? '/' + draft.id : ''}`,
+        {
+          method: remove ? 'DELETE' : draft.version ? 'PATCH' : 'POST',
+          csrf: product.account.csrfToken,
+          body: remove
+            ? { version: draft.version }
+            : {
+                title: draft.title.trim(),
+                startsAt: start.toISOString(),
+                endsAt: new Date(
+                  start.getTime() + (draft.durationMs ?? 3600000),
+                ).toISOString(),
+                kind: draft.kind,
+                documentId: draft.documentId ?? null,
+                ...(draft.version ? { version: draft.version } : {}),
+              },
+        },
+      );
+      setDraft(null);
+      await product.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '저장하지 못했어요.');
+    } finally {
+      setBusy(false);
+    }
+  }
   const shown = events.filter((e) => filters.includes(e.kind));
   const dayEvents = shown
     .filter((e) => e.date === selected)
@@ -127,6 +191,7 @@ export function CalendarPage({
                     title: '',
                     kind: 'team',
                     space: '',
+                    spaceId: product?.space?.id ?? product?.spaces[0]?.id,
                   });
                 }}
               >
@@ -201,30 +266,18 @@ export function CalendarPage({
       <WorkspaceDialog
         open={!!draft}
         onOpenChange={(v) => {
-          if (!v) setDraft(null);
+          if (!v && !busy) setDraft(null);
         }}
         title="일정"
       >
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!draft) return;
-            if (!draft.title.trim()) {
-              setError('일정 제목을 입력해 주세요.');
-              return;
-            }
-            if (
-              save((current) => [
-                ...current.filter((e) => e.id !== draft.id),
-                { ...draft, title: draft.title.trim() },
-              ])
-            )
-              setDraft(null);
-            else setError('저장하지 못했어요. 다시 시도해 주세요.');
+            void persist();
           }}
         >
           {draft && (
-            <div className="calendarForm">
+            <fieldset className="calendarForm" disabled={busy || !editable}>
               <label>
                 제목
                 <input
@@ -272,12 +325,30 @@ export function CalendarPage({
               </label>
               <label>
                 스페이스·대상
-                <input
-                  value={draft.space}
-                  onChange={(e) =>
-                    setDraft({ ...draft, space: e.target.value })
-                  }
-                />
+                {product ? (
+                  <select
+                    required
+                    disabled={!!draft.version}
+                    value={draft.spaceId ?? ''}
+                    onChange={(e) =>
+                      setDraft({ ...draft, spaceId: e.target.value })
+                    }
+                  >
+                    <option value="">스페이스 선택</option>
+                    {product.spaces.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={draft.space}
+                    onChange={(e) =>
+                      setDraft({ ...draft, space: e.target.value })
+                    }
+                  />
+                )}
               </label>
               {error && <p role="alert">{error}</p>}
               <div>
@@ -285,23 +356,16 @@ export function CalendarPage({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => {
-                      if (
-                        save((current) =>
-                          current.filter((e) => e.id !== draft.id),
-                        )
-                      )
-                        setDraft(null);
-                      else setError('삭제하지 못했어요.');
-                    }}
+                    onClick={() => void persist(true)}
                   >
                     삭제
                   </Button>
                 )}
-                <Button type="submit">저장</Button>
+                <Button type="submit">{busy ? '저장 중…' : '저장'}</Button>
               </div>
-            </div>
+            </fieldset>
           )}
+          {!editable && <p>일정 작성자 또는 관리자만 수정할 수 있어요.</p>}
         </form>
       </WorkspaceDialog>
     </AppFrame>

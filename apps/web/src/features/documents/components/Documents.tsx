@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { ServerDocumentPage } from './ServerDocumentPage';
 import { DocumentView } from '@/features/documents/components/DocumentView';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
@@ -602,6 +604,14 @@ function DocumentContent({
 }
 
 export function Documents(props: Parameters<typeof DocumentContent>[0]) {
+  const product = useProduct();
+  if (product)
+    return (
+      <ServerDocumentPage
+        key={product.account.user!.id + '/' + props.space + '/' + props.id}
+        {...props}
+      />
+    );
   if (!props.edit)
     return (
       <DocumentView

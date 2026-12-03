@@ -249,7 +249,7 @@ export function ServerSettings({
     >
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-background px-5 py-4 md:px-9">
         <Link
-          href="/workspace"
+          href="/"
           className="flex items-center gap-2 text-sm text-foreground"
         >
           <ArrowLeft className="size-4 shrink-0" />
@@ -571,7 +571,7 @@ export function ServerSettings({
               );
               setDeleted(true);
               setDeleteOpen(false);
-              router.replace('/workspace');
+              router.replace('/');
             }, true);
           }}
         >

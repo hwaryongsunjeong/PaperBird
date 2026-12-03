@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { api, type CatalogItem } from '@/lib/api/client';
 import { findIndustryTemplate } from '@/features/catalog/model/industryTemplates';
 import { Button } from '@/components/ui/button';
 import { useStored } from '@/features/workspace/model/useStored';
@@ -48,8 +50,53 @@ export function Library({
   kind: 'templates' | 'blocks';
   initialQuery: string;
 }) {
+  const [mutationError, setMutationError] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const template = kind === 'templates';
-  const [custom, saveCustom] = useCustomTemplates(space, kind);
+  const product = useProduct();
+  const [localCustom, saveLocal] = useCustomTemplates(space, kind);
+  const remoteItems = product ? product[kind] : [];
+  const custom = product
+    ? remoteItems.map((item) => ({
+        id: item.id,
+        serverVersion: item.version,
+        kind: (template ? 'template' : 'block') as 'template' | 'block',
+        name: item.name,
+        description: item.description,
+        ...documentContent(item.content.blocks),
+      }))
+    : localCustom;
+  async function saveItem(item: CustomTemplate) {
+    if (!product)
+      return saveLocal([
+        ...localCustom.filter((entry) => entry.id !== item.id),
+        item,
+      ]);
+    const existing = remoteItems.find((entry) => entry.id === item.id);
+    const saved = await api<CatalogItem>(
+      'document',
+      `/spaces/${space}/${kind}` + (existing ? '/' + item.id : ''),
+      {
+        method: existing ? 'PATCH' : 'POST',
+        csrf: product.account.csrfToken,
+        body: {
+          name: item.name,
+          description: item.description,
+          category: existing?.category ?? '공통 업무',
+          content: {
+            schemaVersion: 1,
+            blocks: item.sections?.flatMap((section) => section.blocks) ?? [],
+          },
+          ...(existing
+            ? { version: item.serverVersion ?? existing.version }
+            : {}),
+        },
+      },
+    );
+    await product.refresh();
+    select(saved.id);
+    return true;
+  }
   const [draft, setDraft] = useState<CustomTemplate | null>(null);
   const [q, setQ] = useState(
     template
@@ -66,9 +113,8 @@ export function Library({
     template ? (findTemplate(initialQuery)?.id ?? '') : '',
   );
   const [initialSelection, setInitialSelection] = useState(initialQuery);
-  const initialCustom = template
-    ? customTemplate(custom, initialSelection)
-    : undefined;
+  const initialCustom =
+    template || product ? customTemplate(custom, initialSelection) : undefined;
   // Browser storage hydrates after SSR; resolve deep links by stable custom ID.
   if (initialCustom) {
     setInitialSelection('');
@@ -76,25 +122,37 @@ export function Library({
     setSearch(initialCustom.name);
     select(initialCustom.id);
   }
-  const [stars, setStars] = useStored<string[]>(
+  const [localStars, setStars] = useStored<string[]>(
     space + kind,
     space === 'demo' ? (template ? ['weekly-report'] : ['체크리스트']) : [],
   );
+  const stars = product
+    ? product.preferences.favorites
+        .filter((item) => item.spaceId === space && item.kind === kind)
+        .map((item) => item.id)
+    : localStars;
   const starIds = template
     ? stars.map(
         (value) => customTemplate(custom, value)?.id ?? templateId(value),
       )
     : stars;
-  const items = template
-    ? [
-        ...templateCatalog.map((item) => item.id),
-        ...custom.map((item) => item.id),
-      ]
-    : [...blocks, ...custom.map((item) => item.id)];
-  const [recentUsed, setRecentUsed] = useStored<string[]>(
+  const items = product
+    ? remoteItems.map((item) => item.id)
+    : template
+      ? [
+          ...templateCatalog.map((item) => item.id),
+          ...custom.map((item) => item.id),
+        ]
+      : [...blocks, ...custom.map((item) => item.id)];
+  const [localRecent, setRecentUsed] = useStored<string[]>(
     space + '/recent-' + kind,
     [],
   );
+  const recentUsed = product
+    ? product.preferences.recent
+        .filter((item) => item.spaceId === space && item.kind === kind)
+        .map((item) => item.id)
+    : localRecent;
   const previewId = chosen || (template ? 'weekly-report' : blocks[0]);
   const chosenCustom = customTemplate(custom, previewId);
   const nameOf = (id: string) =>
@@ -110,16 +168,24 @@ export function Library({
     if (selected === 'My Templates')
       return (
         template &&
-        (!!customTemplate(custom, id) ||
-          (space === 'demo' && findTemplate(id)?.author === '이승열'))
+        (product
+          ? remoteItems.find((item) => item.id === id)?.authorId ===
+            product.account.user!.id
+          : !!customTemplate(custom, id) ||
+            (space === 'demo' && findTemplate(id)?.author === '이승열'))
       );
 
     if (template && !['All', 'My Templates', '즐겨찾기'].includes(selected))
-      return (findIndustryTemplate(id)?.category ?? '공통 업무') === selected;
+      return (
+        (remoteItems.find((item) => item.id === id)?.category ??
+          findIndustryTemplate(id)?.category ??
+          '공통 업무') === selected
+      );
     return (
       template ||
       selected === '전체' ||
-      blockGroups[blocks.indexOf(id)] === selected
+      (remoteItems.find((item) => item.id === id)?.category ??
+        blockGroups[blocks.indexOf(id)]) === selected
     );
   };
   const filtered = items.filter(
@@ -196,12 +262,25 @@ export function Library({
     observer.observe(target);
     return () => observer.disconnect();
   }, [pageKey, visibleCount, filtered.length]);
-  const toggleStar = (id: string) =>
+  const toggleStar = (id: string) => {
+    if (product) {
+      void product.savePreferences((current) => ({
+        favorites: current.favorites.some(
+          (e) => e.spaceId === space && e.kind === kind && e.id === id,
+        )
+          ? current.favorites.filter(
+              (e) => !(e.spaceId === space && e.kind === kind && e.id === id),
+            )
+          : [...current.favorites, { spaceId: space, kind, id }],
+      }));
+      return;
+    }
     setStars(
       starIds.includes(id)
         ? starIds.filter((value) => value !== id)
         : [...starIds, id],
     );
+  };
   function choose(id: string) {
     setInitialSelection('');
     select(id);
@@ -213,6 +292,7 @@ export function Library({
   function newTemplate() {
     setDraft({
       id: 'custom:' + crypto.randomUUID(),
+      kind: template ? 'template' : 'block',
       name: '',
       description: '',
       body: '',
@@ -261,6 +341,7 @@ export function Library({
       ];
   return (
     <Workspace title={template ? '템플릿' : '블록'} space={space}>
+      {mutationError && <p role="alert">{mutationError}</p>}
       <div className="libraryCanvas">
         <div className="libraryCollection">
           <div className="libraryHead">
@@ -284,9 +365,10 @@ export function Library({
                   }}
                 />
               </label>
-              {template && (
+              {(template || product) && (
                 <Button variant="outline" onClick={newTemplate}>
-                  <Plus size={16} />새 템플릿
+                  <Plus size={16} />
+                  {template ? '새 템플릿' : '새 블록'}
                 </Button>
               )}
             </div>
@@ -302,16 +384,12 @@ export function Library({
                   (item) => item.id !== draft.id && item.name === name,
                 )
               }
-              onSave={(item) => {
-                const next = [
-                  ...custom.filter((entry) => entry.id !== item.id),
-                  item,
-                ];
-                if (!saveCustom(next)) return false;
+              onSave={async (item) => {
+                if (!(await saveItem(item))) return false;
                 setSearch('');
                 setQ('');
                 setTab(template ? 'All' : '전체');
-                select(item.id);
+                if (!product) select(item.id);
                 return true;
               }}
             />
@@ -360,6 +438,24 @@ export function Library({
                         documentContent(blockContent(id)))
                   }
                   name={nameOf(id)}
+                  metadata={
+                    product
+                      ? {
+                          category:
+                            remoteItems.find((item) => item.id === id)
+                              ?.category ?? '양식',
+                          author: remoteItems.find((item) => item.id === id)
+                            ?.readOnly
+                            ? 'PaperBird'
+                            : (product.members.find(
+                                (m) =>
+                                  m.id ===
+                                  remoteItems.find((item) => item.id === id)
+                                    ?.authorId,
+                              )?.name ?? '회사 양식'),
+                        }
+                      : undefined
+                  }
                   template={template}
                   index={items.indexOf(id)}
                   key={id}
@@ -464,14 +560,29 @@ export function Library({
           </aside>
         ) : (
           <LibraryPreview
-            onUse={() =>
-              setRecentUsed((current) =>
-                [previewId, ...current.filter((id) => id !== previewId)].slice(
-                  0,
-                  10,
-                ),
-              )
-            }
+            onUse={() => {
+              if (product)
+                void product.savePreferences((current) => ({
+                  recent: [
+                    { spaceId: space, kind, id: previewId },
+                    ...current.recent.filter(
+                      (e) =>
+                        !(
+                          e.spaceId === space &&
+                          e.kind === kind &&
+                          e.id === previewId
+                        ),
+                    ),
+                  ].slice(0, 50),
+                }));
+              else
+                setRecentUsed((current) =>
+                  [
+                    previewId,
+                    ...current.filter((id) => id !== previewId),
+                  ].slice(0, 10),
+                );
+            }}
             name={nameOf(previewId)}
             label={
               template
@@ -497,9 +608,11 @@ export function Library({
             }
             template={template}
             disabledReason={
-              template && findTemplate(previewId)?.usable === false
-                ? '매주 금요일에 자동으로 만들어져요'
-                : undefined
+              product?.space?.role === 'admin'
+                ? '관리자는 양식을 관리할 수 있어요. 문서 작성은 팀원 계정을 사용해 주세요.'
+                : template && findTemplate(previewId)?.usable === false
+                  ? '매주 금요일에 자동으로 만들어져요'
+                  : undefined
             }
             starred={starIds.includes(previewId)}
             toggleStar={() => toggleStar(previewId)}
@@ -512,7 +625,63 @@ export function Library({
               '=' +
               encodeURIComponent(previewId)
             }
-            onEdit={chosenCustom ? () => setDraft(chosenCustom) : undefined}
+            onEdit={
+              chosenCustom &&
+              (!product ||
+                remoteItems.some(
+                  (item) =>
+                    item.id === previewId &&
+                    !item.readOnly &&
+                    (item.authorId === product.account.user!.id ||
+                      product.space?.role === 'admin'),
+                ))
+                ? () => setDraft(chosenCustom)
+                : undefined
+            }
+            onDelete={
+              product &&
+              remoteItems.some(
+                (item) =>
+                  item.id === previewId &&
+                  !item.readOnly &&
+                  (item.authorId === product.account.user!.id ||
+                    product.space?.role === 'admin'),
+              )
+                ? async () => {
+                    if (
+                      deleting ||
+                      !window.confirm(
+                        '이 양식을 삭제할까요? 이미 작성한 문서의 본문은 유지됩니다.',
+                      )
+                    )
+                      return;
+                    setDeleting(true);
+                    setMutationError('');
+                    try {
+                      const item = remoteItems.find(
+                        (entry) => entry.id === previewId,
+                      )!;
+                      await api(
+                        'document',
+                        `/spaces/${space}/${kind}/${item.id}`,
+                        {
+                          method: 'DELETE',
+                          csrf: product.account.csrfToken,
+                          body: { version: item.version },
+                        },
+                      );
+                      closePreview();
+                      await product.refresh();
+                    } catch (e) {
+                      setMutationError(
+                        e instanceof Error ? e.message : '삭제하지 못했어요.',
+                      );
+                    } finally {
+                      setDeleting(false);
+                    }
+                  }
+                : undefined
+            }
             onDuplicate={duplicate}
           />
         )}

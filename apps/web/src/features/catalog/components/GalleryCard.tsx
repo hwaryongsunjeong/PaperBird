@@ -37,7 +37,9 @@ export function GalleryCard({
   selected = false,
   starred = false,
   toggleStar,
+  metadata,
 }: {
+  metadata?: { category: string; author: string };
   id?: string;
   content?: TemplateContent;
   name: string;
@@ -174,16 +176,22 @@ export function GalleryCard({
                 color: tone,
               }}
             >
-              {item?.label ?? '내 템플릿'}
+              {metadata?.category ?? item?.label ?? '내 템플릿'}
             </small>
           )}
           <h3>{name}</h3>
           <small>
-            {template ? (item?.author ?? '이승열') : 'PaperBird'} · 사용{' '}
-            {template
-              ? (item?.uses ?? 0)
-              : ([24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4][index] ?? 0)}
-            회
+            {metadata ? (
+              metadata.author
+            ) : (
+              <>
+                {template ? (item?.author ?? '이승열') : 'PaperBird'} · 사용{' '}
+                {template
+                  ? (item?.uses ?? 0)
+                  : ([24, 12, 6, 9, 31, 44, 15, 38, 17, 8, 6, 4][index] ?? 0)}
+                회
+              </>
+            )}
           </small>
         </footer>
       </button>

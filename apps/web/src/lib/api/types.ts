@@ -15,6 +15,9 @@ export type Account = {
   spaces?: Space[];
 };
 export type ServerDocument = {
+  templateId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
   id: string;
   title: string;
   content: Content;

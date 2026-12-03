@@ -1,0 +1,102 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { useConnectedWorkspace } from '@/features/workspace/model/useConnectedWorkspace';
+import { Workspace } from '@/features/workspace/components/UI';
+import { ConnectedDocument } from './ConnectedDocument';
+import { api, type ServerDocument } from '@/lib/api/client';
+import { Button } from '@/components/ui/button';
+export function ServerDocumentPage({
+  space,
+  id,
+  params,
+}: {
+  space: string;
+  id: string;
+  params: Record<string, string>;
+}) {
+  const product = useProduct()!;
+  const state = useConnectedWorkspace(space, id);
+  const started = useRef(false);
+  const router = useRouter();
+  const actions = useRef(state);
+  useEffect(() => {
+    actions.current = state;
+  });
+  useEffect(() => {
+    if (!state.account?.user || !state.space || started.current) return;
+    started.current = true;
+    const current = actions.current;
+    if (id !== 'new') {
+      if (current.doc?.id === id && current.restored) return;
+      let loaded = false;
+      void current
+        .run(async () => {
+          await current.loadSpace(current.space!);
+          loaded = true;
+          // openDocument handles its own run lock, so call it after load completes.
+        })
+        .then(() => {
+          if (loaded) return current.openDocument(id);
+        });
+      return;
+    }
+    void current.run(async () => {
+      const template = params.template
+        ? product.templates.find((item) => item.id === params.template)
+        : undefined;
+      const block = params.block
+        ? product.blocks.find((item) => item.id === params.block)
+        : undefined;
+      if ((params.template && !template) || (params.block && !block))
+        throw new Error(
+          '사용할 수 없는 양식이에요. 목록에서 다시 선택해 주세요.',
+        );
+      const doc = await api<ServerDocument>(
+        'document',
+        `/spaces/${space}/documents`,
+        {
+          method: 'POST',
+          csrf: current.csrf,
+          body: {
+            title: '',
+            ...(template ? { templateId: template.id } : {}),
+            ...(block ? { content: block.content } : {}),
+          },
+        },
+      );
+      current.setDoc(doc);
+      await product.refresh();
+      router.replace(`/spaces/${space}/docs/${doc.id}/edit`);
+    });
+  }, [id, space, state.account?.user, state.space, product, params, router]);
+  return (
+    <Workspace title="문서 작성" space={space}>
+      <div className="serverDocumentPage">
+        {state.error && <p role="alert">{state.error}</p>}
+        {state.notice && <p role="status">{state.notice}</p>}
+        {state.restored && <p role="status">미저장 문서 초안을 복원했어요.</p>}
+        {state.doc ? (
+          <ConnectedDocument
+            state={state}
+            onBack={() => router.push(`/spaces/${space}/board`)}
+            design
+          />
+        ) : (
+          <>
+            <p role="status">
+              {state.busy ? '문서를 불러오고 있어요.' : '문서를 선택해 주세요.'}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/spaces/${space}/board`)}
+            >
+              보드로 돌아가기
+            </Button>
+          </>
+        )}
+      </div>
+    </Workspace>
+  );
+}

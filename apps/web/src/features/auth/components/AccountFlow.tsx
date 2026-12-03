@@ -6,7 +6,9 @@ import {
   type FormEvent,
   type ChangeEvent,
 } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from '@/features/auth/api/session';
+import { api, type Account } from '@/lib/api/client';
 import Link from 'next/link';
 import { Clock3, Check } from 'lucide-react';
 import { Layout, Right, Panel } from '@/components/common/AuthLayout';
@@ -41,14 +43,22 @@ export function AccountFlow({
     () => true,
     () => false,
   );
-  const signedIn = useSyncExternalStore(subscribe, previewSession, () => false);
+  const preview = useSearchParams().get('preview') === '1';
+  const session = useSession(!preview);
+  const previewSignedIn = useSyncExternalStore(
+    subscribe,
+    previewSession,
+    () => false,
+  );
+  const signedIn = preview ? previewSignedIn : !!session.account?.user;
+  const [serverError, setServerError] = useState('');
   const invite = kind === 'invite',
     reset = kind === 'reset';
   const expired = kind !== 'forgot' && (!token || token === 'expired');
   const [done, setDone] = useState(false),
     [busy, setBusy] = useState(false);
   const [values, setValues] = useState({
-    email: invite ? 'jiho@raongames.io' : '',
+    email: invite && preview ? 'jiho@raongames.io' : '',
     name: '',
     password: '',
     confirm: '',
@@ -77,7 +87,12 @@ export function AccountFlow({
     if (field === 'email') return emailError(values.email);
     if (field === 'name')
       return values.name.trim() ? '' : '이름을 입력해 주세요.';
-    if (field === 'password') return passwordError(values.password);
+    if (field === 'password')
+      return preview
+        ? passwordError(values.password)
+        : values.password.length >= 12 && values.password.length <= 128
+          ? ''
+          : '비밀번호는 12~128자로 입력해 주세요.';
     return values.confirm && values.confirm === values.password
       ? ''
       : '비밀번호가 일치하지 않아요.';
@@ -119,6 +134,39 @@ export function AccountFlow({
     }
     if (invite && !signedIn && !agreed) return;
     setBusy(true);
+    if (!preview) {
+      setServerError('');
+      try {
+        if (!invite)
+          throw new Error(
+            '이메일을 통한 비밀번호 재설정은 아직 준비 중이에요. 로그인한 계정의 보안 설정에서는 비밀번호를 변경할 수 있어요.',
+          );
+        const current = await api<Account>('identity', '/auth/me');
+        await api(
+          'identity',
+          '/invites/' + encodeURIComponent(token ?? '') + '/accept',
+          {
+            method: 'POST',
+            csrf: current.csrfToken,
+            body: current.user
+              ? { email: current.user.email }
+              : {
+                  email: values.email,
+                  name: values.name,
+                  password: values.password,
+                },
+          },
+        );
+        setValues((old) => ({ ...old, password: '', confirm: '' }));
+        await session.refresh();
+        router.push('/');
+      } catch (e) {
+        setServerError(e instanceof Error ? e.message : '참여하지 못했어요.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     await new Promise((resolve) => setTimeout(resolve, 300));
     setBusy(false);
     if (invite) {
@@ -175,7 +223,7 @@ export function AccountFlow({
                   ? '이 링크로는 더 이상 참여할 수 없어요. 스페이스 관리자에게 초대를 다시 보내 달라고 요청해 주세요.'
                   : '새 비밀번호 재설정 링크를 요청해 주세요.'}
               </p>
-              {invite && <InvitationCard />}
+              {invite && preview && <InvitationCard />}
               <div className="authExpiredActions">
                 <Button asChild>
                   <Link href={invite ? '/contact' : '/forgot-password'}>
@@ -209,7 +257,15 @@ export function AccountFlow({
                     ? '이전에 쓰던 비밀번호와 다른 비밀번호를 입력해 주세요.'
                     : '가입할 때 쓴 이메일을 입력하면 비밀번호를 다시 정할 수 있는 링크를 보내요.'}
               </p>
-              {invite && <InvitationCard />}
+              {invite && preview && <InvitationCard />}
+              {serverError && (
+                <p role="alert" className="notice">
+                  {serverError}
+                </p>
+              )}
+              {!preview && !invite && (
+                <p className="notice">이메일 재설정 기능은 준비 중이에요.</p>
+              )}
               <form method="post" noValidate onSubmit={submit}>
                 {!reset && !(invite && signedIn) && (
                   <FormField
@@ -220,7 +276,7 @@ export function AccountFlow({
                     <Input
                       {...fieldProps('email')}
                       required
-                      readOnly={invite}
+                      readOnly={invite && preview}
                       type="email"
                       autoComplete="email"
                       placeholder="name@company.com"
@@ -245,7 +301,7 @@ export function AccountFlow({
                   >
                     <Input
                       {...fieldProps('password')}
-                      placeholder="8자 이상"
+                      placeholder={preview ? '8자 이상' : '12자 이상'}
                       type="password"
                       required
                       autoComplete="new-password"
@@ -320,7 +376,12 @@ export function AccountFlow({
                 )}
                 <Button
                   type="submit"
-                  disabled={!ready || busy || (invite && !signedIn && !agreed)}
+                  disabled={
+                    !ready ||
+                    busy ||
+                    (!preview && !invite) ||
+                    (invite && !signedIn && !agreed)
+                  }
                   aria-busy={busy}
                 >
                   {busy && (

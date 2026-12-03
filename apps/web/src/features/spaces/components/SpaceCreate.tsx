@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { useSession } from '@/features/auth/api/session';
 import { api } from '@/lib/api/client';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { Onboarding } from '@/app/(onboarding)/onboarding/Onboarding';
 import { spaceColors } from '@/features/account/model/settingsModel';
@@ -24,6 +24,7 @@ import {
 
 export function SpaceCreate({ first = false }: { first?: boolean }) {
   const router = useRouter();
+  const preview = useSearchParams().get('preview') === '1';
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState('');
   const session = useSession();
@@ -62,6 +63,10 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
           event.preventDefault();
           if (submitting.current || !account) return;
           setSaveError('');
+          if (!account.user && !preview) {
+            setSaveError('로그인한 뒤 스페이스를 만들어 주세요.');
+            return;
+          }
           if (!name.trim()) {
             setNameError('스페이스 이름을 입력해 주세요.');
             (
@@ -154,7 +159,11 @@ export function SpaceCreate({ first = false }: { first?: boolean }) {
             submitting.current = false;
             setBusy(false);
           }
-          router.push('/onboarding/invite');
+          if (account.user) await session.refresh();
+          router.push(
+            '/onboarding/invite' +
+              (savedId.current ? '?space=' + savedId.current : '?preview=1'),
+          );
         }}
       >
         <fieldset disabled={busy} className="contents">

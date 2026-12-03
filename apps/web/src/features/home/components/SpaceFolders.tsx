@@ -1,3 +1,4 @@
+import { useProduct } from '@/features/workspace/model/ProductProvider';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Pin, Plus } from 'lucide-react';
@@ -10,10 +11,12 @@ export function SpaceFolders({
   spaces: HomeSpace[];
   sample: boolean;
 }) {
-  const [pins, setPins] = useStored<string[]>(
+  const product = useProduct();
+  const [localPins, setPins] = useStored<string[]>(
     sample ? 'folder-pins-preview' : 'folder-pins',
     sample ? ['demo'] : [],
   );
+  const pins = product?.preferences.pinnedSpaces ?? localPins;
   const [error, setError] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -39,7 +42,15 @@ export function SpaceFolders({
       bi = pins.indexOf(b.id);
     return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
   });
-  function pin(id: string) {
+  async function pin(id: string) {
+    if (product) {
+      await product.savePreferences((current) => ({
+        pinnedSpaces: current.pinnedSpaces.includes(id)
+          ? current.pinnedSpaces.filter((p) => p !== id)
+          : [...current.pinnedSpaces, id],
+      }));
+      return;
+    }
     setError('');
     if (
       !setPins((current) =>

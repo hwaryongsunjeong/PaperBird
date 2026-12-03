@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { calendarEvents } from '@/features/home/model/calendarData';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -14,10 +16,14 @@ export function MonthCalendar({ sample = false }: { sample?: boolean }) {
   const [month, setMonth] = useState(() =>
     sample ? new Date(2026, 11, 1) : new Date(),
   );
-  const [events] = useStored<CalendarEvent[]>(
+  const [localEvents] = useStored<CalendarEvent[]>(
     sample ? 'calendar-preview' : 'calendar',
     sample ? calendarSeed : [],
   );
+  const product = useProduct();
+  const events = product
+    ? calendarEvents(product.events, product.spaces)
+    : localEvents;
   const today = sample ? '2026-12-02' : dateKey(new Date());
   return (
     <section className="homeMonth">

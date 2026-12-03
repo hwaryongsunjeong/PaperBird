@@ -4,6 +4,7 @@ import type { Doc } from '@/features/documents/model/useDocument';
 export type TemplateContent = Pick<Doc, 'body' | 'sections'>;
 export type CustomTemplate = TemplateContent & {
   id: string;
+  serverVersion?: number;
   kind?: 'template' | 'block';
   name: string;
   description: string;

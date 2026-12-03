@@ -1,4 +1,5 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
 import {
   Tabs as TabRoot,
   TabsList,
@@ -44,7 +45,8 @@ export function Workspace({
   children: ReactNode;
   space?: string;
 }) {
-  const selected = sampleSpaces[sampleIds.indexOf(space)];
+  const product = useProduct();
+  const selected = !product && sampleSpaces[sampleIds.indexOf(space)];
   const reaction = reactions[sampleIds.indexOf(space)];
   return (
     <AppFrame

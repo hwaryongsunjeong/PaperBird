@@ -1,4 +1,10 @@
 'use client';
+import {
+  useProduct,
+  roleLabel,
+} from '@/features/workspace/model/ProductProvider';
+import { api } from '@/lib/api/client';
+import { useSession } from '@/features/auth/api/session';
 import { useEffect, useState } from 'react';
 import { Network, List, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -97,10 +103,60 @@ export function Members({
   space: string;
   invite?: boolean;
 }) {
-  const [members, setMembers] = useStored(base + '/members', seed);
-  const [removed] = useStored<
+  const product = useProduct();
+  const session = useSession(false);
+  const [busy, setBusy] = useState(false);
+  const admin = !product || product.space?.role === 'admin';
+  const [localMembers, setMembers] = useStored(base + '/members', seed);
+  const [localRemoved] = useStored<
     { member: (typeof seed)[number]; removedAt: number }[]
   >(base + '/removed-members', []);
+  const members = product
+    ? product.companyMembers.map((m) => ({
+        name: m.name,
+        email: m.email ?? m.id,
+        role: roleLabel[m.role],
+      }))
+    : localMembers;
+  const removed = product
+    ? product.companyMembers
+        .filter((m) => m.status === 'disabled')
+        .map((m) => ({
+          member: {
+            name: m.name,
+            email: m.email ?? m.id,
+            role: roleLabel[m.role],
+          },
+          removedAt: 0,
+        }))
+    : localRemoved;
+  async function changeServer(
+    member: (typeof seed)[number],
+    body: { role?: string; status?: string },
+  ) {
+    if (!product?.space || busy) return false;
+    const target = product.companyMembers.find(
+      (m) => (m.email ?? m.id) === member.email,
+    );
+    if (!target) return false;
+    setBusy(true);
+    setRoleError('');
+    try {
+      await api(
+        'identity',
+        `/companies/${product.space.companyId}/members/${target.id}`,
+        { method: 'PATCH', csrf: product.account.csrfToken, body },
+      );
+      await session.refetch();
+      await product.refresh();
+      return true;
+    } catch (e) {
+      setRoleError(e instanceof Error ? e.message : '변경하지 못했어요.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);
@@ -158,7 +214,12 @@ export function Members({
       bi = seed.findIndex((m) => m.email === b.email);
     return (ai < 0 ? seed.length : ai) - (bi < 0 ? seed.length : bi);
   });
-  function restore(member: (typeof seed)[number]) {
+  async function restore(member: (typeof seed)[number]) {
+    if (product) {
+      if (await changeServer(member, { status: 'active' }))
+        M('다시 활성화했어요.');
+      return;
+    }
     if (
       changeMembership(
         [...members, member],
@@ -169,12 +230,13 @@ export function Members({
   }
   function memberActions(m: (typeof seed)[number]) {
     const archived = inactive(m.email);
-    if (m.role === '임원')
+    if (!admin || (!product && m.role === '임원'))
       return <span className="memberActionSpace" aria-hidden />;
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            disabled={busy}
             size="icon"
             variant="ghost"
             className="memberMore"
@@ -186,27 +248,31 @@ export function Members({
         <DropdownMenuContent align="end">
           {archived ? (
             <DropdownMenuItem
-              disabled={now - archived.removedAt >= 30 * 86400000}
+              disabled={!product && now - archived.removedAt >= 30 * 86400000}
               onSelect={() => restore(m)}
             >
               다시 활성화
             </DropdownMenuItem>
           ) : (
             <>
-              {m.role !== '관리자' &&
-                ['팀장', '직원']
-                  .filter((role) => role !== m.role)
-                  .map((role) => (
-                    <DropdownMenuItem
-                      key={role}
-                      onSelect={() => {
-                        setRoleError('');
-                        setRoleChange({ member: m, role });
-                      }}
-                    >
-                      {role}으로 변경
-                    </DropdownMenuItem>
-                  ))}
+              {(product
+                ? ['관리자', '임원', '팀장', '직원']
+                : m.role !== '관리자'
+                  ? ['팀장', '직원']
+                  : []
+              )
+                .filter((role) => role !== m.role)
+                .map((role) => (
+                  <DropdownMenuItem
+                    key={role}
+                    onSelect={() => {
+                      setRoleError('');
+                      setRoleChange({ member: m, role });
+                    }}
+                  >
+                    {role}으로 변경
+                  </DropdownMenuItem>
+                ))}
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={() => setRemoving(m)}
@@ -229,7 +295,11 @@ export function Members({
   return (
     <Workspace title="구성원" space={space}>
       <p className="memberSubtitle">
-        {sampleName(space)} 스페이스에 있는 사람들이에요
+        {product
+          ? (product.account.companies?.find(
+              (c) => c.id === product.space?.companyId,
+            )?.name ?? '회사') + '의 구성원이에요'
+          : sampleName(space) + ' 스페이스에 있는 사람들이에요'}
         {removed.length > 0 && (
           <span>
             {' '}
@@ -247,7 +317,7 @@ export function Members({
             onChange={(e) => Q(e.target.value)}
           />
         </label>
-        <Button onClick={() => setDialogOpen(true)}>
+        <Button disabled={!admin} onClick={() => setDialogOpen(true)}>
           <Plus size={17} />
           초대하기
         </Button>
@@ -332,11 +402,13 @@ export function Members({
                                 <span>
                                   {inactive(m.email)
                                     ? '비활성'
-                                    : jobs[
-                                        seed.findIndex(
-                                          (s) => s.email === m.email,
-                                        )
-                                      ] || '직무 미등록'}
+                                    : product
+                                      ? '직무 미등록'
+                                      : jobs[
+                                          seed.findIndex(
+                                            (s) => s.email === m.email,
+                                          )
+                                        ] || '직무 미등록'}
                                 </span>
                               </div>
                               {memberActions(m)}
@@ -373,10 +445,13 @@ export function Members({
           <tbody>
             {filtered.map((m) => {
               const index = seed.findIndex((s) => s.email === m.email),
-                self = m.email === seed[0].email;
+                self =
+                  m.email === (product?.account.user?.email ?? seed[0].email);
               const status = inactive(m.email)
                 ? '비활성'
-                : presence[index] || '오프라인';
+                : product
+                  ? '활성'
+                  : presence[index] || '오프라인';
               return (
                 <tr
                   key={m.email}
@@ -401,7 +476,7 @@ export function Members({
                       {m.role}
                     </span>
                   </td>
-                  <td>{jobs[index] || '—'}</td>
+                  <td>{product ? '—' : jobs[index] || '—'}</td>
                   <td>
                     <span className="memberPresence" data-presence={status}>
                       <i />
@@ -410,13 +485,15 @@ export function Members({
                   </td>
                   <td>
                     <span className="memberActivity">
-                      {activity[index] || '최근 활동 없음'}
+                      {product ? '—' : activity[index] || '최근 활동 없음'}
                     </span>
                   </td>
                   <td>
                     <div className="memberRowEnd">
                       <span>
-                        {[41, 0, 27, 33, 19, 18, 52, 24, 15][index] ?? 0}
+                        {product
+                          ? '—'
+                          : ([41, 0, 27, 33, 19, 18, 52, 24, 15][index] ?? 0)}
                       </span>
                       {memberActions(m)}
                     </div>
@@ -454,7 +531,7 @@ export function Members({
         title="권한을 변경하시겠습니까?"
         open={!!roleChange}
         onOpenChange={(open) => {
-          if (!open) setRoleChange(null);
+          if (!open && !busy) setRoleChange(null);
         }}
       >
         <p>
@@ -465,12 +542,28 @@ export function Members({
         <p>변경한 권한에 따라 사용할 수 있는 기능이 달라져요.</p>
         {roleError && <p role="alert">{roleError}</p>}
         <div className="actions">
-          <Button variant="outline" onClick={() => setRoleChange(null)}>
+          <Button
+            disabled={busy}
+            variant="outline"
+            onClick={() => setRoleChange(null)}
+          >
             취소
           </Button>
           <Button
-            onClick={() => {
+            disabled={busy}
+            onClick={async () => {
               if (!roleChange) return;
+              if (product) {
+                if (
+                  await changeServer(roleChange.member, {
+                    role: Object.keys(roleLabel).find(
+                      (key) => roleLabel[key] === roleChange.role,
+                    ),
+                  })
+                )
+                  setRoleChange(null);
+                return;
+              }
               if (
                 setMembers((current) =>
                   current.map((person) =>
@@ -493,19 +586,31 @@ export function Members({
       <WorkspaceDialog
         title="구성원 비활성화"
         open={Boolean(removing)}
-        onOpenChange={(open) => !open && setRemoving(null)}
+        onOpenChange={(open) => !open && !busy && setRemoving(null)}
       >
         <p>{removing?.name} 님의 스페이스 참여를 비활성화할까요?</p>
         <p>
-          구성원 목록에는 그대로 남고 스페이스 접근이 중지됩니다. 30일 이내에
-          다시 활성화할 수 있어요.
+          {product
+            ? '구성원 목록에는 그대로 남고 회사와 스페이스 접근이 중지됩니다. 관리자가 다시 활성화할 수 있어요.'
+            : '구성원 목록에는 그대로 남고 스페이스 접근이 중지됩니다. 30일 이내에 다시 활성화할 수 있어요.'}
         </p>
+        {roleError && <p role="alert">{roleError}</p>}
         <div className="actions">
-          <Button variant="outline" onClick={() => setRemoving(null)}>
+          <Button
+            disabled={busy}
+            variant="outline"
+            onClick={() => setRemoving(null)}
+          >
             취소
           </Button>
           <Button
-            onClick={() => {
+            disabled={busy}
+            onClick={async () => {
+              if (product && removing) {
+                if (await changeServer(removing, { status: 'disabled' }))
+                  setRemoving(null);
+                return;
+              }
               if (
                 removing &&
                 changeMembership(

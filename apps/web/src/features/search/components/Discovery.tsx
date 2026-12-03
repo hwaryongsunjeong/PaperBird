@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { ServerNotifications, ServerSearch } from './ServerDiscovery';
 import { Button } from '@/components/ui/button';
 import {
   BarChart3,
@@ -129,7 +131,7 @@ function highlight(text: string, query: string) {
 }
 const kinds = ['전체', '문서', '보고서', '템플릿', '블록', '구성원'];
 type Selection = { tab: string; space: string; status: string; sort: string };
-export function Search({
+function PreviewSearch({
   initial,
   filters = {},
 }: {
@@ -504,7 +506,7 @@ const notificationIcons = {
   report: BarChart3,
   confirmed: Check,
 };
-export function Notifications() {
+function PreviewNotifications() {
   const [read, setRead] = useStored<number[]>('read', initialReadNotifications);
   const [tab, setTab] = useState('전체');
   const unread = notificationCatalog.filter(
@@ -637,4 +639,18 @@ export function Notifications() {
       </section>
     </Workspace>
   );
+}
+
+export function Search(props: {
+  initial: string;
+  filters?: Record<string, string | undefined>;
+}) {
+  return useProduct() ? (
+    <ServerSearch initial={props.initial} />
+  ) : (
+    <PreviewSearch {...props} />
+  );
+}
+export function Notifications() {
+  return useProduct() ? <ServerNotifications /> : <PreviewNotifications />;
 }

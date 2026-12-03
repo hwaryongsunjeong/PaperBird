@@ -1,4 +1,6 @@
 'use client';
+import { AppFrame } from '@/features/home/components/AppFrame';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { useQuery } from '@tanstack/react-query';
 import { useSession } from '@/features/auth/api/session';
 import { apiKey } from '@/lib/api/query-client';
@@ -26,8 +28,7 @@ export function SettingsEntry({
   const session = useSession(!local);
   const account = session.account;
   const error = session.error?.message;
-  if (local || (account && !account.user && !space))
-    return <Account space={space} initialTab={initialTab} />;
+  if (local) return <Account space={space} initialTab={initialTab} />;
   if (account?.user)
     return (
       <SettingsLoader
@@ -53,7 +54,7 @@ export function SettingsEntry({
             : '계정 정보를 불러오고 있어요.'}
         </p>
       )}
-      <Link className="block text-primary underline" href="/workspace">
+      <Link className="block text-primary underline" href="/">
         워크스페이스로 이동
       </Link>
     </main>
@@ -69,6 +70,7 @@ function SettingsLoader({
   spaceId?: string;
   initialTab?: string;
 }) {
+  const product = useProduct();
   const path = spaceId
     ? '/spaces/' + spaceId + '/settings'
     : '/account/profile';
@@ -88,12 +90,12 @@ function SettingsLoader({
         {query.isError && (
           <Button onClick={() => void query.refetch()}>다시 연결</Button>
         )}
-        <Link href="/workspace" className="block text-primary">
+        <Link href="/" className="block text-primary">
           워크스페이스로
         </Link>
       </main>
     );
-  return (
+  const content = (
     <>
       {query.isError && (
         <p
@@ -113,5 +115,15 @@ function SettingsLoader({
         initialSpace={spaceId ? (query.data as SpaceSettings) : undefined}
       />
     </>
+  );
+  return product ? (
+    <AppFrame
+      base={spaceId ? '/spaces/' + spaceId : '/'}
+      spaces={product.spaces}
+    >
+      {content}
+    </AppFrame>
+  ) : (
+    content
   );
 }

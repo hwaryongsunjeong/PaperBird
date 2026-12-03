@@ -16,6 +16,7 @@ export function LibraryPreview({
   onClose,
   href,
   onEdit,
+  onDelete,
   onDuplicate,
   disabledReason,
   label,
@@ -33,6 +34,7 @@ export function LibraryPreview({
   onClose: () => void;
   href: string;
   onEdit?: () => void;
+  onDelete?: () => void;
   onDuplicate: () => void;
   disabledReason?: string;
   label: string;
@@ -116,6 +118,11 @@ export function LibraryPreview({
         {onEdit && (
           <Button variant="outline" onClick={onEdit}>
             템플릿 편집
+          </Button>
+        )}
+        {onDelete && (
+          <Button variant="ghost" onClick={onDelete}>
+            양식 삭제
           </Button>
         )}
       </div>

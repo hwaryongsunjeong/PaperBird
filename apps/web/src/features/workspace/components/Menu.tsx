@@ -19,10 +19,14 @@ export function Menu({ space = 'demo' }: { space?: string }) {
       {menuItems.map(([name, url]) => (
         <Link
           key={url}
-          href={url.replace(
-            '/spaces/demo/',
-            '/spaces/' + encodeURIComponent(space) + '/',
-          )}
+          href={
+            space === 'new' && url.startsWith('/spaces/')
+              ? '/spaces/new'
+              : url.replace(
+                  '/spaces/demo/',
+                  '/spaces/' + encodeURIComponent(space) + '/',
+                )
+          }
         >
           {name}
         </Link>

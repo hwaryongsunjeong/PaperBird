@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { notificationLabels } from '@/features/search/components/ServerDiscovery';
 
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import Link from 'next/link';
@@ -66,6 +68,7 @@ export function ShellTools({
   sample: boolean;
   scrollToTop: () => void;
 }) {
+  const product = useProduct();
   const [read, markRead] = useStored<number[]>(
     'read',
     initialReadNotifications,
@@ -80,9 +83,11 @@ export function ShellTools({
     },
     [],
   );
-  const unread = sample
-    ? [0, 1, 2, 3, 4, 5].filter((id) => !read.includes(id)).length
-    : 0;
+  const unread = product
+    ? product.notifications.filter((n) => !n.readAt).length
+    : sample
+      ? [0, 1, 2, 3, 4, 5].filter((id) => !read.includes(id)).length
+      : 0;
   function showComingSoon() {
     setToast(true);
     if (timer.current) clearTimeout(timer.current);
@@ -116,7 +121,28 @@ export function ShellTools({
                 <strong>알림</strong>
                 <span>읽지 않음 {unread}</span>
               </header>
-              {sample ? (
+              {product?.notifications.length ? (
+                product.notifications
+                  .slice()
+                  .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                  .slice(0, 5)
+                  .map((n) => (
+                    <Link
+                      key={n.id}
+                      href="/notifications"
+                      className="notificationPreviewRow"
+                      data-read={!!n.readAt}
+                    >
+                      <span className="notificationPreviewIcon">
+                        <Bell size={17} />
+                      </span>
+                      <span className="notificationPreviewCopy">
+                        <small>{notificationLabels[n.kind]}</small>
+                        <b>{n.title || '제목 없음'}</b>
+                      </span>
+                    </Link>
+                  ))
+              ) : sample ? (
                 notices.map(
                   ({ id, kind, title, time, href, icon: Icon, tone }) => (
                     <Link

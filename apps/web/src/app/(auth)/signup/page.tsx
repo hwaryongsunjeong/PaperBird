@@ -1,4 +1,5 @@
 'use client';
+import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 import { useState, useSyncExternalStore } from 'react';
@@ -39,6 +40,7 @@ export default function Signup() {
     () => false,
   );
   const router = useRouter();
+  const signup = useSignupDraft();
   const saved = useSignupPreview();
   const [edited, setValues] = useState<{
     name?: string;
@@ -60,7 +62,10 @@ export default function Signup() {
   const errors = {
     name: values.name.trim() ? '' : '이름을 입력해 주세요.',
     email: emailError(values.email),
-    password: passwordError(values.password),
+    password:
+      values.password.length < 12
+        ? '비밀번호는 12자 이상이어야 해요.'
+        : passwordError(values.password),
     confirm:
       values.confirm && values.confirm === values.password
         ? ''
@@ -74,10 +79,7 @@ export default function Signup() {
           <br />
           회사를 만들 수 있어요
         </h2>
-        <p>
-          가입한 뒤 회사를 만들면 임원 권한이 주어지고, 관리자 계정을 하나
-          지정해 팀을 초대해요.
-        </p>
+        <p>계정과 회사를 만들면 관리자 권한으로 팀을 초대할 수 있어요.</p>
       </Panel>
       <Right>
         <form
@@ -111,8 +113,12 @@ export default function Signup() {
               return;
             }
             setBusy(true);
-            await new Promise((resolve) => setTimeout(resolve, 300));
-            router.push('/verify-email');
+            signup.setDraft({
+              name: values.name.trim(),
+              email: values.email.trim(),
+              password: values.password,
+            });
+            router.push('/onboarding/company');
           }}
         >
           <header>
@@ -130,7 +136,7 @@ export default function Signup() {
                 error={error}
                 help={
                   id === 'password'
-                    ? '8자 이상, 영문과 숫자를 함께 써 주세요'
+                    ? '12자 이상, 영문과 숫자를 함께 써 주세요'
                     : undefined
                 }
               >

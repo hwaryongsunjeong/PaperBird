@@ -22,15 +22,24 @@ import {
   type CatalogItem,
   type Member,
 } from '@/lib/api/client';
-export function useConnectedWorkspace() {
+export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
   const session = useSession();
   const account = session.account;
   const queryClient = useQueryClient();
   const drafts = useWorkspaceDrafts();
   const [restored, setRestored] = useState(() =>
-    account?.user ? drafts.get(account.user.id) : undefined,
+    account?.user
+      ? (() => {
+          const saved = drafts.get(account.user.id);
+          return !initialDocId || saved?.doc?.id === initialDocId
+            ? saved
+            : undefined;
+        })()
+      : undefined,
   );
-  const [spaceId, setSpaceId] = useState(restored?.spaceId ?? ''),
+  const [spaceId, setSpaceId] = useState(
+      initialSpaceId || restored?.spaceId || '',
+    ),
     [docs, setDocs] = useState<ServerDocument[]>([]),
     [templates, setTemplates] = useState<CatalogItem[]>([]),
     [blocks, setBlocks] = useState<CatalogItem[]>([]),
@@ -78,7 +87,8 @@ export function useConnectedWorkspace() {
         replyTo,
         uncertainComment,
       });
-    else drafts.delete(account.user.id);
+    else if (drafts.get(account.user.id)?.doc?.id === doc?.id)
+      drafts.delete(account.user.id);
   }, [
     account?.user,
     dirty,
@@ -152,6 +162,38 @@ export function useConnectedWorkspace() {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, []);
+  useEffect(() => {
+    if (!initialSpaceId) return;
+    const guard = (event: MouseEvent) => {
+      if (
+        !dirtyRef.current ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest('a[href]')
+          : null;
+      if (
+        !(link instanceof HTMLAnchorElement) ||
+        link.target === '_blank' ||
+        link.hasAttribute('download')
+      )
+        return;
+      if (new URL(link.href).pathname === location.pathname) return;
+      if (!window.confirm('저장하지 않은 변경을 버리고 이동할까요?')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    document.addEventListener('click', guard, true);
+    return () => document.removeEventListener('click', guard, true);
+  }, [initialSpaceId]);
   const canLeave = () =>
     !dirtyRef.current ||
     window.confirm('저장하지 않은 변경을 버리고 이동할까요?');

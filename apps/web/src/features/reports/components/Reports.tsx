@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { ServicePending } from '@/features/workspace/components/ServicePending';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -60,7 +62,7 @@ const weekDate = (week: number) =>
   week > 0 ? '11/' + (week * 7 - 1) : '10/' + ((week + 4) * 7 + 2);
 const signed = (value: number) => (value > 0 ? '+' : '') + value;
 
-export function Reports({
+function PreviewReports({
   base,
   space,
   id,
@@ -754,5 +756,16 @@ export function Reports({
         />
       )}
     </AppFrame>
+  );
+}
+
+export function Reports(props: React.ComponentProps<typeof PreviewReports>) {
+  return useProduct() ? (
+    <ServicePending title="유저 반응 보고서" space={props.space}>
+      리뷰 수집·분석 서비스가 연결되면 실제 분석 결과를 확인할 수 있어요. 아직
+      생성된 분석 보고서가 없어요.
+    </ServicePending>
+  ) : (
+    <PreviewReports {...props} />
   );
 }

@@ -14,7 +14,13 @@ import {
   Menu as MenuIcon,
   Layers,
 } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import {
+  useProduct,
+  roleLabel,
+} from '@/features/workspace/model/ProductProvider';
+import { api } from '@/lib/api/client';
+import { useSession } from '@/features/auth/api/session';
+import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -115,11 +121,11 @@ export function Initial({
 
 export function AppFrame({
   children,
-  spaces,
-  base,
-  sample = false,
+  spaces: previewSpaces,
+  base: previewBase,
+  sample: previewSample = false,
   home = false,
-  role = '임원',
+  role: previewRole = '임원',
 }: {
   children: ReactNode;
   spaces: readonly { name: string; color: string; id?: string }[];
@@ -128,7 +134,25 @@ export function AppFrame({
   home?: boolean;
   role?: '임원' | '팀장' | '직원';
 }) {
+  const product = useProduct();
+  const session = useSession(false);
+  const router = useRouter();
+  const [logoutError, setLogoutError] = useState('');
   const path = usePathname();
+  const sample = product ? false : previewSample;
+  const spaces = product?.spaces ?? previewSpaces;
+  const base = product
+    ? product.space
+      ? `/spaces/${product.space.id}`
+      : '/spaces/new'
+    : previewBase;
+  const role = product
+    ? product.space?.role === 'member'
+      ? '직원'
+      : product.space?.role === 'leader'
+        ? '팀장'
+        : '임원'
+    : previewRole;
   const searchLink = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     if (path === '/search') return;
@@ -165,13 +189,15 @@ export function AppFrame({
     'sidebar-compact',
     null,
   );
-  const compact = preferredCompact ?? narrow;
+  const compact =
+    (product ? product.preferences.compact : preferredCompact) ?? narrow;
   const [opened, setOpened] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [profile] = useStored('profile', {
+  const [previewProfile] = useStored('profile', {
     name: '이승열',
     email: 'seungyeol@raongames.io',
   });
+  const profile = product?.account.user ?? previewProfile;
   const [groupToggles, setGroupToggles] = useState<Record<string, boolean>>({});
   const [menuPath, setMenuPath] = useState(path);
   if (menuPath !== path) {
@@ -190,19 +216,26 @@ export function AppFrame({
     localSpaces.find((space) => space.id === base.split('/')[2]) ??
     localSpaces[0] ??
     null;
-  const availableSpaces = sample
-    ? home
-      ? spaces
-      : sampleSpaces
-    : localSpaces.length
-      ? localSpaces.map((space) => ({ ...space, color: colors[space.color] }))
-      : spaces;
-  const selectedIndex = sample
-    ? Math.max(0, sampleIds.indexOf(base.split('/')[2]))
-    : Math.max(
+  const availableSpaces = product
+    ? product.spaces
+    : sample
+      ? home
+        ? spaces
+        : sampleSpaces
+      : localSpaces.length
+        ? localSpaces.map((space) => ({ ...space, color: colors[space.color] }))
+        : spaces;
+  const selectedIndex = product
+    ? Math.max(
         0,
-        localSpaces.findIndex((space) => space.id === base.split('/')[2]),
-      );
+        product.spaces.findIndex((s) => s.id === product.space?.id),
+      )
+    : sample
+      ? Math.max(0, sampleIds.indexOf(base.split('/')[2]))
+      : Math.max(
+          0,
+          localSpaces.findIndex((space) => space.id === base.split('/')[2]),
+        );
   const currentSpace = availableSpaces[selectedIndex];
   const activeSpaceId = decodeURIComponent(base.split('/')[2] || 'demo');
   const [savedAppearance] = useStored<{
@@ -236,17 +269,20 @@ export function AppFrame({
     appearancePreview?.spaceId === activeSpaceId
       ? appearancePreview
       : savedAppearance;
-  const shownSpace = currentSpace
-    ? {
-        ...currentSpace,
-        color:
-          appearance.color && Object.hasOwn(colors, appearance.color)
-            ? colors[appearance.color]
-            : currentSpace.color,
-        abbreviation: appearance.abbreviation,
-        avatar: appearance.photo ?? (!sample ? localSpace?.avatar : undefined),
-      }
-    : null;
+  const shownSpace = product
+    ? product.space
+    : currentSpace
+      ? {
+          ...currentSpace,
+          color:
+            appearance.color && Object.hasOwn(colors, appearance.color)
+              ? colors[appearance.color]
+              : currentSpace.color,
+          abbreviation: appearance.abbreviation,
+          avatar:
+            appearance.photo ?? (!sample ? localSpace?.avatar : undefined),
+        }
+      : null;
   const sections: Record<string, string> = {
     템플릿: 'templates',
     블록: 'blocks',
@@ -282,7 +318,9 @@ export function AppFrame({
             aria-expanded={!compact}
             onClick={() => {
               setOpened('');
-              setPreferredCompact(!compact);
+              if (product)
+                void product.savePreferences(() => ({ compact: !compact }));
+              else setPreferredCompact(!compact);
             }}
           >
             {compact ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
@@ -334,16 +372,19 @@ export function AppFrame({
                 <DropdownMenuItem key={space.name} asChild>
                   <Link
                     href={
-                      (sample
-                        ? '/spaces/' +
-                          ('id' in space && typeof space.id === 'string'
-                            ? space.id
-                            : sampleIds[i])
-                        : '/spaces/' + (localSpaces[i]?.id || 'local')) +
+                      (product
+                        ? '/spaces/' + product.spaces[i].id
+                        : sample
+                          ? '/spaces/' +
+                            ('id' in space && typeof space.id === 'string'
+                              ? space.id
+                              : sampleIds[i])
+                          : '/spaces/' + (localSpaces[i]?.id || 'local')) +
                       '/board'
                     }
                     onClick={() => {
-                      if (!sample) selectSpace(localSpaces[i]?.id || 'local');
+                      if (!sample && !product)
+                        selectSpace(localSpaces[i]?.id || 'local');
                     }}
                     data-selected={selectedIndex === i}
                   >
@@ -356,7 +397,11 @@ export function AppFrame({
                     <span>
                       <b>{space.name}</b>
                       <small>
-                        {sample ? (sampleSpaces[i]?.role ?? '임원') : '임원'}
+                        {product
+                          ? roleLabel[product.spaces[i].role]
+                          : sample
+                            ? (sampleSpaces[i]?.role ?? '임원')
+                            : '임원'}
                       </small>
                     </span>
                     {selectedIndex === i && <Check size={16} />}
@@ -383,7 +428,9 @@ export function AppFrame({
             </ShellTooltip>
             <ShellTooltip label="보드" disabled={!compact} side="right">
               <Link
-                href={base + '/board'}
+                href={
+                  product && !product.space ? '/spaces/new' : base + '/board'
+                }
                 aria-label="보드"
                 aria-current={
                   path === base + '/board' ||
@@ -418,7 +465,11 @@ export function AppFrame({
                         ? 'page'
                         : undefined
                     }
-                    href={base + '/' + sections[item]}
+                    href={
+                      product && !product.space
+                        ? '/spaces/new'
+                        : base + '/' + sections[item]
+                    }
                   >
                     {item}
                     {(item === '관리' || item === '초대') && (
@@ -492,7 +543,11 @@ export function AppFrame({
             {role !== '직원' && (
               <ShellTooltip label="설정" disabled={!compact} side="right">
                 <Link
-                  href={base + '/settings'}
+                  href={
+                    product && !product.space
+                      ? '/spaces/new'
+                      : base + '/settings'
+                  }
                   aria-label="설정"
                   aria-current={
                     path === base + '/settings' ? 'page' : undefined
@@ -517,16 +572,31 @@ export function AppFrame({
                 aria-label="내 계정 메뉴"
               >
                 <UserAvatar
-                  name={role === '직원' ? '안지호' : profile.name || '이승열'}
+                  name={
+                    product
+                      ? profile.name
+                      : role === '직원'
+                        ? '안지호'
+                        : profile.name || '이승열'
+                  }
+                  photo={product?.profile.avatar || undefined}
                   size="profile"
                   online
                 />
                 <span className="wide">
-                  <b>{role === '직원' ? '안지호' : profile.name || '이승열'}</b>
+                  <b>
+                    {product
+                      ? profile.name
+                      : role === '직원'
+                        ? '안지호'
+                        : profile.name || '이승열'}
+                  </b>
                   <small>
-                    {role === '직원'
-                      ? 'jiho@raongames.io'
-                      : profile.email || 'seungyeol@raongames.io'}
+                    {product
+                      ? profile.email
+                      : role === '직원'
+                        ? 'jiho@raongames.io'
+                        : profile.email || 'seungyeol@raongames.io'}
                   </small>
                 </span>
               </button>
@@ -556,7 +626,30 @@ export function AppFrame({
                 asChild
                 className="text-red-300 data-[variant=destructive]:text-red-300 focus:bg-[#423a45]"
               >
-                <Link href="/login">로그아웃</Link>
+                <Link
+                  href="/login"
+                  onClick={async (event) => {
+                    if (!product) return;
+                    event.preventDefault();
+                    setLogoutError('');
+                    try {
+                      await api('identity', '/auth/logout', {
+                        method: 'POST',
+                        csrf: product.account.csrfToken,
+                      });
+                      await session.refresh();
+                      router.push('/login');
+                    } catch (error) {
+                      setLogoutError(
+                        error instanceof Error
+                          ? error.message
+                          : '로그아웃하지 못했어요.',
+                      );
+                    }
+                  }}
+                >
+                  로그아웃
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -584,6 +677,7 @@ export function AppFrame({
               </div>
             </DialogContent>
           </Dialog>
+          {logoutError && <p role="alert">{logoutError}</p>}
           {children}
         </Main>
         <ShellTools

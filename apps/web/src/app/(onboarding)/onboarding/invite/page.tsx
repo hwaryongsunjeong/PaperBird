@@ -1,6 +1,6 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Onboarding } from '../Onboarding';
 import { Button } from '@/components/ui/button';
 import { OptionSelect } from '@/components/ui/option-select';
@@ -12,6 +12,8 @@ import { api } from '@/lib/api/client';
 type Invitation = { email: string; url: string };
 export default function InvitePage() {
   const router = useRouter();
+  const params = useSearchParams();
+  const preview = params.get('preview') === '1';
   const [emails, setEmails] = useState('');
   const [role, setRole] = useState('직원');
   const [error, setError] = useState('');
@@ -25,7 +27,9 @@ export default function InvitePage() {
     () => JSON.stringify(readSpace()),
     () => 'null',
   );
-  const space = JSON.parse(rawSpace) as ReturnType<typeof readSpace>;
+  const space =
+    account?.spaces?.find((s) => s.id === params.get('space')) ??
+    (preview ? (JSON.parse(rawSpace) as ReturnType<typeof readSpace>) : null);
   const server = !!(account?.user && space?.companyId);
   return (
     <Onboarding
@@ -68,9 +72,7 @@ export default function InvitePage() {
               만들 수 있어요.
             </p>
           )}
-          <Button onClick={() => router.push(server ? '/workspace' : '/')}>
-            홈으로 이동
-          </Button>
+          <Button onClick={() => router.push('/')}>홈으로 이동</Button>
         </div>
       ) : (
         <form
@@ -78,6 +80,10 @@ export default function InvitePage() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy || session.isPending) return;
+            if (!server && !preview) {
+              setError('스페이스를 먼저 선택해 주세요.');
+              return;
+            }
             if (session.isError || (space?.companyId && !account?.user)) {
               setError(
                 '계정을 확인하지 못했어요. 다시 로그인한 뒤 초대해 주세요.',
@@ -124,7 +130,7 @@ export default function InvitePage() {
                     email,
                     url:
                       location.origin +
-                      '/workspace#invite=' +
+                      '/invite/' +
                       encodeURIComponent(result.token),
                   });
                   setInvitations([...completed]);
@@ -192,7 +198,7 @@ export default function InvitePage() {
             type="button"
             disabled={busy}
             variant="ghost"
-            onClick={() => router.push(server ? '/workspace' : '/')}
+            onClick={() => router.push('/')}
           >
             건너뛰기
           </Button>

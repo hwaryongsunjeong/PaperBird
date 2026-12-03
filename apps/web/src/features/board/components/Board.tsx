@@ -1,4 +1,9 @@
 'use client';
+import {
+  useProduct,
+  statusLabel,
+} from '@/features/workspace/model/ProductProvider';
+import { ServerMoveDialog } from './ServerMoveDialog';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -180,7 +185,32 @@ function MoveDialog({
   );
 }
 export function Board({ space, base }: { space: string; base: string }) {
-  const docs = useBoardDocuments(space);
+  const product = useProduct();
+  const previewDocs = useBoardDocuments(space);
+  const docs = product
+    ? (product.space?.docs ?? []).map((doc) => ({
+        ...doc,
+        status: statusLabel[doc.status],
+        priority: undefined as string | undefined,
+        reason: doc.currentReason ?? '',
+        reviewer: product.members.find((m) => m.id === doc.reviewerId)?.name,
+      }))
+    : previewDocs;
+  const nextFor = (id: string, status: string) => {
+    if (!product) return destinations(status);
+    const doc = product.space?.docs.find((d) => d.id === id);
+    if (!doc) return [];
+    const user = product.account.user!.id;
+    if (doc.authorId === user && ['draft', 'rejected'].includes(doc.status))
+      return ['검토대기'];
+    if (
+      doc.status === 'review' &&
+      doc.reviewerId === user &&
+      product.space?.role === 'leader'
+    )
+      return ['확정', '반려'];
+    return [];
+  };
   const dragged = useRef(false);
   const [query, search] = useState(''),
     [move, setMove] = useState<Move | null>(null),
@@ -189,22 +219,31 @@ export function Board({ space, base }: { space: string; base: string }) {
   const [priority, setPriority] = useState('전체'),
     [type, setType] = useState('전체'),
     [author, setAuthor] = useState('전체'),
-    [date, setDate] = useState('이번 주');
+    [date, setDate] = useState(product ? '전체' : '이번 주');
+  const [today] = useState(() => new Date().setHours(0, 0, 0, 0));
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [laneSort, setLaneSort] = useState<Record<string, boolean>>({});
   const dragging = docs.find((d) => d.id === drag);
   return (
     <Workspace title="보드" space={space}>
+      {product?.space?.role === 'admin' && (
+        <p className="mb-4 text-sm text-muted-foreground">
+          관리자는 구성원과 스페이스를 관리해요. 문서는
+          작성자·리뷰어·참조자에게만 표시됩니다.
+        </p>
+      )}
       <div className="boardFilters">
-        <OptionSelect
-          label="우선순위"
-          value={priority}
-          onChange={setPriority}
-          options={['전체', '높음', '보통', '낮음'].map((value) => ({
-            value,
-            label: '우선순위  ' + value,
-          }))}
-        />
+        {!product && (
+          <OptionSelect
+            label="우선순위"
+            value={priority}
+            onChange={setPriority}
+            options={['전체', '높음', '보통', '낮음'].map((value) => ({
+              value,
+              label: '우선순위  ' + value,
+            }))}
+          />
+        )}
         <OptionSelect
           label="유형"
           value={type}
@@ -220,7 +259,10 @@ export function Board({ space, base }: { space: string; base: string }) {
           label="작성자"
           value={author}
           onChange={setAuthor}
-          options={['전체', '이', '정', '김', '안'].map((value) => ({
+          options={(product
+            ? ['전체', ...product.members.map((m) => m.name)]
+            : ['전체', '이', '정', '김', '안']
+          ).map((value) => ({
             value,
             label:
               '작성자  ' +
@@ -266,17 +308,25 @@ export function Board({ space, base }: { space: string; base: string }) {
             const cards = docs
               .filter((d) => {
                 const ref = boardReference[d.id];
-                const names = (ref?.members || ['이'])
-                  .map(
-                    (name) =>
-                      ({
-                        이: '이승열',
-                        정: '정하린',
-                        김: '김도윤',
-                        안: '안지호',
-                      })[name] || name,
-                  )
-                  .join(' ');
+                const remoteDoc = product?.space?.docs.find(
+                  (doc) => doc.id === d.id,
+                );
+                const authorName =
+                  product?.members.find((m) => m.id === remoteDoc?.authorId)
+                    ?.name ?? '';
+                const names = product
+                  ? authorName
+                  : (ref?.members || ['이'])
+                      .map(
+                        (name) =>
+                          ({
+                            이: '이승열',
+                            정: '정하린',
+                            김: '김도윤',
+                            안: '안지호',
+                          })[name] || name,
+                      )
+                      .join(' ');
                 return (
                   d.status === status &&
                   (d.title + ' ' + names)
@@ -286,8 +336,14 @@ export function Board({ space, base }: { space: string; base: string }) {
                     (d.priority || ref?.priority || '보통') === priority) &&
                   (type === '전체' || (ref?.label || '문서') === type) &&
                   (author === '전체' ||
-                    (ref?.members || ['이']).includes(author)) &&
-                  (date !== '오늘' || !ref?.note.includes('어제'))
+                    (product
+                      ? authorName === author
+                      : (ref?.members || ['이']).includes(author))) &&
+                  (product
+                    ? date === '전체' ||
+                      new Date(remoteDoc?.updatedAt ?? 0).getTime() >=
+                        today - (date === '이번 주' ? 6 * 86400000 : 0)
+                    : date !== '오늘' || !ref?.note.includes('어제'))
                 );
               })
               .sort((a, b) =>
@@ -295,7 +351,8 @@ export function Board({ space, base }: { space: string; base: string }) {
               );
             const isCollapsed = collapsed.includes(status);
             const allowed =
-              dragging && destinations(dragging.status).includes(status);
+              dragging &&
+              nextFor(dragging.id, dragging.status).includes(status);
             return (
               <section
                 key={status}
@@ -379,19 +436,34 @@ export function Board({ space, base }: { space: string; base: string }) {
                 </header>
                 {!isCollapsed && (
                   <div className="boardCardList">
-                    {status === '작성한 문서' && (
-                      <Button variant="outline" asChild className="boardCreate">
-                        <Link href={base + '/docs/new/edit'}>
-                          <Plus />새 보고서
-                        </Link>
-                      </Button>
-                    )}
+                    {status === '작성한 문서' &&
+                      (!product || product.space?.role !== 'admin') && (
+                        <Button
+                          variant="outline"
+                          asChild
+                          className="boardCreate"
+                        >
+                          <Link href={base + '/docs/new/edit'}>
+                            <Plus />새 보고서
+                          </Link>
+                        </Button>
+                      )}
 
                     {cards.map((doc) => {
                       const seed = documents.find((row) => row[0] === doc.id);
-                      const next = destinations(status);
+                      const next = nextFor(doc.id, status);
                       const title = doc.title.trim() || '제목 없음';
                       const ref = boardReference[doc.id];
+                      const remote = product?.space?.docs.find(
+                        (d) => d.id === doc.id,
+                      );
+                      const remoteNames = remote
+                        ? [remote.authorId, ...remote.referenceIds].map(
+                            (id) =>
+                              product?.members.find((m) => m.id === id)?.name ||
+                              '구성원',
+                          )
+                        : [];
                       const docPriority =
                         doc.priority || ref?.priority || '보통';
                       return (
@@ -428,8 +500,12 @@ export function Board({ space, base }: { space: string; base: string }) {
                               {ref?.label || seed?.[3] || '문서'}
                             </span>
                             <span>
-                              <i data-priority={docPriority} />
-                              {docPriority}
+                              {!product && (
+                                <>
+                                  <i data-priority={docPriority} />
+                                  {docPriority}
+                                </>
+                              )}
                             </span>
                           </div>
                           <div className="boardCardTitle">
@@ -504,7 +580,10 @@ export function Board({ space, base }: { space: string; base: string }) {
                           )}
                           <footer className="boardCardFooter">
                             <div>
-                              {(ref?.members || ['이']).map((name) => (
+                              {(product
+                                ? remoteNames
+                                : ref?.members || ['이']
+                              ).map((name) => (
                                 <UserAvatar
                                   key={name}
                                   name={name}
@@ -544,7 +623,17 @@ export function Board({ space, base }: { space: string; base: string }) {
         </div>
       </div>
       {move && (
-        <MoveDialog space={space} move={move} close={() => setMove(null)} />
+        <>
+          {product ? (
+            <ServerMoveDialog
+              id={move.id}
+              target={move.target}
+              close={() => setMove(null)}
+            />
+          ) : (
+            <MoveDialog space={space} move={move} close={() => setMove(null)} />
+          )}
+        </>
       )}
     </Workspace>
   );

@@ -1,4 +1,6 @@
 'use client';
+import { useProduct } from '@/features/workspace/model/ProductProvider';
+import { ServicePending } from '@/features/workspace/components/ServicePending';
 import { Button } from '@/components/ui/button';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -26,7 +28,7 @@ import {
 import '@/styles/omok.css';
 import { moveGroupFocus } from '@/features/search/model/discoveryKeyboard';
 type Turn = { text: string; result: 'pending' | 'done' | 'short' | 'error' };
-export function Omok({
+function PreviewOmok({
   base,
   space,
   loading = false,
@@ -441,5 +443,16 @@ export function Omok({
         </aside>
       </div>
     </Workspace>
+  );
+}
+
+export function Omok(props: React.ComponentProps<typeof PreviewOmok>) {
+  return useProduct() ? (
+    <ServicePending title="오목이 AI 작성" space={props.space}>
+      문서 생성 서비스가 연결되면 사용할 수 있어요. 지금은 템플릿을 골라 실제
+      문서를 작성할 수 있어요.
+    </ServicePending>
+  ) : (
+    <PreviewOmok {...props} />
   );
 }
