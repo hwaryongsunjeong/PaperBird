@@ -392,7 +392,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 1. 같은 SHA와 root, 입력값으로 실행한 plan을 루트 계정으로 확인하고 필요한 권한과 대상 계정·리전을 확인한다.
 2. **CodeBuild → Build projects → `paperbird-terraform-apply` → Start build with overrides**를 연다. Source version에 확인한 전체 SHA를 입력한다.
 3. `TF_ROOT`를 plan의 root로, `PLAN_KEY`를 plan 로그의 UUID 또는 `UUID.tfplan` 파일명으로 지정한다. 두 프로젝트의 `TF_ROOT` 기본값은 `example`이므로 매 실행 시 유효한 root를 입력한다. 나머지 plan 식별 정보는 자동 검증한다.
-4. **Start build**를 누르면 지정된 저장 plan을 검증하고 Build logs에 plan 내용을 출력한 후 적용한다. Build details의 상태·SHA와 Build logs의 적용 결과를 확인한다. 진단 사본은 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`에 저장한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
+4. **Start build**를 누르면 지정된 저장 plan을 검증해 적용한다. Build details의 상태·SHA와 Build logs의 적용 결과를 확인한다. 진단 사본은 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`에 저장한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
 
 `foundation` 변경을 먼저 plan·apply하고 완료와 실제 결과를 확인한 다음 `cluster`를 진행한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. 두 root는 서로 다른 state이므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
 

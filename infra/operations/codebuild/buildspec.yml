@@ -97,10 +97,6 @@ phases:
         "$terraform" -chdir="$root" init -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]" >"$work_dir/init.log" 2>&1 || save_failure init
         # 7. apply는 선택한 저장 plan만 적용한다. 재계획하거나 자동으로 다른 plan을 고르지 않는다.
         if [[ "$action" == apply ]]; then
-          # 적용할 저장 plan의 내용을 먼저 보여준다. 표시 실패 시 apply하지 않는다.
-          "$terraform" -chdir="$root" show -no-color "$execution_dir/plan.tfplan" >"$work_dir/plan.txt" 2>"$work_dir/show.log" || save_failure show
-          printf '%s\n' '적용할 저장 plan:'
-          cat "$work_dir/plan.txt"
           "$terraform" -chdir="$root" apply -no-color "$execution_dir/plan.tfplan" >"$work_dir/apply.log" 2>&1 || save_failure apply
           cat "$work_dir/apply.log"
           key="plan-diagnostics/$TF_ROOT/${CODEBUILD_BUILD_ID##*:}/apply.log"
