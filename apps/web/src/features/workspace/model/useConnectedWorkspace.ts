@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type SetStateAction,
 } from 'react';
 import type { EditorActions } from '@/features/editor/components/RichEditor';
 import {
@@ -44,7 +45,24 @@ export function useConnectedWorkspace(initialSpaceId = '', initialDocId = '') {
     [templates, setTemplates] = useState<CatalogItem[]>([]),
     [blocks, setBlocks] = useState<CatalogItem[]>([]),
     [members, setMembers] = useState<Member[]>([]),
-    [doc, setDoc] = useState<ServerDocument | null>(restored?.doc ?? null);
+    [doc, setDocState] = useState<ServerDocument | null>(restored?.doc ?? null);
+  const setDoc = useCallback(
+    (next: SetStateAction<ServerDocument | null>) => {
+      // Explicitly leaving/discarding this document must clear its draft before
+      // navigation unmounts us. Initial mounts must not delete another document.
+      if (
+        typeof next !== 'function' &&
+        doc &&
+        next?.id !== doc.id &&
+        account?.user &&
+        drafts.get(account.user.id)?.doc.id === doc.id
+      ) {
+        drafts.delete(account.user.id);
+      }
+      setDocState(next);
+    },
+    [doc, account?.user, drafts],
+  );
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),

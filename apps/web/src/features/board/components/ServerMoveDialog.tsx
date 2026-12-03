@@ -14,13 +14,24 @@ export function ServerMoveDialog({
   close: () => void;
 }) {
   const product = useProduct()!;
-  const doc = product.space!.docs.find((doc) => doc.id === id)!;
-  const [expectedVersion, setExpectedVersion] = useState(doc.version);
-  const [reviewer, setReviewer] = useState(doc.reviewerId ?? '');
+  const doc = product.space?.docs.find((doc) => doc.id === id);
+  const [expectedVersion, setExpectedVersion] = useState(doc?.version);
+  const [reviewer, setReviewer] = useState(doc?.reviewerId ?? '');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const review = target === '검토대기';
+  if (!doc)
+    return (
+      <WorkspaceDialog
+        open
+        title="문서를 확인할 수 없어요"
+        onOpenChange={close}
+      >
+        <p role="alert">문서가 삭제됐거나 접근 권한이 변경됐어요.</p>
+        <Button onClick={close}>닫기</Button>
+      </WorkspaceDialog>
+    );
   return (
     <WorkspaceDialog
       open
@@ -37,6 +48,7 @@ export function ServerMoveDialog({
           if (busy) return;
           setBusy(true);
           setError('');
+          let reviewerSaved = false;
           try {
             const path = `/spaces/${product.space!.id}/documents/${id}`;
             // Read the current version before a two-step reviewer update/transition.
@@ -46,12 +58,14 @@ export function ServerMoveDialog({
               throw new Error(
                 '다른 변경이 저장됐어요. 보드를 새로고침한 뒤 다시 확인해 주세요.',
               );
-            if (review && reviewer !== current.reviewerId)
+            if (review && reviewer !== current.reviewerId) {
               current = await api<ServerDocument>('document', path, {
                 method: 'PATCH',
                 csrf: product.account.csrfToken,
                 body: { version: current.version, reviewerId: reviewer },
               });
+              reviewerSaved = true;
+            }
             setExpectedVersion(current.version);
             await api(
               'document',
@@ -75,9 +89,12 @@ export function ServerMoveDialog({
             close();
           } catch (error) {
             setError(
-              error instanceof Error
-                ? error.message
-                : '상태를 변경하지 못했어요.',
+              (reviewerSaved
+                ? '리뷰어 변경은 저장됐지만 상태 변경은 확인하지 못했어요. '
+                : '') +
+                (error instanceof Error
+                  ? error.message
+                  : '상태를 변경하지 못했어요.'),
             );
           } finally {
             setBusy(false);

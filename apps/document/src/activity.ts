@@ -202,13 +202,14 @@ export class ActivityController {
     const spaces = actor.spaces.filter((s) => s.role !== 'admin');
     if (!spaces.length) return { items: [], nextCursor: null };
     const q = parse(pageQuery, req.query);
+    const after = cursor(q.cursor);
     const items = await rows<{ id: string }>(
       this.docs.db,
-      `SELECT n.id,n.space_id AS spaceId,n.document_id AS documentId,n.kind,n.created_at AS createdAt,n.read_at AS readAt,d.title FROM notifications n JOIN documents d ON d.id=n.document_id WHERE n.recipient_id=? AND n.space_id IN (${spaces.map(() => '?').join(',')}) AND n.id>? AND (d.author_id=? OR d.reviewer_id=? OR EXISTS(SELECT 1 FROM document_references r WHERE r.document_id=d.id AND r.user_id=?)) ORDER BY n.id LIMIT ?`,
+      `SELECT n.id,n.space_id AS spaceId,n.document_id AS documentId,n.kind,n.created_at AS createdAt,n.read_at AS readAt,d.title FROM notifications n JOIN documents d ON d.id=n.document_id WHERE n.recipient_id=? AND n.space_id IN (${spaces.map(() => '?').join(',')}) ${after ? 'AND (n.created_at,n.id) < (SELECT created_at,id FROM notifications WHERE id=? AND recipient_id=?)' : ''} AND (d.author_id=? OR d.reviewer_id=? OR EXISTS(SELECT 1 FROM document_references r WHERE r.document_id=d.id AND r.user_id=?)) ORDER BY n.created_at DESC,n.id DESC LIMIT ?`,
       [
         actor.user.id,
         ...spaces.map((s) => s.id),
-        cursor(q.cursor),
+        ...(after ? [after, actor.user.id] : []),
         actor.user.id,
         actor.user.id,
         actor.user.id,

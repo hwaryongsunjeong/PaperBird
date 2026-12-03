@@ -398,17 +398,17 @@ export function ServerSettings({
                               [
                                 'documentStatus',
                                 '문서 상태 변경',
-                                '검토 요청, 확정, 반려 소식을 받아요.',
+                                '선호만 저장돼요. 현재 앱 내 문서 알림은 이 설정과 관계없이 표시돼요.',
                               ],
                               [
                                 'reportArrival',
                                 '보고서 도착',
-                                '새로운 유저 반응 보고서 소식을 받아요.',
+                                '선호만 저장돼요. 보고서 알림 발송은 아직 준비 중이에요.',
                               ],
                               [
                                 'comments',
                                 '댓글과 답글',
-                                '내 문서에 달린 댓글과 답글 소식을 받아요.',
+                                '선호만 저장돼요. 현재 앱 내 댓글 알림은 이 설정과 관계없이 표시돼요.',
                               ],
                             ] as const
                           ).map(([key, title, description]) => (
@@ -448,7 +448,7 @@ export function ServerSettings({
                           />
                           <SettingSwitch
                             title="보고서 도착 알림"
-                            description="새 보고서가 도착하면 알림을 받아요."
+                            description="선호만 저장돼요. 보고서 알림 발송은 아직 준비 중이에요."
                             checked={space.report.notify}
                             onChange={(notify) =>
                               setSpace({

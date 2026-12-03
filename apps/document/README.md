@@ -47,7 +47,7 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 
 ## 웹 연결
 
-`http://localhost:3960/workspace`는 서버 계정에 연결된 별도 진입점이다. 회사 가입·로그인·스페이스 생성·초대 수락·양식 선택·문서 작성/명시적 저장·리뷰어/참조자 지정·검토·댓글을 연결한다. 기존 `/spaces/demo/**`는 시안 프리뷰 그대로이며 브라우저 문서를 자동 업로드하지 않는다. 기존의 모든 프리뷰 화면을 서버로 전환한 상태는 아니다. 사용자 양식 CRUD는 API에서 제공하며 기존 갤러리의 브라우저 양식과 자동 동기화하지 않는다.
+`http://localhost:3960/login`에서 정상 계정으로 로그인하면 홈과 UUID 스페이스의 보드·문서·양식·구성원·설정이 서버 데이터로 동작한다. `/workspace`도 기존 API 작업 화면으로 유지한다. `/spaces/demo/**`는 명시적 시안 프리뷰이며 브라우저 문서를 자동 업로드하지 않는다. 메일·RAG/ABSA 등 외부 서비스는 준비 안내 상태다. 자세한 연결 범위는 `tracks/fullstack/docs/research/2026-12-03-product-api-integration.md`에 기록한다.
 
 초기 구현 당시에는 테스트·리뷰를 생략했으나, 2026-12-02 후속 요청으로 단위·통합·브라우저 검사를 수행했다. [검사 결과](../../tracks/fullstack/docs/research/2026-12-02-architecture-test-review.md)에서 실행 범위와 독립 리뷰 상태를 확인한다.
 
@@ -70,8 +70,9 @@ NestJS / MySQL `document`. 템플릿·블록·문서·참조자·댓글·검토 
 - `GET/POST /v1/spaces/:spaceId/events`: 공간별 일정 목록/생성. 목록은 limit/cursor를 지원한다.
 - `PATCH/DELETE /v1/spaces/:spaceId/events/:id`: 작성자 또는 관리자만 변경/삭제. version 충돌은 409다.
 - 일정 작성 필드: title(1~300), startsAt/endsAt(UTC ISO8601, 종료≥시작), kind(report/review/team), documentId(UUID 또는 null). PATCH는 전체 필드와 version, DELETE는 version을 받는다.
-- 연결 문서가 있으면 조회·변경 모두 현재 문서 ACL도 확인한다. 서비스 외부 캘린더 동기화는 하지 않는다.
+- 연결 문서가 있으면 조회·변경·삭제 모두 현재 문서 ACL도 확인한다. 관리자 역할이나 일정 작성자라는 사실만으로 연결 문서 ACL을 우회하지 않는다. 문서를 읽을 수 없는 관리자는 일반 일정만 관리할 수 있다. 서비스 외부 캘린더 동기화는 하지 않는다.
 - `GET /v1/notifications`: 현재 수신자의 검토 요청/확정/반려/댓글 알림. 문서 이벤트와 같은 트랜잭션에서 생성하고, 조회할 때 현재 공간·문서 ACL을 다시 적용한다.
+- 알림은 created_at 내림차순, 같은 시각이면 id 내림차순으로 정렬한다. 기존 불투명 UUID 커서를 유지하며 마지막 항목의 시각/id 아래부터 조회한다. 프로필 알림 옵션의 Document 전달은 아직 없으며 설정 UI는 선호 저장만 가능하다고 안내한다. 기간별 보관/정리 정책은 미정이다.
 - `PATCH /v1/notifications/:id/read`: 수신자·현재 문서 접근 권한 확인 후 readAt을 기록한다. 여러 번 요청해도 처음 읽은 시각을 유지한다.
 
 모든 변경 요청에 기존 세션·Origin·CSRF 검사를 적용한다. `node scripts/check-api-flow.mjs`는 기존 흐름과 개인 설정/일정/알림까지 14개 시나리오를 확인한다. 테스트는 고유 로컬 계정을 생성하므로 격리된 로컬 서비스에서 실행한다.

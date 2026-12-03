@@ -37,11 +37,22 @@ export class PreferencesController {
       'SELECT preferences_json,version FROM user_preferences WHERE user_id=?',
       [user.id],
     );
-    return {
-      ...defaults,
-      ...record?.preferences_json,
-      version: record?.version ?? 0,
-    };
+    const spaces = await this.allowedSpaces(user.id);
+    return filterPreferences(
+      {
+        ...defaults,
+        ...record?.preferences_json,
+        version: record?.version ?? 0,
+      },
+      new Set(spaces.map((s) => s.id)),
+    );
+  }
+  private allowedSpaces(userId: string) {
+    return rows<Principal['spaces'][number]>(
+      this.identity.db,
+      "SELECT s.id FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
+      [userId],
+    );
   }
   @Patch() async patch(@Req() req: Request, @Body() input: unknown) {
     await this.identity.mutation(req);
@@ -56,11 +67,7 @@ export class PreferencesController {
     // Validate the space scope for every reference. Catalog content is always
     // re-authorized by Document when dereferenced; an opaque preference ID
     // never grants access to its target.
-    const spaces = await rows<Principal['spaces'][number]>(
-      this.identity.db,
-      "SELECT s.id FROM spaces s JOIN memberships m ON m.company_id=s.company_id WHERE m.user_id=? AND m.status='active' AND s.deleted_at IS NULL AND (m.role='admin' OR EXISTS(SELECT 1 FROM space_memberships sm WHERE sm.space_id=s.id AND sm.user_id=m.user_id))",
-      [user.id],
-    );
+    const spaces = await this.allowedSpaces(user.id);
     const allowed = new Set(spaces.map((s) => s.id));
     const ids = [
       ...(body.pinnedSpaces ?? []),
@@ -83,7 +90,10 @@ export class PreferencesController {
       if ((record?.version ?? 0) !== body.version)
         fail(409, 'VERSION_CONFLICT', '설정이 변경됐어요. 다시 불러와 주세요.');
       const { version: oldVersion, ...patch } = body;
-      const next = { ...defaults, ...record?.preferences_json, ...patch };
+      const next = filterPreferences(
+        { ...defaults, ...record?.preferences_json, ...patch },
+        allowed,
+      );
       const nextVersion = oldVersion + 1;
       if (record)
         await write(
@@ -100,4 +110,15 @@ export class PreferencesController {
       return { ...next, version: nextVersion };
     });
   }
+}
+export function filterPreferences<T extends Preferences>(
+  value: T,
+  allowed: Set<string>,
+): T {
+  return {
+    ...value,
+    pinnedSpaces: value.pinnedSpaces.filter((id) => allowed.has(id)),
+    favorites: value.favorites.filter((e) => allowed.has(e.spaceId)),
+    recent: value.recent.filter((e) => allowed.has(e.spaceId)),
+  };
 }

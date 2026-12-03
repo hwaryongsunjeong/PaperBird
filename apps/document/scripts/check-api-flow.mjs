@@ -414,6 +414,19 @@ await check(
     assert.ok(
       notifications.some((n) => n.kind === 'reject' && n.documentId === doc.id),
     );
+    assert.deepEqual(
+      notifications.map((n) => n.createdAt),
+      [...notifications]
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .map((n) => n.createdAt),
+    );
+    const first = await author.request('document', '/notifications?limit=1');
+    const second = await author.request(
+      'document',
+      '/notifications?limit=1&cursor=' + first.nextCursor,
+    );
+    assert.equal(first.items[0].id, notifications[0].id);
+    assert.equal(second.items[0].id, notifications[1].id);
     const item = notifications[0];
     await outsider.request('document', `/notifications/${item.id}/read`, {
       method: 'PATCH',
@@ -440,12 +453,21 @@ await check(
 await check(
   'membership revocation immediately blocks document reads',
   async () => {
+    const preference = await reader.request('identity', '/account/preferences');
+    await reader.request('identity', '/account/preferences', {
+      method: 'PATCH',
+      body: { version: preference.version, pinnedSpaces: [space.id] },
+    });
     await admin.request(
       'identity',
       `/companies/${company}/members/${reader.userId}`,
       { method: 'PATCH', body: { status: 'disabled' } },
     );
     await reader.request('document', path, { status: 404 });
+    assert.deepEqual(
+      (await reader.request('identity', '/account/preferences')).pinnedSpaces,
+      [],
+    );
     assert.equal(
       (await reader.request('document', '/notifications')).items.length,
       0,

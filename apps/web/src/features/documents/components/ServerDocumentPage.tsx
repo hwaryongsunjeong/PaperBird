@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { useConnectedWorkspace } from '@/features/workspace/model/useConnectedWorkspace';
@@ -19,6 +19,7 @@ export function ServerDocumentPage({
   const product = useProduct()!;
   const state = useConnectedWorkspace(space, id);
   const started = useRef(false);
+  const [createRequested, setCreateRequested] = useState(false);
   const router = useRouter();
   const actions = useRef(state);
   useEffect(() => {
@@ -26,6 +27,7 @@ export function ServerDocumentPage({
   });
   useEffect(() => {
     if (!state.account?.user || !state.space || started.current) return;
+    if (id === 'new' && !createRequested) return;
     started.current = true;
     const current = actions.current;
     if (id !== 'new') {
@@ -70,7 +72,16 @@ export function ServerDocumentPage({
       await product.refresh();
       router.replace(`/spaces/${space}/docs/${doc.id}/edit`);
     });
-  }, [id, space, state.account?.user, state.space, product, params, router]);
+  }, [
+    id,
+    space,
+    state.account?.user,
+    state.space,
+    product,
+    params,
+    router,
+    createRequested,
+  ]);
   return (
     <Workspace title="문서 작성" space={space}>
       <div className="serverDocumentPage">
@@ -86,8 +97,26 @@ export function ServerDocumentPage({
         ) : (
           <>
             <p role="status">
-              {state.busy ? '문서를 불러오고 있어요.' : '문서를 선택해 주세요.'}
+              {state.busy
+                ? '문서를 불러오고 있어요.'
+                : id === 'new'
+                  ? '선택한 양식으로 새 초안을 만들까요? 페이지를 여는 것만으로 문서가 저장되지는 않아요.'
+                  : '문서를 선택해 주세요.'}
             </p>
+            {id === 'new' && (
+              <Button
+                disabled={createRequested}
+                onClick={() => setCreateRequested(true)}
+              >
+                초안 만들기
+              </Button>
+            )}
+            {id === 'new' && state.error && (
+              <p>
+                생성 결과를 확인하지 못했어요. 중복 생성을 피하려면 보드에서
+                문서를 먼저 확인해 주세요.
+              </p>
+            )}
             <Button
               variant="outline"
               onClick={() => router.push(`/spaces/${space}/board`)}

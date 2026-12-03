@@ -56,7 +56,10 @@ try {
     .click();
   await page.getByRole('button', { name: '건너뛰기', exact: true }).click();
   await page
-    .getByText('어서오세요, 제품 연결 관리자님', { exact: true })
+    .getByRole('heading', {
+      name: '어서오세요, 제품 연결 관리자님',
+      exact: true,
+    })
     .waitFor();
   const account = await api(admin, 'identity', '/auth/me');
   const space = account.spaces[0],
@@ -84,14 +87,18 @@ try {
   await p.locator('[name=name]').fill('문서 작성자');
   await p.locator('[name=password]').fill(password);
   await p.getByRole('button', { name: '참여하기', exact: true }).click();
-  await p.getByText('어서오세요, 문서 작성자님', { exact: true }).waitFor();
+  await p
+    .getByRole('heading', { name: '어서오세요, 문서 작성자님', exact: true })
+    .waitFor();
   console.log('PASS designed invitation acceptance and authenticated home');
   await api(author, 'identity', '/auth/logout', 'POST');
   await p.goto(origin + '/login');
   await p.locator('[name=email]').fill(authorEmail);
   await p.locator('[name=password]').fill(password);
   await p.getByRole('button', { name: '로그인', exact: true }).click();
-  await p.getByText('어서오세요, 문서 작성자님', { exact: true }).waitFor();
+  await p
+    .getByRole('heading', { name: '어서오세요, 문서 작성자님', exact: true })
+    .waitFor();
   console.log('PASS designed login uses persisted account');
 
   await p.goto(origin + `/spaces/${space.id}/templates`);
@@ -109,6 +116,19 @@ try {
       ).favorites.length === 1,
   );
   await p.getByRole('link', { name: '템플릿 사용', exact: true }).click();
+  await p.getByRole('button', { name: '초안 만들기', exact: true }).waitFor();
+  const beforeCreation = (
+    await api(author, 'document', `/spaces/${space.id}/documents`)
+  ).items.length;
+  await p.reload();
+  await p.getByRole('button', { name: '초안 만들기', exact: true }).waitFor();
+  assert.equal(
+    (await api(author, 'document', `/spaces/${space.id}/documents`)).items
+      .length,
+    beforeCreation,
+    'opening/reloading a new document page must not write',
+  );
+  await p.getByRole('button', { name: '초안 만들기', exact: true }).click();
   await p.getByLabel('문서 제목', { exact: true }).fill('서버에 저장한 보고서');
   await p.getByRole('button', { name: '저장', exact: true }).click();
   await p.getByText('저장했어요.', { exact: true }).waitFor();
@@ -118,6 +138,94 @@ try {
   assert.equal(
     await p.getByLabel('문서 제목', { exact: true }).inputValue(),
     '서버에 저장한 보고서',
+  );
+  await p
+    .getByLabel('문서 제목', { exact: true })
+    .fill('버린 초안은 복원하면 안 됨');
+  await p.getByRole('button', { name: '목록', exact: true }).click();
+  await p.waitForURL('**/board');
+  await p.goto(docUrl);
+  await p.getByLabel('문서 제목', { exact: true }).waitFor();
+  assert.equal(
+    await p.getByLabel('문서 제목', { exact: true }).inputValue(),
+    '서버에 저장한 보고서',
+    'explicit discard must remove the tab draft before navigation',
+  );
+  assert.equal(
+    await p
+      .getByText('미저장 문서 초안을 복원했어요.', { exact: true })
+      .count(),
+    0,
+  );
+  let unrelatedReads = 0;
+  const observe = (request) => {
+    if (/\/documents\?|\/events\?|\/notifications\?/.test(request.url()))
+      unrelatedReads++;
+  };
+  p.on('request', observe);
+  await p.getByRole('button', { name: '사이드바 접기', exact: true }).click();
+  await p.waitForFunction(
+    async () =>
+      (
+        await (
+          await fetch('http://localhost:4010/v1/account/preferences', {
+            credentials: 'include',
+          })
+        ).json()
+      ).compact === true,
+  );
+  p.off('request', observe);
+  assert.equal(
+    unrelatedReads,
+    0,
+    'a preference write must not refetch unrelated resources',
+  );
+  await p.getByRole('button', { name: '사이드바 펼치기', exact: true }).click();
+  await p.waitForFunction(
+    async () =>
+      (
+        await (
+          await fetch('http://localhost:4010/v1/account/preferences', {
+            credentials: 'include',
+          })
+        ).json()
+      ).compact === false,
+  );
+  await p.route('**/v1/notifications?**', (route) =>
+    route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Credentials': 'true',
+      },
+      body: JSON.stringify({ code: 'UNAVAILABLE', message: '알림 연결 실패' }),
+    }),
+  );
+  await p.reload();
+  await p.getByLabel('문서 제목', { exact: true }).waitFor();
+  await p
+    .getByLabel('문서 제목', { exact: true })
+    .fill('알림 장애 중 보존할 입력');
+  await p.getByText('알림 연결 실패', { exact: false }).waitFor();
+  assert.equal(
+    await p.getByLabel('문서 제목', { exact: true }).inputValue(),
+    '알림 장애 중 보존할 입력',
+  );
+  await p.unroute('**/v1/notifications?**');
+  await p.getByRole('button', { name: '다시 불러오기', exact: true }).click();
+  await p
+    .getByText('알림 연결 실패', { exact: false })
+    .waitFor({ state: 'hidden' });
+  assert.equal(
+    await p.getByLabel('문서 제목', { exact: true }).inputValue(),
+    '알림 장애 중 보존할 입력',
+  );
+  await p.getByLabel('문서 제목', { exact: true }).fill('서버에 저장한 보고서');
+  await p.getByRole('button', { name: '저장', exact: true }).click();
+  await p.getByText('저장했어요.', { exact: true }).waitFor();
+  console.log(
+    'PASS no write on route entry; discarded draft stays discarded; isolated preferences and notification failure preserve editor',
   );
   mkdirSync('/tmp/pb-product-ui', { recursive: true });
   await p.locator('.bn-editor').waitFor();
