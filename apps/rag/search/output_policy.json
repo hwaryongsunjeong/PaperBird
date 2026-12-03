@@ -1,0 +1,7 @@
+{
+  "version": "output-local-v1",
+  "mask_rrn": true,
+  "mask_cards": true,
+  "mask_labeled_accounts": true,
+  "max_output_chars": 12000
+}

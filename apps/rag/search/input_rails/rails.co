@@ -1,0 +1,8 @@
+define flow omoki attack check
+  $allowed = execute omoki_check_attack
+  if not $allowed
+    bot omoki refuse
+    stop
+
+define bot omoki refuse
+  "해당 요청을 처리할 수 없습니다."

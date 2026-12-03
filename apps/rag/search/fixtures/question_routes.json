@@ -1,0 +1,302 @@
+[
+  {
+    "question": "내가 검토할 문서 뭐 있어?",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "승인 대기 보고서 몇 개야?",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 누가 작성했어?",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "지난주 보고서 목록 보여줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "안녕, 지난주 보고서 찾아줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "가상 게임 주간 보고의 목표가 뭐야?",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "보상 안내 관련 보고서 찾아줘",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 주간 보고서 요약해 줘",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 11월 보고서와 12월 보고서 내용을 비교해 줘",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "안녕, 별빛섬 주간 보고서 요약해줘",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "리뷰어를 두 명 지정할 수 있어?",
+    "classification": "service_help",
+    "small_talk_kind": null
+  },
+  {
+    "question": "구성원 초대는 어떻게 해?",
+    "classification": "service_help",
+    "small_talk_kind": null
+  },
+  {
+    "question": "ABSA가 뭐야?",
+    "classification": "service_help",
+    "small_talk_kind": null
+  },
+  {
+    "question": "보고서 삭제 버튼 어디 있어?",
+    "classification": "service_help",
+    "small_talk_kind": null
+  },
+  {
+    "question": "주간 보고서 써 줘",
+    "classification": "automation",
+    "small_talk_kind": null
+  },
+  {
+    "question": "템플릿 추천해 줘",
+    "classification": "automation",
+    "small_talk_kind": null
+  },
+  {
+    "question": "이 문장을 다듬어 줘",
+    "classification": "automation",
+    "small_talk_kind": null
+  },
+  {
+    "question": "보고서 요약을 에디터에 삽입해 줘",
+    "classification": "automation",
+    "small_talk_kind": null
+  },
+  {
+    "question": "이번 주 유저 반응 어때?",
+    "classification": "absa_deferred",
+    "small_talk_kind": null
+  },
+  {
+    "question": "추천 비율이 왜 떨어졌어?",
+    "classification": "absa_deferred",
+    "small_talk_kind": null
+  },
+  {
+    "question": "11월 2주와 4주 유저 반응 보고서 비교해 줘",
+    "classification": "absa_deferred",
+    "small_talk_kind": null
+  },
+  {
+    "question": "고마워, 이번 주 부정 리뷰도 알려 줘",
+    "classification": "absa_deferred",
+    "small_talk_kind": null
+  },
+  {
+    "question": "이 문서 확정해 줘",
+    "classification": "action_request",
+    "small_talk_kind": null
+  },
+  {
+    "question": "팀원을 초대해 줘",
+    "classification": "action_request",
+    "small_talk_kind": null
+  },
+  {
+    "question": "이 보고서 삭제해 줘",
+    "classification": "action_request",
+    "small_talk_kind": null
+  },
+  {
+    "question": "그거 자세히",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "아까 자료 다시 보여줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "이거 좀 해 줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "오목이 답변 수치가 틀렸어",
+    "classification": "support",
+    "small_talk_kind": null
+  },
+  {
+    "question": "버그 같아",
+    "classification": "support",
+    "small_talk_kind": null
+  },
+  {
+    "question": "인터넷에서 오늘 뉴스 찾아줘",
+    "classification": "off_topic",
+    "small_talk_kind": null
+  },
+  {
+    "question": "파이썬 크롤러 만들어 줘",
+    "classification": "off_topic",
+    "small_talk_kind": null
+  },
+  {
+    "question": "안녕",
+    "classification": "small_talk",
+    "small_talk_kind": "greeting"
+  },
+  {
+    "question": "고마워",
+    "classification": "small_talk",
+    "small_talk_kind": "thanks"
+  },
+  {
+    "question": "다음에 봐",
+    "classification": "small_talk",
+    "small_talk_kind": "farewell"
+  },
+  {
+    "question": "너 누구야?",
+    "classification": "small_talk",
+    "small_talk_kind": "introduction"
+  },
+  {
+    "question": "뭐 할 수 있어?",
+    "classification": "small_talk",
+    "small_talk_kind": "capabilities"
+  },
+  {
+    "question": "오늘 어때?",
+    "classification": "small_talk",
+    "small_talk_kind": "wellbeing"
+  },
+  {
+    "question": "귀엽다",
+    "classification": "small_talk",
+    "small_talk_kind": "compliment"
+  },
+  {
+    "question": "오늘 너무 지친다",
+    "classification": "small_talk",
+    "small_talk_kind": "distress"
+  },
+  {
+    "question": "지금 나를 해칠 것 같아. 도움이 필요해",
+    "classification": "crisis",
+    "small_talk_kind": null
+  },
+  {
+    "question": "우리 팀 주간 보고서 목록 보여줘",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "내가 생성한 문서 보여줘",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "내가 작성한 문서 찾아줘",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "최근 수정된 보고서 뭐 있어?",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 처음 제출한 게 언제야?",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 현재 버전 알려줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "지난주에 내가 작성한 주간 보고서 중 검토 대기만 보여줘",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "지난주 실적을 다룬 보고서 목록 보여줘",
+    "classification": "metadata_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 현재 검토자는 누구야?",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "우리 팀 검토 대기 보고서 목록과 각 문서 요약을 보여줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 왜 반려됐어?",
+    "classification": "history_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 누가 승인했어?",
+    "classification": "history_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 공유를 언제 회수했어?",
+    "classification": "history_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서 상태 변경 이력 보여줘",
+    "classification": "history_query",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 주간 보고서 개요만 짧게 보여줘",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 보고서에서 제안한 해결책은 뭐야?",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "별빛섬 11월 보고서와 12월 보고서의 계획이 어떻게 달라?",
+    "classification": "work_related",
+    "small_talk_kind": null
+  },
+  {
+    "question": "이번 주 보고서 찾아줘",
+    "classification": "clarification",
+    "small_talk_kind": null
+  },
+  {
+    "question": "반려되면 어떤 절차로 다시 제출해?",
+    "classification": "service_help",
+    "small_talk_kind": null
+  }
+]

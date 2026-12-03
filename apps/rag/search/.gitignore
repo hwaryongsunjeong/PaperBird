@@ -1,0 +1,6 @@
+# 로컬 실행 환경과 평가 출력물
+.venv/
+__pycache__/
+.cache/
+*_result.json
+entry_benchmark_*.json
