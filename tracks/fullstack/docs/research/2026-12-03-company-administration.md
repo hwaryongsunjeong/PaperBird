@@ -1,5 +1,12 @@
 # 선택적 회사 등록·대표/관리자/사원 관리 구현 검사
 
+## 최종 독립 재리뷰 (8fd5214)
+
+- Claude `ctx_b83a91d309fc`가 `bbc5082..8fd5214`를 읽기 전용으로 재검사했다. **PASS, Critical/High/Medium/Low 모두 0건**. 이전 Low2 해소를 확인했다.
+- 직접 실행: web format/lint/typecheck/test69, 지연3그룹, recovery·포커스 검사 사본. 추가 mock으로 409 재조회 0/600/2500ms·503·대상 행 소멸, 사원 역할/이동/상태, 초대 취소, reduced-motion, 배경 폴링17초 포커스 유지, 공간 조회503 재시도·도착 전 저장 전송0회를 확인했다. pageerror0.
+- 독립 리뷰 미실행: build, 실제 가입/회사 API/rate-limit/Gmail, Safari/Firefox·화면낭독기·운영 환경. build는 앞선 구현자 로그와 구분한다. 합성 세션 GET과 mock/abort만 사용해 이번 검사에서 DB 쓰기는 없었다.
+- 상세 원본: `/tmp/pb-company-management-delays-review/report.md`. 이 결과를 반영한 후속 커밋은 문서만 변경한다.
+
 ## bbc5082 독립 PASS 이후 Low2
 
 독립 재리뷰 `ctx_0933e210dc39`는 PASS, 이전 지적9건 해소를 직접 확인했다. 새 Low는 409 후600ms 재조회 중 닫힌 팝업의 반환 대상이 disabled인 것과, 첫 스페이스 조회 전에 빈 선택지를 snapshot으로 고정한 것이었다.
