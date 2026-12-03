@@ -171,6 +171,7 @@ function Board({
   const data = denied ? undefined : query.data;
   const choicesFailed =
     !!query.error || (mode === 'employees' && !!spaces.error);
+  const choicesLoading = mode === 'employees' && spaces.isPending;
   const [search, setSearch] = useState(''),
     [roleFilter, setRoleFilter] = useState('all'),
     [spaceFilter, setSpaceFilter] = useState('all');
@@ -197,13 +198,20 @@ function Board({
   }
   function restoreFocus(event: Event) {
     event.preventDefault();
-    if (returnFocus.current?.isConnected) returnFocus.current.focus();
-    else
-      document
-        .querySelector<HTMLElement>(
-          '.companyHeaderActions button, .companyHeaderActions a',
-        )
-        ?.focus();
+    const target = returnFocus.current;
+    if (
+      target?.isConnected &&
+      !target.matches(':disabled') &&
+      !target.closest('[inert]')
+    ) {
+      target.focus();
+      if (document.activeElement === target) return;
+    }
+    document
+      .querySelector<HTMLElement>(
+        '.companyHeaderActions button:not(:disabled), .companyHeaderActions a',
+      )
+      ?.focus();
   }
   function setInviteOpen(value: boolean) {
     if (value) captureFocus();
@@ -211,6 +219,7 @@ function Board({
   }
   function setEditing(value: typeof editing) {
     if (value) {
+      if (value.action === 'move' && (choicesLoading || choicesFailed)) return;
       captureFocus();
       setChoices({ spaces: availableSpaces, teams: data?.teams ?? [] });
       setTeamChoice(value.person.teamId ?? '');
@@ -233,9 +242,11 @@ function Board({
       await api('identity', url, { method, body, csrf: current.csrfToken });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
+        await client.invalidateQueries({ queryKey });
+        // Keep the dialog's focus trap until the row controls are enabled again.
+        setBusy(false);
         setEditingState(null);
         setConfirmationState(null);
-        await client.invalidateQueries({ queryKey });
         throw new Error(
           '정보가 변경됐어요. 최신 목록을 확인한 뒤 다시 선택해 주세요.',
         );
@@ -343,10 +354,22 @@ function Board({
           {notice}
         </p>
       )}
-      {(error || query.error) && (
+      {(error || query.error || (mode === 'employees' && spaces.error)) && (
         <p role="alert" className="companyError">
-          {error || query.error?.message}{' '}
-          <button onClick={() => void query.refetch()}>다시 불러오기</button>
+          {error || query.error?.message || spaces.error?.message}{' '}
+          <button
+            onClick={() => {
+              void query.refetch();
+              if (mode === 'employees') void spaces.refetch();
+            }}
+          >
+            다시 불러오기
+          </button>
+        </p>
+      )}
+      {choicesLoading && (
+        <p role="status" className="text-sm text-muted-foreground">
+          스페이스를 불러오고 있어요. 잠시 후 이동할 수 있어요.
         </p>
       )}
       <section className="companyRoster">
@@ -518,7 +541,12 @@ function Board({
                             <Button
                               size="sm"
                               variant="ghost"
-                              disabled={busy || person.status !== 'active'}
+                              disabled={
+                                busy ||
+                                choicesLoading ||
+                                choicesFailed ||
+                                person.status !== 'active'
+                              }
                               onClick={() => {
                                 operation.current = crypto.randomUUID();
                                 setEditing({ person, action: 'move' });
@@ -679,7 +707,7 @@ function Board({
               key={editing.person.id + editing.action}
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (busy || choicesFailed || !data) return;
+                if (busy || choicesFailed || choicesLoading || !data) return;
                 const form = new FormData(e.currentTarget),
                   p = editing.person;
                 setBusy(true);
@@ -909,7 +937,9 @@ function Board({
                 >
                   취소
                 </Button>
-                <Button disabled={busy || choicesFailed || !data}>
+                <Button
+                  disabled={busy || choicesFailed || choicesLoading || !data}
+                >
                   {busy ? '저장 중…' : '변경하기'}
                 </Button>
               </DialogFooter>

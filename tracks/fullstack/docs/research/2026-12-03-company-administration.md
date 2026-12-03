@@ -1,5 +1,15 @@
 # 선택적 회사 등록·대표/관리자/사원 관리 구현 검사
 
+## bbc5082 독립 PASS 이후 Low2
+
+독립 재리뷰 `ctx_0933e210dc39`는 PASS, 이전 지적9건 해소를 직접 확인했다. 새 Low는 409 후600ms 재조회 중 닫힌 팝업의 반환 대상이 disabled인 것과, 첫 스페이스 조회 전에 빈 선택지를 snapshot으로 고정한 것이었다.
+
+- 포커스: 409 재조회 완료→busy 해제/팝업 닫기. 원래 대상이 비활성이거나 사라졌으면 활성 헤더 동작으로 복귀한다. 일반 백그라운드 갱신에 포커스를 다시 지정하는 effect는 추가하지 않았다.
+- 최초 목록: 이동 버튼과 열기 핸들러가 pending/error를 검사한다. 스페이스 대기 안내, 오류 재조회와 저장 잠금도 함께 제공한다. 이미 편집 중인 선택지를 뒤늦은 응답으로 덮어쓰지 않는다.
+- `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-company-management-delays.mjs`: 수정 전 production에서는409 포커스와 미로딩 이동 단언 실패,200 포커스는 통과. 수정 후3개 모두 통과. 서버 조회는 실제 합성 계정 fixture를 사용하고 변경 요청만 가로채며, DB 쓰기는 없다.
+- 웹 format/lint/typecheck/test69/build 종료0. 기존 `check-company-management-recovery.mjs`의503 선택 보존·submit 차단·버전 복구 및 `/tmp/pb-company-focus-layout.cjs` 포커스·320px·고의 넘침 검출 통과.
+- 로그 `/tmp/pb-company-delays-before.log`, `/tmp/pb-company-delays-after.log`, `/tmp/pb-company-low-{build,recovery,layout}.log`. 백엔드·rate-limit·가입 전수·Gmail은 이번 작은 웹 수정에서 재실행하지 않았다. 최종 커밋의 독립 재리뷰는 별도 요청한다.
+
 ## 63a0fb0 독립 FAIL 후 보완
 
 독립 리뷰 `ctx_6f0d50bfc6a8`의 High3/Medium3/Low3을 확인하고 수정했다. 아래는 후속 구현자의 로컬 검사이며 독립 재리뷰 PASS가 아니다.
