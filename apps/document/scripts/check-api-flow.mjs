@@ -427,6 +427,15 @@ await check(
     );
     assert.equal(first.items[0].id, notifications[0].id);
     assert.equal(second.items[0].id, notifications[1].id);
+    const missingCursor = Buffer.from(randomUUID()).toString('base64url');
+    await author.request('document', '/notifications?cursor=' + missingCursor, {
+      status: 400,
+    });
+    await outsider.request(
+      'document',
+      '/notifications?cursor=' + first.nextCursor,
+      { status: 400 },
+    );
     const item = notifications[0];
     await outsider.request('document', `/notifications/${item.id}/read`, {
       method: 'PATCH',

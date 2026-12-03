@@ -93,14 +93,17 @@ export function useProductResources(
   const preferences = useQuery(
     options<Preferences>('identity', '/account/preferences'),
   );
-  const notifications = useQuery(
-    options<ServerNotification[]>(
+  const notifications = useQuery({
+    ...options<ServerNotification[]>(
       'document',
       '/notifications?limit=100',
       true,
       true,
     ),
-  );
+    refetchInterval: 30000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+  });
   const settings = useQueries({
     queries: granted.map((s) =>
       options<SpaceSettings>('identity', `/spaces/${s.id}/settings`),

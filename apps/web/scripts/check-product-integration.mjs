@@ -117,6 +117,46 @@ try {
   );
   await p.getByRole('link', { name: '템플릿 사용', exact: true }).click();
   await p.getByRole('button', { name: '초안 만들기', exact: true }).waitFor();
+  const newDocUrl = p.url();
+  let invalidCreates = 0;
+  const countCreates = (request) => {
+    if (
+      request.method() === 'POST' &&
+      request.url().endsWith(`/spaces/${space.id}/documents`)
+    )
+      invalidCreates++;
+  };
+  p.on('request', countCreates);
+  await p.goto(
+    origin + `/spaces/${space.id}/docs/new/edit?template=${randomUUID()}`,
+  );
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await p.getByRole('button', { name: '초안 만들기', exact: true }).click();
+    await p
+      .getByText('사용할 수 없는 양식이에요. 목록에서 다시 선택해 주세요.', {
+        exact: true,
+      })
+      .waitFor();
+    await p.waitForFunction(() =>
+      [...document.querySelectorAll('button')].some(
+        (button) => button.textContent === '초안 만들기' && !button.disabled,
+      ),
+    );
+    assert.equal(
+      await p
+        .getByText('생성 결과를 확인하지 못했어요.', { exact: false })
+        .count(),
+      0,
+    );
+  }
+  assert.equal(
+    invalidCreates,
+    0,
+    'invalid catalog references must not POST or permanently lock retry',
+  );
+  p.off('request', countCreates);
+  await p.goto(newDocUrl);
+  await p.getByRole('button', { name: '초안 만들기', exact: true }).waitFor();
   const beforeCreation = (
     await api(author, 'document', `/spaces/${space.id}/documents`)
   ).items.length;
@@ -224,6 +264,13 @@ try {
   await p.getByLabel('문서 제목', { exact: true }).fill('서버에 저장한 보고서');
   await p.getByRole('button', { name: '저장', exact: true }).click();
   await p.getByText('저장했어요.', { exact: true }).waitFor();
+  await p.waitForRequest(
+    (request) => request.url().includes('/v1/notifications?'),
+    { timeout: 35000 },
+  );
+  console.log(
+    'PASS invalid catalog can retry before POST; foreground notifications refresh periodically',
+  );
   console.log(
     'PASS no write on route entry; discarded draft stays discarded; isolated preferences and notification failure preserve editor',
   );

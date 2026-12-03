@@ -51,10 +51,15 @@ export function ServerDocumentPage({
       const block = params.block
         ? product.blocks.find((item) => item.id === params.block)
         : undefined;
-      if ((params.template && !template) || (params.block && !block))
+      if ((params.template && !template) || (params.block && !block)) {
+        // No POST was sent: allow a retry after the catalog reconnects.
+        // Once a POST starts, keep the guard because its outcome may be unknown.
+        started.current = false;
+        setCreateRequested(false);
         throw new Error(
           '사용할 수 없는 양식이에요. 목록에서 다시 선택해 주세요.',
         );
+      }
       const doc = await api<ServerDocument>(
         'document',
         `/spaces/${space}/documents`,
@@ -105,13 +110,13 @@ export function ServerDocumentPage({
             </p>
             {id === 'new' && (
               <Button
-                disabled={createRequested}
+                disabled={createRequested || state.busy}
                 onClick={() => setCreateRequested(true)}
               >
                 초안 만들기
               </Button>
             )}
-            {id === 'new' && state.error && (
+            {id === 'new' && createRequested && state.error && (
               <p>
                 생성 결과를 확인하지 못했어요. 중복 생성을 피하려면 보드에서
                 문서를 먼저 확인해 주세요.

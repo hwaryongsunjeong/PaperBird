@@ -200,16 +200,25 @@ export class ActivityController {
   @Get('notifications') async notifications(@Req() req: Request) {
     const actor = await this.identity.session(req);
     const spaces = actor.spaces.filter((s) => s.role !== 'admin');
-    if (!spaces.length) return { items: [], nextCursor: null };
     const q = parse(pageQuery, req.query);
     const after = cursor(q.cursor);
+    const [anchor] = after
+      ? await rows<{ id: string; created_at: Date }>(
+          this.docs.db,
+          'SELECT id,created_at FROM notifications WHERE id=? AND recipient_id=?',
+          [after, actor.user.id],
+        )
+      : [];
+    if (after && !anchor)
+      fail(400, 'INVALID_CURSOR', '페이지 커서가 올바르지 않습니다.');
+    if (!spaces.length) return { items: [], nextCursor: null };
     const items = await rows<{ id: string }>(
       this.docs.db,
-      `SELECT n.id,n.space_id AS spaceId,n.document_id AS documentId,n.kind,n.created_at AS createdAt,n.read_at AS readAt,d.title FROM notifications n JOIN documents d ON d.id=n.document_id WHERE n.recipient_id=? AND n.space_id IN (${spaces.map(() => '?').join(',')}) ${after ? 'AND (n.created_at,n.id) < (SELECT created_at,id FROM notifications WHERE id=? AND recipient_id=?)' : ''} AND (d.author_id=? OR d.reviewer_id=? OR EXISTS(SELECT 1 FROM document_references r WHERE r.document_id=d.id AND r.user_id=?)) ORDER BY n.created_at DESC,n.id DESC LIMIT ?`,
+      `SELECT n.id,n.space_id AS spaceId,n.document_id AS documentId,n.kind,n.created_at AS createdAt,n.read_at AS readAt,d.title FROM notifications n JOIN documents d ON d.id=n.document_id WHERE n.recipient_id=? AND n.space_id IN (${spaces.map(() => '?').join(',')}) ${anchor ? 'AND (n.created_at,n.id) < (?,?)' : ''} AND (d.author_id=? OR d.reviewer_id=? OR EXISTS(SELECT 1 FROM document_references r WHERE r.document_id=d.id AND r.user_id=?)) ORDER BY n.created_at DESC,n.id DESC LIMIT ?`,
       [
         actor.user.id,
         ...spaces.map((s) => s.id),
-        ...(after ? [after, actor.user.id] : []),
+        ...(anchor ? [anchor.created_at, anchor.id] : []),
         actor.user.id,
         actor.user.id,
         actor.user.id,
