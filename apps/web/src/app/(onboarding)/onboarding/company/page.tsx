@@ -49,7 +49,7 @@ export default function Page() {
         onChange={() => setDirty(true)}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || !signup.draft) return;
+          if (busy || duplicateEmail || !signup.draft) return;
           const data = new FormData(e.currentTarget);
           const name = String(data.get('company')).trim();
           const field = e.currentTarget.elements.namedItem(
@@ -130,7 +130,10 @@ export default function Page() {
             </Button>
           </div>
         )}
-        <Button type="submit" disabled={busy || !signup.draft}>
+        <Button
+          type="submit"
+          disabled={busy || duplicateEmail || !signup.draft}
+        >
           {busy ? '회사 만드는 중…' : '회사 만들기'}
         </Button>
       </form>

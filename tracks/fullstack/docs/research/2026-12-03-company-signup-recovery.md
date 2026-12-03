@@ -26,3 +26,15 @@ DB·API 계약·백엔드·인프라/보안 폴더는 변경하지 않았다. �
 - 결과 로그 `/tmp/pb-company-before.log`, `/tmp/pb-company-tests.log`, `/tmp/pb-company-browser.log`. 검사 계정/회사는 격리 로컬 DB에 남는다.
 
 최종 커밋의 독립 리뷰는 요청한다. PR/원격 브랜치는 변경하지 않는다.
+
+## 91b781e 독립 리뷰 및 Low 후속
+
+`ctx_718aef274acb` PASS, 신규 Critical/High/Medium 없음·Low3. 리뷰어가 단위62·format/lint/typecheck·회사 가입 브라우저4그룹·기존 설정 흐름을 직접 통과했다. build·수정 전 실패 재현·전수 시각/모바일은 독립 리뷰에서 미검사다.
+
+- 인증 쿠키까지 유실된 경우 자동 복구는 불가하므로 로그인 후 홈의 미완료 관리자 등록 알림에서 이어가도록 설명했다. 쿠키가 없는 채 다른 회사에 연결하지 않는다.
+- 회사명 비교에 NFC 정규화를 적용했다. 서버 저장값은 그대로이며 정규화 후 일치하는 회사가 여러 개면 복구 대상을 고르지 않는다. 단위검사에 NFC/NFD 복구와 중복 후보 거절을 추가했다. 이전 함수에서 두 검사 실패를 확인했다.
+- 중복 이메일 오류 이후 회사 생성 버튼과 submit을 모두 막았다. 기존 `/workspace` 가입도 같은 차단을 적용하되 이메일 편집·로그인 전환 시 풀린다. 온보딩은 이메일 수정/로그인 링크를 제공한다.
+
+브라우저 검사에는 중복 오류 뒤 버튼 비활성·Enter/직접 submit에도 POST1회 유지, 기존 가입 화면의 같은 차단과 이메일 편집/로그인 전환을 추가했다. 수정 전 프로덕션에서 새 로그인 후 안내 검사 실패를 확인했다. DB/API·백엔드는 변경하지 않았다.
+
+후속 변경의 웹 format/lint/typecheck/test64/build와 브라우저5그룹 통과. 로그 `/tmp/pb-company-low-before.log`, `/tmp/pb-company-low-browser-before.log`, `/tmp/pb-company-low-test.log`, `/tmp/pb-company-low-browser.log`. 최신 프로덕션을3960에서 유지하며 독립 재확인은 별도로 요청한다.

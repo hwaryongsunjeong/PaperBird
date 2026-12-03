@@ -1,8 +1,8 @@
 import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { api } from '@/lib/api/client';
+import { api, ApiError } from '@/lib/api/client';
 import { registerCompany } from '@/features/auth/api/companySignup';
 import { InviteAccept } from '@/features/auth/components/InviteAccept';
 import { inputClass } from '@/features/workspace/model/fields';
@@ -28,6 +28,7 @@ export function ConnectedAuth({
   inviteToken: string;
 }) {
   const router = useRouter();
+  const [duplicateEmail, setDuplicateEmail] = useState(false);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
       <Link href="/login" className="text-sm text-muted-foreground">
@@ -47,6 +48,7 @@ export function ConnectedAuth({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (busy || (signup && duplicateEmail)) return;
           const data = new FormData(e.currentTarget);
           void run(async () => {
             if (signup) {
@@ -57,7 +59,14 @@ export function ConnectedAuth({
                   name: String(data.get('name')),
                 },
                 String(data.get('companyName')).trim(),
-              );
+              ).catch((error) => {
+                if (
+                  error instanceof ApiError &&
+                  error.code === 'ALREADY_EXISTS'
+                )
+                  setDuplicateEmail(true);
+                throw error;
+              });
               await refreshAccount().catch(() => undefined);
               router.push(
                 '/onboarding/administrator?company=' + created.companyId,
@@ -106,6 +115,10 @@ export function ConnectedAuth({
             type="email"
             name="email"
             autoComplete="email"
+            onChange={() => {
+              setDuplicateEmail(false);
+              setError('');
+            }}
             className={inputClass}
           />
         </label>
@@ -121,7 +134,10 @@ export function ConnectedAuth({
             className={inputClass}
           />
         </label>
-        <Button className="w-full" disabled={busy}>
+        <Button
+          className="w-full"
+          disabled={busy || (signup && duplicateEmail)}
+        >
           {signup ? '회사 만들기' : '로그인'}
         </Button>
       </form>
@@ -130,6 +146,7 @@ export function ConnectedAuth({
         disabled={busy}
         onClick={() => {
           setSignup(!signup);
+          setDuplicateEmail(false);
           setError('');
         }}
       >

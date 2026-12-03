@@ -11,7 +11,9 @@ async function resumeCompany(
 ) {
   if (account.user?.email.toLowerCase() !== email.trim().toLowerCase()) return;
   const matches = account.companies?.filter(
-    (company) => company.name === companyName && company.role === 'executive',
+    (company) =>
+      company.name.trim().normalize('NFC') ===
+        companyName.trim().normalize('NFC') && company.role === 'executive',
   );
   if (matches?.length !== 1) return;
   const setup = await api<{ canInvite: boolean; state: string }>(
@@ -57,7 +59,7 @@ export async function registerCompany(draft: Signup, companyName: string) {
       throw new ApiError(
         409,
         'ALREADY_EXISTS',
-        '회원가입에 사용한 이메일이 이미 등록되어 있어요. 기존 계정으로 로그인하거나 이메일을 수정해 주세요.',
+        '회원가입에 사용한 이메일이 이미 등록되어 있어요. 기존 계정으로 로그인하거나 이메일을 수정해 주세요. 최초 관리자 등록이 남아 있다면 로그인 후 홈의 관리자 등록 알림에서 이어갈 수 있어요.',
       );
     throw error;
   }

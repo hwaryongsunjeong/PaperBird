@@ -65,6 +65,11 @@ try {
 
   const duplicate = await form(existingEmail),
     p = duplicate.page;
+  let duplicatePosts = 0;
+  p.on('request', (r) => {
+    if (r.url() === base + '/auth/signup' && r.method() === 'POST')
+      duplicatePosts++;
+  });
   const response = p.waitForResponse(
     (r) => r.url() === base + '/auth/signup' && r.request().method() === 'POST',
   );
@@ -82,12 +87,81 @@ try {
     '회사 이름을 입력해 주세요',
   );
   assert.equal(await p.locator('.pb-company-page-notice').count(), 0);
+  assert.match(
+    await p.locator('form [role="alert"]').innerText(),
+    /로그인 후 홈.*관리자 등록/,
+  );
+  assert(
+    await p
+      .getByRole('button', { name: '회사 만들기', exact: true })
+      .isDisabled(),
+  );
+  await p.locator('[name=company]').press('Enter');
+  await p.locator('form').evaluate((form) => form.requestSubmit());
+  await p.waitForTimeout(300);
+  assert.equal(
+    duplicatePosts,
+    1,
+    'duplicate confirmation must block repeated signup POSTs',
+  );
   await p.getByRole('link', { name: '이메일 수정하기', exact: true }).click();
   await p.waitForURL('**/signup');
   assert.equal(await p.locator('[name=password]').inputValue(), '');
   assert.equal(await p.locator('[name=email]').inputValue(), existingEmail);
   console.log(
     'PASS duplicate email explains the correct field and allows editing without retaining passwords',
+  );
+
+  const legacy = await browser.newContext();
+  const legacyPage = await legacy.newPage();
+  legacyPage.setDefaultTimeout(15000);
+  legacyPage.on('pageerror', (error) => errors.push(error.message));
+  await legacyPage.goto(origin + '/workspace');
+  await legacyPage
+    .getByRole('button', { name: '새 회사 만들기', exact: true })
+    .click();
+  await legacyPage.locator('[name=name]').fill('기존 가입 폼');
+  await legacyPage.locator('[name=companyName]').fill(companyName);
+  await legacyPage.locator('[name=email]').fill(existingEmail);
+  await legacyPage.locator('[name=password]').fill(password);
+  let legacyPosts = 0;
+  legacyPage.on('request', (r) => {
+    if (r.url() === base + '/auth/signup' && r.method() === 'POST')
+      legacyPosts++;
+  });
+  await legacyPage
+    .getByRole('button', { name: '회사 만들기', exact: true })
+    .click();
+  await legacyPage
+    .getByText(/^회원가입에 사용한 이메일이 이미 등록되어 있어요/)
+    .waitFor();
+  assert(
+    await legacyPage
+      .getByRole('button', { name: '회사 만들기', exact: true })
+      .isDisabled(),
+  );
+  await legacyPage.locator('[name=companyName]').press('Enter');
+  await legacyPage.locator('form').evaluate((form) => form.requestSubmit());
+  await legacyPage.waitForTimeout(300);
+  assert.equal(legacyPosts, 1);
+  await legacyPage
+    .locator('[name=email]')
+    .fill(`edited-${suffix}@example.test`);
+  assert(
+    await legacyPage
+      .getByRole('button', { name: '회사 만들기', exact: true })
+      .isEnabled(),
+  );
+  await legacyPage
+    .getByRole('button', { name: '기존 계정으로 로그인', exact: true })
+    .click();
+  assert(
+    await legacyPage
+      .getByRole('button', { name: '로그인', exact: true })
+      .isEnabled(),
+  );
+  console.log(
+    'PASS legacy signup blocks duplicate repeats and allows email editing or login',
   );
 
   const recovery = await form(`recover-${suffix}@example.test`);

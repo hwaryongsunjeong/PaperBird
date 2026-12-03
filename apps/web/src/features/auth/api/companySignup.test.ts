@@ -19,6 +19,43 @@ const registered: Account = {
 };
 beforeEach(() => request.mockReset());
 
+it('같은 회사명의 NFC/NFD 표기는 같은 인증 회사로 복구한다', async () => {
+  request
+    .mockResolvedValueOnce(registered)
+    .mockResolvedValueOnce({ canInvite: true, state: 'required' });
+  await expect(
+    registerCompany(draft, '같은 회사 이름'.normalize('NFD')),
+  ).resolves.toEqual({ companyId: 'company' });
+  expect(request.mock.calls.every((c) => !c[2]?.method)).toBe(true);
+});
+
+it('정규화 후 회사명이 둘 이상 일치하면 임의의 회사를 선택하지 않는다', async () => {
+  const ambiguous = {
+    ...registered,
+    companies: [
+      registered.companies![0],
+      {
+        id: 'second',
+        name: '같은 회사 이름'.normalize('NFD'),
+        role: 'executive',
+      },
+    ],
+  };
+  request
+    .mockResolvedValueOnce(ambiguous)
+    .mockRejectedValueOnce(new ApiError(409, 'ALREADY_EXISTS', '중복'))
+    .mockResolvedValueOnce(ambiguous);
+  await expect(registerCompany(draft, '같은 회사 이름')).rejects.toMatchObject({
+    code: 'ALREADY_EXISTS',
+  });
+  expect(
+    request.mock.calls.filter((c) => c[2]?.method === 'POST'),
+  ).toHaveLength(1);
+  expect(
+    request.mock.calls.some((c) => c[1].endsWith('/administrator-setup')),
+  ).toBe(false);
+});
+
 it('익명 신규 가입은 회사 이름과 계정 정보를 한 번만 제출한다', async () => {
   request
     .mockResolvedValueOnce(anonymous)
