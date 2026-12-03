@@ -104,3 +104,15 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 즐겨찾기·최근 사용 항목은 `{spaceId, id, kind: "templates" | "blocks"}`다. 공간 접근 권한과 최대 항목 수를 검사하고, 동시 변경은 409로 응답한다.
 다른 사용자의 설정을 읽는 경로는 제공하지 않는다. 본문·비밀번호는 저장하지 않는다.
 알림 읽음은 Document의 알림 행에서 관리한다. 상세 계약은 [승인 설계](../../tracks/fullstack/docs/design/2026-12-03-preview-api-completion.md)를 따른다.
+
+### 최초 관리자 등록 (권한 정책 v1.3)
+
+신규 `/v1/auth/signup`은 회사 창립자를 `executive`로 생성한다. `005_initial_administrator.sql`은 기존 회사의 관리자 역할을 바꾸지 않는다.
+
+- `GET /v1/companies/:id/administrator-setup`: 회사 활성 구성원만 조회. `{state: "required"|"invited"|"complete", canInvite: boolean, pendingEmail?, expiresAt?}`. 대기 이메일/만료는 지정 권한자만 받으며 토큰은 조회 API에 반환하지 않는다.
+- 기존 `POST /v1/companies/:id/invites`: `role: "admin"` 추가. 최초 지정은 미완료 회사의 활성 창립 임원만, 이후에는 관리자만 가능하다. 관리자 초대에 팀/스페이스 지정은 받지 않는다. 자기 자신 등 이미 회사에 등록된 계정은 409이다.
+- 최초 초대가 이미 있으면 409 `ADMIN_INVITE_PENDING`. 명시적인 `replacePending: true`로 기존 초대를 만료시키고 재지정할 수 있다. 일반 초대/완료된 회사에는 재지정 필드를 허용하지 않는다.
+- 기존 초대 수락 API가 관리자 계정을 생성하고 최초 지정 완료를 함께 기록한다. 회사→초대 잠금 순서, CSRF/Origin, 이메일 일치, 단일 사용을 유지한다. 수락 이후 창립자는 임원으로 남으며 일반 관리 API는 사용할 수 없다.
+- 이메일 서비스는 아직 연결 전이므로 링크를 직접 전달한다. 이미 가입한 이메일이면 해당 계정으로 로그인한 뒤 수락한다.
+
+검사: `node apps/identity/scripts/check-administrator-setup.mjs` (루트에서, 로컬 4010/4020 실행 필요). 최초 등록·권한 제한·병렬 초대·재지정·병렬 수락·회사 격리를 확인한다.

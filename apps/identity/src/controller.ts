@@ -30,6 +30,11 @@ import {
   pageQuery,
   cursor,
 } from '@paperbird/server';
+import {
+  companySetup,
+  pendingAdministrator,
+  canDesignateInitialAdministrator,
+} from './administrator-setup.js';
 import { Identity, hashPassword, verifyPassword } from './auth.js';
 @Controller('v1')
 export class IdentityController {
@@ -60,13 +65,14 @@ export class IdentityController {
         'INSERT INTO users (id,email,name,password_hash) VALUES (?,?,?,?)',
         [id, b.email, b.name, passwordHash],
       );
-      await write(db, 'INSERT INTO companies (id,name) VALUES (?,?)', [
-        companyId,
-        b.companyName,
-      ]);
       await write(
         db,
-        "INSERT INTO memberships (id,company_id,user_id,role) VALUES (?,?,?,'admin')",
+        'INSERT INTO companies (id,name,founder_user_id) VALUES (?,?,?)',
+        [companyId, b.companyName, id],
+      );
+      await write(
+        db,
+        "INSERT INTO memberships (id,company_id,user_id,role) VALUES (?,?,?,'executive')",
         [randomUUID(), companyId, id],
       );
       return {
@@ -349,6 +355,31 @@ export class IdentityController {
       return { id: userId, role: nextRole, status: nextStatus, teamId };
     });
   }
+  @Get('companies/:companyId/administrator-setup') async administratorSetup(
+    @Req() req: Request,
+    @Param('companyId') companyId: string,
+  ) {
+    parse(uuid, companyId);
+    const member = await this.identity.membership(req, companyId);
+    const company = await companySetup(this.identity.db, companyId);
+    const canInvite =
+      member.role === 'admin' ||
+      canDesignateInitialAdministrator(company, member);
+    const pending = !company.administrator_initialized_at
+      ? await pendingAdministrator(this.identity.db, companyId)
+      : undefined;
+    return {
+      state: company.administrator_initialized_at
+        ? 'complete'
+        : pending
+          ? 'invited'
+          : 'required',
+      canInvite,
+      ...(canInvite && pending
+        ? { pendingEmail: pending.email, expiresAt: pending.expiresAt }
+        : {}),
+    };
+  }
   @Post('companies/:companyId/invites') async invite(
     @Req() req: Request,
     @Param('companyId') companyId: string,
@@ -360,7 +391,8 @@ export class IdentityController {
       z
         .object({
           email,
-          role: z.enum(['member', 'leader', 'executive']),
+          role: z.enum(['admin', 'member', 'leader', 'executive']),
+          replacePending: z.boolean().default(false),
           teamName: name.optional(),
           spaceIds: z.array(uuid).max(200).default([]),
         })
@@ -368,14 +400,59 @@ export class IdentityController {
       input,
     );
     return transaction(this.identity.db, async (db) => {
-      await this.identity.membership(req, companyId, true, db);
+      const company = await companySetup(db, companyId, true);
+      const member = await this.identity.membership(req, companyId, false, db);
+      const bootstrap =
+        b.role === 'admin' && canDesignateInitialAdministrator(company, member);
+      if (member.role !== 'admin' && !bootstrap)
+        fail(403, 'ADMIN_REQUIRED', '관리자만 초대할 수 있습니다.');
+      if (b.role === 'admin' && (b.teamName || b.spaceIds.length))
+        fail(
+          400,
+          'ADMIN_INVITE_SCOPE',
+          '관리자 초대에는 팀이나 스페이스를 지정하지 않습니다.',
+        );
+      if (b.replacePending && !bootstrap)
+        fail(
+          400,
+          'INVALID_REPLACEMENT',
+          '최초 관리자 초대만 재지정할 수 있습니다.',
+        );
+      if (b.role === 'admin') {
+        const existing = await rows(
+          db,
+          'SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND u.email=?',
+          [companyId, b.email],
+        );
+        if (existing.length)
+          fail(
+            409,
+            'ALREADY_COMPANY_MEMBER',
+            '이미 회사에 등록된 계정입니다. 별도의 관리자 계정을 초대해 주세요.',
+          );
+      }
+      if (bootstrap) {
+        const pending = await pendingAdministrator(db, companyId);
+        if (pending && !b.replacePending)
+          fail(
+            409,
+            'ADMIN_INVITE_PENDING',
+            '수락 대기 중인 관리자 초대가 있습니다. 재지정하려면 기존 초대 폐기를 확인해 주세요.',
+          );
+        if (b.replacePending)
+          await write(
+            db,
+            'UPDATE invites SET expires_at=UTC_TIMESTAMP(3) WHERE company_id=? AND bootstrap_admin=TRUE AND accepted_at IS NULL',
+            [companyId],
+          );
+      }
       const id = randomUUID(),
         inviteToken = token(),
         expiresAt = new Date(Date.now() + 7 * 86400000),
         teamId = await this.identity.team(db, companyId, b.teamName);
       await write(
         db,
-        'INSERT INTO invites (id,company_id,email,role,team_id,token_hash,expires_at) VALUES (?,?,?,?,?,?,?)',
+        'INSERT INTO invites (id,company_id,email,role,team_id,token_hash,expires_at,bootstrap_admin) VALUES (?,?,?,?,?,?,?,?)',
         [
           id,
           companyId,
@@ -384,6 +461,7 @@ export class IdentityController {
           teamId,
           digest(inviteToken),
           expiresAt,
+          bootstrap,
         ],
       );
       for (const spaceId of new Set(b.spaceIds)) {
@@ -422,19 +500,46 @@ export class IdentityController {
     const passwordHash =
       !signed && b.password ? await hashPassword(b.password) : null;
     const result = await transaction(this.identity.db, async (db) => {
+      // Use the same company → invite lock order as issuing/replacing invites.
+      const [anchor] = await rows<{ company_id: string }>(
+        db,
+        'SELECT company_id FROM invites WHERE token_hash=?',
+        [digest(inviteToken)],
+      );
+      if (!anchor) fail(404, 'INVITE_INVALID', '초대를 사용할 수 없습니다.');
+      const company = await companySetup(db, anchor.company_id, true);
       const [invite] = await rows<{
         id: string;
         company_id: string;
         email: string;
         role: string;
         team_id: string | null;
+        bootstrap_admin: boolean;
       }>(
         db,
-        'SELECT id,company_id,email,role,team_id FROM invites WHERE token_hash=? AND accepted_at IS NULL AND expires_at>UTC_TIMESTAMP(3) FOR UPDATE',
+        'SELECT id,company_id,email,role,team_id,bootstrap_admin FROM invites WHERE token_hash=? AND accepted_at IS NULL AND expires_at>UTC_TIMESTAMP(3) FOR UPDATE',
         [digest(inviteToken)],
       );
       if (!invite || invite.email !== b.email)
         fail(404, 'INVITE_INVALID', '초대를 사용할 수 없습니다.');
+      if (invite.bootstrap_admin) {
+        const [founder] = await rows<{ id: string; role: string }>(
+          db,
+          "SELECT u.id,m.role FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.company_id=? AND m.user_id=? AND m.status='active' AND u.status='active'",
+          [invite.company_id, company.founder_user_id],
+        );
+        if (!founder || !canDesignateInitialAdministrator(company, founder))
+          fail(
+            409,
+            'ADMIN_ALREADY_INITIALIZED',
+            '최초 관리자 초대를 더 이상 사용할 수 없습니다.',
+          );
+        await write(
+          db,
+          'UPDATE companies SET administrator_initialized_at=UTC_TIMESTAMP(3) WHERE id=?',
+          [invite.company_id],
+        );
+      }
       let userId = signed?.id;
       if (signed && signed.email !== invite.email)
         fail(

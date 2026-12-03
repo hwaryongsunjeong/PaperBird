@@ -60,21 +60,33 @@ class Browser {
     return this.request('identity', '/auth/me');
   }
 }
+const founder = new Browser();
 const admin = new Browser();
 const adminEmail = `api-admin-${suffix}@example.com`;
-await admin.me();
-const registration = await admin.request('identity', '/auth/signup', {
+await founder.me();
+const registration = await founder.request('identity', '/auth/signup', {
   method: 'POST',
   status: 201,
   body: {
-    email: adminEmail,
+    email: `api-founder-${suffix}@example.com`,
     password,
     name: 'API 검사 관리자',
     companyName: `API 검사 ${suffix}`,
   },
 });
-await admin.me();
 const company = registration.companyId;
+const bootstrap = await founder.request(
+  'identity',
+  `/companies/${company}/invites`,
+  { method: 'POST', status: 201, body: { email: adminEmail, role: 'admin' } },
+);
+await admin.me();
+await admin.request('identity', `/invites/${bootstrap.token}/accept`, {
+  method: 'POST',
+  status: 201,
+  body: { email: adminEmail, password, name: 'API 검사 관리자' },
+});
+await admin.me();
 const spaceName = `검사 ${suffix.slice(0, 8)}`;
 const space = await admin.request('identity', `/companies/${company}/spaces`, {
   method: 'POST',
