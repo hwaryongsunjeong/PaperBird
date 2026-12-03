@@ -11,19 +11,6 @@
     <br />
     보고 체계가 부족한 중소기업 게임사를 위한 <strong>AI 보고서 작성 · 관리 · 유저 반응 분석 플랫폼</strong>
     <br /><br />
-    <a href="https://github.com/hwaryongsunjeong/PaperBird/graphs/contributors">
-      <img src="https://img.shields.io/github/contributors/hwaryongsunjeong/PaperBird?style=for-the-badge&color=7A1F2E" alt="Contributors">
-    </a>
-    <a href="https://github.com/hwaryongsunjeong/PaperBird/network/members">
-      <img src="https://img.shields.io/github/forks/hwaryongsunjeong/PaperBird?style=for-the-badge&color=7A1F2E" alt="Forks">
-    </a>
-    <a href="https://github.com/hwaryongsunjeong/PaperBird/stargazers">
-      <img src="https://img.shields.io/github/stars/hwaryongsunjeong/PaperBird?style=for-the-badge&color=7A1F2E" alt="Stars">
-    </a>
-    <a href="https://github.com/hwaryongsunjeong/PaperBird/issues">
-      <img src="https://img.shields.io/github/issues/hwaryongsunjeong/PaperBird?style=for-the-badge&color=7A1F2E" alt="Issues">
-    </a>
-    <br /><br />
     <a href="docs/SPEC.md">기술 스펙</a>
     &nbsp;·&nbsp;
     <a href="https://github.com/hwaryongsunjeong/PaperBird/issues">버그 신고</a>
@@ -63,11 +50,24 @@ Confluence형 문서 템플릿과 지라형 보고 현황 관리를 하나로 �
 
 **왜 PaperBird인가?**
 
-| 문제 | 해결 |
-|---|---|
-| 보고서 작성·검토·전달을 표준화·자동화할 도구가 없다 | 문서 템플릿 + 칸반 워크플로우 |
-| 업데이트·패치 이후 유저 여론을 수치화할 수단이 없다 | ABSA 유저 반응 모니터링 |
-| 누가 언제 무엇을 승인했는지 이력이 남지 않는다 | 감사 이력 (POL-09) 자동 기록 |
+<table>
+  <tr>
+    <td><strong>문제</strong></td>
+    <td><strong>해결</strong></td>
+  </tr>
+  <tr>
+    <td>보고서 작성·검토·전달을 표준화·자동화할 도구가 없다</td>
+    <td>문서 템플릿 + 칸반 워크플로우</td>
+  </tr>
+  <tr>
+    <td>업데이트·패치 이후 유저 여론을 수치화할 수단이 없다</td>
+    <td>ABSA 유저 반응 모니터링</td>
+  </tr>
+  <tr>
+    <td>누가 언제 무엇을 승인했는지 이력이 남지 않는다</td>
+    <td>감사 이력 (POL-09) 자동 기록</td>
+  </tr>
+</table>
 
 **차별점**
 
@@ -132,37 +132,99 @@ Steam 상점 링크를 등록하면 리뷰를 수집해 ABSA(속성 기반 감�
 
 ### 애플리케이션
 
-| 영역 | 기술 | 경로 |
-|---|---|---|
-| 프론트엔드 | [Next.js](https://nextjs.org/) | `apps/web` |
-| 백엔드 (비즈니스 로직) | [NestJS](https://nestjs.com/) | `apps/api` |
-| AI 서비스 (RAG · ABSA · 자동화) | [FastAPI](https://fastapi.tiangolo.com/) | `apps/ai` |
+<table>
+  <tr>
+    <td><strong>영역</strong></td>
+    <td><strong>기술</strong></td>
+    <td><strong>경로</strong></td>
+  </tr>
+  <tr>
+    <td>프론트엔드</td>
+    <td><a href="https://nextjs.org/">Next.js</a></td>
+    <td><code>apps/web</code></td>
+  </tr>
+  <tr>
+    <td>백엔드 (비즈니스 로직)</td>
+    <td><a href="https://nestjs.com/">NestJS</a></td>
+    <td><code>apps/api</code></td>
+  </tr>
+  <tr>
+    <td>AI 서비스 (RAG · ABSA · 자동화)</td>
+    <td><a href="https://fastapi.tiangolo.com/">FastAPI</a></td>
+    <td><code>apps/ai</code></td>
+  </tr>
+</table>
 
 ### 데이터
 
-| 용도 | 기술 |
-|---|---|
-| 서비스별 관계형 DB | MySQL (서비스별 전용 스키마) |
-| 벡터 임베딩 (오목이 RAG) | [Qdrant](https://qdrant.tech/) |
-| Steam 리뷰 원본 | Amazon S3 |
+<table>
+  <tr>
+    <td><strong>용도</strong></td>
+    <td><strong>기술</strong></td>
+  </tr>
+  <tr>
+    <td>서비스별 관계형 DB</td>
+    <td>MySQL (서비스별 전용 스키마)</td>
+  </tr>
+  <tr>
+    <td>벡터 임베딩 (오목이 RAG)</td>
+    <td><a href="https://qdrant.tech/">Qdrant</a></td>
+  </tr>
+  <tr>
+    <td>Steam 리뷰 원본</td>
+    <td>Amazon S3</td>
+  </tr>
+</table>
 
 ### AI · 모델 서빙
 
-| 모델 | 서빙 |
-|---|---|
-| RAG LLM (오목이) | KServe + vLLM |
-| ABSA (KcELECTRA · KLUE-RoBERTa) | KServe + HF Serving Runtime 또는 Triton |
+<table>
+  <tr>
+    <td><strong>모델</strong></td>
+    <td><strong>서빙</strong></td>
+  </tr>
+  <tr>
+    <td>RAG LLM (오목이)</td>
+    <td>KServe + vLLM</td>
+  </tr>
+  <tr>
+    <td>ABSA (KcELECTRA · KLUE-RoBERTa)</td>
+    <td>KServe + HF Serving Runtime 또는 Triton</td>
+  </tr>
+</table>
 
 ### 인프라
 
-| 영역 | 기술 |
-|---|---|
-| 클라우드 | AWS |
-| 컨테이너 오케스트레이션 | Amazon EKS · Istio Ingress Gateway |
-| IaC | Terraform |
-| 메트릭 | Prometheus → Grafana |
-| 로그 | Alloy → Loki → Grafana |
-| 트레이스 | OpenTelemetry → Alloy → Tempo → Grafana |
+<table>
+  <tr>
+    <td><strong>영역</strong></td>
+    <td><strong>기술</strong></td>
+  </tr>
+  <tr>
+    <td>클라우드</td>
+    <td>AWS</td>
+  </tr>
+  <tr>
+    <td>컨테이너 오케스트레이션</td>
+    <td>Amazon EKS · Istio Ingress Gateway</td>
+  </tr>
+  <tr>
+    <td>IaC</td>
+    <td>Terraform</td>
+  </tr>
+  <tr>
+    <td>메트릭</td>
+    <td>Prometheus → Grafana</td>
+  </tr>
+  <tr>
+    <td>로그</td>
+    <td>Alloy → Loki → Grafana</td>
+  </tr>
+  <tr>
+    <td>트레이스</td>
+    <td>OpenTelemetry → Alloy → Tempo → Grafana</td>
+  </tr>
+</table>
 
 <p align="right">(<a href="#목차">맨 위로</a>)</p>
 
@@ -275,12 +337,28 @@ pnpm test       # 테스트 실행
 pnpm build      # 프로덕션 빌드
 ```
 
-| 문서 | 내용 |
-|---|---|
-| [`docs/conventions/`](docs/conventions/) | 브랜치 · 커밋 · PR 컨벤션 |
-| [`docs/SPEC.md`](docs/SPEC.md) | 기술 스택 불변 규칙 |
-| [`docs/BOUNDARIES.md`](docs/BOUNDARIES.md) | 트랙별 수정 가능 파일 범위 |
-| [`CLAUDE.md`](CLAUDE.md) | AI 에이전트 작업 규칙 |
+<table>
+  <tr>
+    <td><strong>문서</strong></td>
+    <td><strong>내용</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/conventions/"><code>docs/conventions/</code></a></td>
+    <td>브랜치 · 커밋 · PR 컨벤션</td>
+  </tr>
+  <tr>
+    <td><a href="docs/SPEC.md"><code>docs/SPEC.md</code></a></td>
+    <td>기술 스택 불변 규칙</td>
+  </tr>
+  <tr>
+    <td><a href="docs/BOUNDARIES.md"><code>docs/BOUNDARIES.md</code></a></td>
+    <td>트랙별 수정 가능 파일 범위</td>
+  </tr>
+  <tr>
+    <td><a href="CLAUDE.md"><code>CLAUDE.md</code></a></td>
+    <td>AI 에이전트 작업 규칙</td>
+  </tr>
+</table>
 
 ### AI 에이전트 하네스
 
@@ -288,30 +366,42 @@ pnpm build      # 프로덕션 빌드
 
 **작업 워크플로우 스킬**
 
-| 명령 | 용도 |
-|---|---|
-| `/seq` | 이슈 하나를 순차적으로 구현 |
-| `/compare` | 같은 이슈에 대해 두 가지 구현안을 draft PR로 비교 |
-| `/parallel` | 여러 이슈를 병렬로 동시 구현 |
-| `/pick` / `/refine` / `/retry` | 비교 결과 선택 · 보완 · 재시도 |
-| `/finish` | PR 생성 + 트랙 STATUS · ADR 업데이트 |
-| `/verify` | PR 코드 검증 (코드 수정 없음) |
-| `/progress` | 현재 작업 상태 조회 (읽기 전용) |
-| `/log` / `/lesson` | 저널 · 교훈 기록 |
+<table>
+  <tr>
+    <td><strong>명령</strong></td>
+    <td><strong>용도</strong></td>
+  </tr>
+  <tr><td><code>/seq</code></td><td>이슈 하나를 순차적으로 구현</td></tr>
+  <tr><td><code>/compare</code></td><td>같은 이슈에 대해 두 가지 구현안을 draft PR로 비교</td></tr>
+  <tr><td><code>/parallel</code></td><td>여러 이슈를 병렬로 동시 구현</td></tr>
+  <tr><td><code>/pick</code> / <code>/refine</code> / <code>/retry</code></td><td>비교 결과 선택 · 보완 · 재시도</td></tr>
+  <tr><td><code>/finish</code></td><td>PR 생성 + 트랙 STATUS · ADR 업데이트</td></tr>
+  <tr><td><code>/verify</code></td><td>PR 코드 검증 (코드 수정 없음)</td></tr>
+  <tr><td><code>/progress</code></td><td>현재 작업 상태 조회 (읽기 전용)</td></tr>
+  <tr><td><code>/log</code> / <code>/lesson</code></td><td>저널 · 교훈 기록</td></tr>
+</table>
 
 **티켓 스킬**
 
-| 명령 | 용도 |
-|---|---|
-| `/ticket` | 할 일 목록을 `candidate` 이슈로 자동 생성 |
-| `/triage` | (팀장 전용) 후보 이슈 검토 · 승인 · 병합 · 반려 |
+<table>
+  <tr>
+    <td><strong>명령</strong></td>
+    <td><strong>용도</strong></td>
+  </tr>
+  <tr><td><code>/ticket</code></td><td>할 일 목록을 <code>candidate</code> 이슈로 자동 생성</td></tr>
+  <tr><td><code>/triage</code></td><td>(팀장 전용) 후보 이슈 검토 · 승인 · 병합 · 반려</td></tr>
+</table>
 
 **모드 전환 스킬**
 
-| 명령 | 용도 |
-|---|---|
-| `/unleash` | 목줄 해제 — 트랙 경계 제한 없이 자유롭게 작업 (팀장 승인 필요) |
-| `/leash` | 목줄 복원 — 해제 중 작업 정리 후 일반 모드로 복귀 |
+<table>
+  <tr>
+    <td><strong>명령</strong></td>
+    <td><strong>용도</strong></td>
+  </tr>
+  <tr><td><code>/unleash</code></td><td>목줄 해제 — 트랙 경계 제한 없이 자유롭게 작업 (팀장 승인 필요)</td></tr>
+  <tr><td><code>/leash</code></td><td>목줄 복원 — 해제 중 작업 정리 후 일반 모드로 복귀</td></tr>
+</table>
 
 > 스킬 전체 목록과 등록 절차: [`.claude/skills/README.md`](.claude/skills/README.md)
 
@@ -323,12 +413,17 @@ pnpm build      # 프로덕션 빌드
 
 4주 개발 일정, 기능 마감마다 금요일에 완성합니다.
 
-| 주차 | 기간 | 완료 목표 |
-|---|---|---|
-| 1주차 | 11/27 – 12/4 | 기능 1 (문서 템플릿) · 기능 2 (칸반) |
-| 2주차 | 12/5 – 12/11 | 기능 3 (오목이 RAG) |
-| 3주차 | 12/12 – 12/18 | 기능 4 (ABSA 유저 반응 모니터링) |
-| 4주차 | 12/19 – 12/25 | 기능 5 (문서 자동화 템플릿) · 통합·데모 |
+<table>
+  <tr>
+    <td><strong>주차</strong></td>
+    <td><strong>기간</strong></td>
+    <td><strong>완료 목표</strong></td>
+  </tr>
+  <tr><td>1주차</td><td>11/27 – 12/4</td><td>기능 1 (문서 템플릿) · 기능 2 (칸반)</td></tr>
+  <tr><td>2주차</td><td>12/5 – 12/11</td><td>기능 3 (오목이 RAG)</td></tr>
+  <tr><td>3주차</td><td>12/12 – 12/18</td><td>기능 4 (ABSA 유저 반응 모니터링)</td></tr>
+  <tr><td>4주차</td><td>12/19 – 12/25</td><td>기능 5 (문서 자동화 템플릿) · 통합·데모</td></tr>
+</table>
 
 - [x] 프로젝트 초기 세팅 · 하네스 문서
 - [x] 기능 1 · 문서 템플릿 (12/4)
@@ -345,7 +440,7 @@ pnpm build      # 프로덕션 빌드
 
 ## 기여하기
 
-이 프로젝트는 Goorm AX Campus Final Project 팀 내부에서 운영합니다.  
+이 프로젝트는 팀 내부에서 운영합니다.  
 작업 전 반드시 [`CLAUDE.md`](CLAUDE.md)와 [`docs/conventions/`](docs/conventions/)를 확인하세요.
 
 1. 이슈를 `candidate` 라벨로 생성
@@ -359,14 +454,12 @@ pnpm build      # 프로덕션 빌드
 
 ## 팀
 
-> Goorm AX Campus · Final Project (풀스택 · 인프라 · 보안 3개 트랙 합반 캡스톤)
+> 풀스택 · 인프라 · 보안 3개 트랙 캡스톤
 
-| 이름 | 역할 |
-|---|---|
-| 이승열 | 팀장 · 풀스택 |
-| 이정민 | 풀스택 |
-| 김용범 | 보안 |
-| 안준성 | 인프라 |
+- **이승열** — 팀장 · 풀스택
+- **이정민** — 풀스택
+- **김용범** — 보안
+- **안준성** — 인프라
 
 <p align="right">(<a href="#목차">맨 위로</a>)</p>
 
