@@ -18,6 +18,8 @@ import { Input } from '@/components/ui/input';
 import { FormField } from '@/components/common/FormField';
 import { TextLink } from '@/components/common/TextLink';
 import { Button } from '@/components/ui/button';
+import { EmailVerification } from '@/features/auth/components/EmailVerification';
+import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
 
 const fields = [
   ['name', '이름', '이름을 입력하세요', 'text', 'name'],
@@ -52,6 +54,7 @@ export default function Signup() {
     confirm: '',
   });
   const values = { ...saved, ...edited };
+  const verification = useEmailVerification(values.email);
   const [seen, setSeen] = useState<
     Partial<Record<'name' | 'email' | 'password' | 'confirm', boolean>>
   >({});
@@ -88,7 +91,14 @@ export default function Signup() {
           noValidate
           onSubmit={async (e) => {
             e.preventDefault();
-            if (busy || !ready || !agreements[0] || !agreements[1]) return;
+            if (
+              busy ||
+              !ready ||
+              !verification.verified ||
+              !agreements[0] ||
+              !agreements[1]
+            )
+              return;
             const invalid = fields.find(([id]) => errors[id]);
             setSeen({ name: true, email: true, password: true, confirm: true });
             if (invalid) {
@@ -117,6 +127,7 @@ export default function Signup() {
               name: values.name.trim(),
               email: values.email.trim(),
               password: values.password,
+              emailVerificationId: verification.proof!.challengeId!,
             });
             router.push('/onboarding/company');
           }}
@@ -155,11 +166,18 @@ export default function Signup() {
                   }
                   onBlur={() => setSeen((v) => ({ ...v, [id]: true }))}
                   onChange={(e) => {
+                    if (id === 'email') verification.reset();
                     setValues({ ...edited, [id]: e.target.value });
                     setSeen((v) => ({ ...v, [id]: false }));
                     setSaveError('');
                   }}
                 />
+                {id === 'email' && (
+                  <EmailVerification
+                    email={values.email}
+                    verification={verification}
+                  />
+                )}
               </FormField>
             );
           })}
@@ -212,7 +230,14 @@ export default function Signup() {
           )}
           <Button
             type="submit"
-            disabled={!ready || busy || !agreements[0] || !agreements[1]}
+            disabled={
+              !ready ||
+              busy ||
+              !verification.verified ||
+              Object.values(errors).some(Boolean) ||
+              !agreements[0] ||
+              !agreements[1]
+            }
             aria-busy={busy}
           >
             {busy && <span className="pb-login-login-spinner" aria-hidden />}

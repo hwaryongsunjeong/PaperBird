@@ -10,6 +10,7 @@ const draft = {
   name: '임원',
   email: 'founder@example.test',
   password: 'fixture-only',
+  emailVerificationId: '11111111-1111-4111-8111-111111111111',
 };
 const anonymous: Account = { user: null, csrfToken: 'fixture' };
 const registered: Account = {

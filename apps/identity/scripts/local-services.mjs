@@ -87,6 +87,7 @@ process.on('SIGTERM', stop);
 try {
   await available(4010);
   await available(4020);
+  await available(4030);
   const found = spawnSync(
     'docker',
     [
@@ -147,6 +148,8 @@ ALTER USER 'paperbird_document'@'%' IDENTIFIED BY '${documentPassword}';
 GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON document.* TO 'paperbird_document'@'%';`);
   const env = {
     NODE_ENV: 'development',
+    PB_LOCAL_MAILBOX: '1',
+    EMAIL_VERIFICATION_HMAC_KEY: secret(),
     WEB_ORIGIN: 'http://localhost:3960',
     IDENTITY_URL: 'http://127.0.0.1:4010',
     IDENTITY_DB_HOST: '127.0.0.1',
@@ -166,7 +169,7 @@ GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,INDEX,REFERENCES ON document.* TO
   launch('identity', { ...env, PORT: '4010' });
   launch('document', { ...env, PORT: '4020' });
   console.log(
-    'Local Identity :4010 / Document :4020 started. MySQL data remains in the owned container when these processes stop.',
+    'Local Identity :4010 / Document :4020 / development mailbox http://127.0.0.1:4030 started. MySQL data remains in the owned container when these processes stop.',
   );
 } catch (error) {
   stop();

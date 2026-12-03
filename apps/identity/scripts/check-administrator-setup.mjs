@@ -1,3 +1,4 @@
+import { verifyFixture } from './email-fixture.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 const base = 'http://localhost:4010/v1',
@@ -6,6 +7,14 @@ class Client {
   jar = new Map();
   csrf = '';
   async request(path, method = 'GET', body, status = 200) {
+    if (path === '/auth/signup' && status === 201 && !body.emailVerificationId)
+      body = {
+        ...body,
+        emailVerificationId: await verifyFixture(
+          async (p, m, b, s) => (await this.request(p, m, b, s)).data,
+          body.email,
+        ),
+      };
     const r = await fetch(base + path, {
       method,
       headers: {

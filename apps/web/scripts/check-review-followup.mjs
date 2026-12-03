@@ -1,3 +1,4 @@
+import { verifyFixture } from '../../identity/scripts/email-fixture.mjs';
 // Isolated local fixtures only. Requires Chrome + playwright-core via NODE_PATH.
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +11,19 @@ const origin = 'http://localhost:3960',
   password = 'Pb!' + randomUUID() + '7';
 const tokens = new WeakMap();
 async function request(ctx, service, path, method = 'GET', data, status = 200) {
+  if (
+    service === 'identity' &&
+    path === '/auth/signup' &&
+    status === 201 &&
+    !data.emailVerificationId
+  )
+    data = {
+      ...data,
+      emailVerificationId: await verifyFixture(
+        (p, m, b, s) => request(ctx, 'identity', p, m, b, s),
+        data.email,
+      ),
+    };
   const response = await ctx.request.fetch(
     `http://localhost:${service === 'identity' ? 4010 : 4020}/v1${path}`,
     {

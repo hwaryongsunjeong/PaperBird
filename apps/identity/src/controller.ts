@@ -7,6 +7,7 @@ import {
   Body,
   Req,
   Res,
+  HttpCode,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -45,6 +46,36 @@ export class IdentityController {
   ) {
     return this.identity.me(req, res);
   }
+  @Get('auth/signup/email/status') emailStatus(@Req() req: Request) {
+    return this.identity.emailVerification.status(req);
+  }
+  @Post('auth/signup/email/request')
+  @HttpCode(202)
+  async requestEmail(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() input: unknown,
+  ) {
+    await this.identity.mutation(req);
+    const body = parse(z.object({ email }).strict(), input);
+    return this.identity.emailVerification.request(req, res, body.email);
+  }
+  @Post('auth/signup/email/verify')
+  @HttpCode(200)
+  async verifyEmail(@Req() req: Request, @Body() input: unknown) {
+    await this.identity.mutation(req);
+    const body = parse(
+      z
+        .object({ challengeId: uuid, code: z.string().regex(/^\d{6}$/) })
+        .strict(),
+      input,
+    );
+    return this.identity.emailVerification.verify(
+      req,
+      body.challengeId,
+      body.code,
+    );
+  }
   @Post('auth/signup') async signup(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -52,18 +83,32 @@ export class IdentityController {
   ) {
     await this.identity.mutation(req);
     const b = parse(
-      z.object({ email, password, name, companyName: name }).strict(),
+      z
+        .object({
+          email,
+          password,
+          name,
+          companyName: name,
+          emailVerificationId: uuid,
+        })
+        .strict(),
       input,
     );
     await this.identity.throttle(req);
     const passwordHash = await hashPassword(b.password);
     const result = await transaction(this.identity.db, async (db) => {
+      const verifiedAt = await this.identity.emailVerification.consume(
+        db,
+        req,
+        b.emailVerificationId,
+        b.email,
+      );
       const id = randomUUID(),
         companyId = randomUUID();
       await write(
         db,
-        'INSERT INTO users (id,email,name,password_hash) VALUES (?,?,?,?)',
-        [id, b.email, b.name, passwordHash],
+        'INSERT INTO users (id,email,name,password_hash,email_verified_at) VALUES (?,?,?,?,?)',
+        [id, b.email, b.name, passwordHash, verifiedAt],
       );
       await write(
         db,

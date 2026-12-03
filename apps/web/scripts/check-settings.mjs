@@ -1,3 +1,4 @@
+import { verifyInPage } from '../../identity/scripts/email-fixture.mjs';
 // Local services must be running. Creates a unique test company, account and space.
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -21,13 +22,19 @@ const { mkdirSync } = require('node:fs');
       .getByRole('button', { name: '새 회사 만들기', exact: true })
       .click();
     await p.locator('[name=name]').fill('설정 화면 데모');
-    await p.locator('[name=companyName]').fill('PaperBird 로컬 데모');
     await p
       .locator('[name=email]')
       .fill('settings-' + Date.now() + '@example.test');
     await p
       .locator('[name=password]')
       .fill(randomBytes(24).toString('base64url'));
+    await p
+      .locator('[name=confirm]')
+      .fill(await p.locator('[name=password]').inputValue());
+    await p.getByLabel('전체 동의', { exact: true }).check();
+    await verifyInPage(p);
+    await p.getByRole('button', { name: '다음', exact: true }).click();
+    await p.locator('[name=company]').fill('PaperBird 로컬 데모');
     await p.getByRole('button', { name: '회사 만들기', exact: true }).click();
     await p
       .getByRole('textbox', { name: '관리자 이메일', exact: true })

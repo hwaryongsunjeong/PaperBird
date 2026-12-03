@@ -1,3 +1,4 @@
+import { verifyFixture } from '../../identity/scripts/email-fixture.mjs';
 /** Runs only against the isolated local services. Creates uniquely named test fixtures. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -27,6 +28,20 @@ class Browser {
     path,
     { method = 'GET', body, status = 200, headers = {} } = {},
   ) {
+    if (
+      service === 'identity' &&
+      path === '/auth/signup' &&
+      status === 201 &&
+      !body.emailVerificationId
+    )
+      body = {
+        ...body,
+        emailVerificationId: await verifyFixture(
+          (p, m, b, s) =>
+            this.request('identity', p, { method: m, body: b, status: s }),
+          body.email,
+        ),
+      };
     const response = await fetch(services[service] + '/v1' + path, {
       method,
       redirect: 'error',

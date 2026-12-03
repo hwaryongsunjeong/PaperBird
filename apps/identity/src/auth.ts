@@ -17,6 +17,8 @@ import {
   type Principal,
 } from '@paperbird/server';
 import { AuthRateLimiter } from './rate-limit.js';
+import { EmailVerification } from './email-verification.js';
+import { createSignupMailer } from './signup-mailer.js';
 const lifetime = 7 * 24 * 60 * 60 * 1000;
 const derive = (password: string, salt: string) =>
   new Promise<Buffer>((resolve, reject) =>
@@ -41,8 +43,15 @@ export async function verifyPassword(password: string, encoded: string) {
 export class Identity implements OnModuleDestroy {
   readonly db = database('identity');
   readonly rateLimit = new AuthRateLimiter(this.db);
+  readonly signupMailer = createSignupMailer();
+  readonly emailVerification = new EmailVerification(
+    this.db,
+    this.rateLimit,
+    this.signupMailer,
+  );
   private nextCleanupAt = 0;
   async onModuleDestroy() {
+    this.signupMailer.close();
     await this.db.end();
   }
   async throttle(req: Request) {

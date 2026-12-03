@@ -1,6 +1,11 @@
 import { api, ApiError, type Account } from '@/lib/api/client';
 
-type Signup = { name: string; email: string; password: string };
+type Signup = {
+  name: string;
+  email: string;
+  password: string;
+  emailVerificationId: string;
+};
 
 // Only resume a matching, authenticated founder's incomplete onboarding.
 // A company name or submitted password alone is never proof of ownership.

@@ -3,6 +3,7 @@ import { useSignupDraft } from '@/features/auth/model/SignupDraftProvider';
 import { useSession } from '@/features/auth/api/session';
 import { ApiError } from '@/lib/api/client';
 import { registerCompany } from '@/features/auth/api/companySignup';
+import { useEmailVerification } from '@/features/auth/model/useEmailVerification';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -17,6 +18,12 @@ export default function Page() {
   const router = useRouter();
   const signup = useSignupDraft();
   const session = useSession(false);
+  const verification = useEmailVerification(signup.draft?.email ?? '');
+  const matchingProof =
+    verification.proof?.challengeId === signup.draft?.emailVerificationId;
+  const canSubmit =
+    matchingProof &&
+    (verification.verified || verification.proof?.state === 'consumed');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -49,7 +56,7 @@ export default function Page() {
         onChange={() => setDirty(true)}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy || duplicateEmail || !signup.draft) return;
+          if (busy || duplicateEmail || !signup.draft || !canSubmit) return;
           const data = new FormData(e.currentTarget);
           const name = String(data.get('company')).trim();
           const field = e.currentTarget.elements.namedItem(
@@ -111,6 +118,22 @@ export default function Page() {
             않아요. <Link href="/signup">회원가입으로</Link>
           </p>
         )}
+        {signup.draft && !canSubmit && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {verification.error ||
+              '유효한 이메일 인증을 확인해야 회사를 만들 수 있어요.'}{' '}
+            <Link href="/signup" onClick={() => signup.setDraft(null)}>
+              이메일 다시 인증하기
+            </Link>{' '}
+            <button
+              type="button"
+              disabled={verification.busy}
+              onClick={() => void verification.action('status')}
+            >
+              상태 다시 확인
+            </button>
+          </p>
+        )}
         {saveError && (
           <p className="authFormError" role="alert">
             {saveError}
@@ -132,9 +155,13 @@ export default function Page() {
         )}
         <Button
           type="submit"
-          disabled={busy || duplicateEmail || !signup.draft}
+          disabled={busy || duplicateEmail || !signup.draft || !canSubmit}
         >
-          {busy ? '회사 만드는 중…' : '회사 만들기'}
+          {busy
+            ? '회사 만드는 중…'
+            : verification.proof?.state === 'consumed'
+              ? '가입 결과 확인'
+              : '회사 만들기'}
         </Button>
       </form>
       <AuthLeaveDialog

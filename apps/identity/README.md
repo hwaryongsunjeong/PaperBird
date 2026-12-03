@@ -25,21 +25,46 @@ DB 비밀번호는 매 실행 시 메모리에서 생성하고 서비스 프로�
 
 상태 변경 요청은 `Origin: WEB_ORIGIN`과 `X-CSRF-Token`을 요구한다. 브라우저는 `credentials: include`를 사용한다. `pb_session`·`pb_csrf` 쿠키는 HttpOnly / SameSite=Lax이며 production에서는 Secure다. 비밀번호는 scrypt, DB의 세션/초대/CSRF 값은 SHA-256 해시다. 세션은 7일 후 만료한다. 인증 제한은 Identity DB의 공유 버킷을 사용한다. 가입·로그인·초대 수락은 IP별 총 100회/15분, 로그인은 IP+이메일별 실패 10회/15분이다. 성공하면 실패 횟수만 초기화한다. 비밀번호 변경은 사용자별 실패 10회/15분이며 성공 시 초기화한다. 여러 인스턴스가 같은 DB를 사용하면 제한을 공유한다.
 
-| 경로                                       | 메서드 | 입력 / 결과                                                                           |
-| ------------------------------------------ | ------ | ------------------------------------------------------------------------------------- |
-| `/v1/auth/signup`                          | POST   | `{email,password,name,companyName}` → 관리자 전용 계정·회사·세션 생성                 |
-| `/v1/auth/login`                           | POST   | `{email,password}` → 세션 교체                                                        |
-| `/v1/auth/logout`                          | POST   | 세션 삭제·쿠키 만료                                                                   |
-| `/v1/auth/me`                              | GET    | 사용자·활성 회사·접근 가능한 스페이스                                                 |
-| `/v1/companies/:companyId/spaces`          | GET    | 접근 가능한 스페이스                                                                  |
-| 동일                                       | POST   | 관리자: `{name,color?,gameId?,memberIds?}`. 게임 선택은 필수 아님                     |
-| `/v1/companies/:companyId/members`         | GET    | `cursor?,limit?,q?`로 구성원 조회                                                     |
-| `/v1/companies/:companyId/members/:userId` | GET    | 같은 회사의 역할·팀·상태·스페이스 ID 사실                                             |
-| 동일                                       | PATCH  | 관리자: `{role?,status?,teamName?,spaceIds?}`. 마지막 관리자 해제·비활성화 금지       |
-| `/v1/companies/:companyId/invites`         | POST   | 관리자: `{email,role,teamName?,spaceIds?}` → `{id,token,expiresAt,delivery:'manual'}` |
-| `/v1/invites/:token/accept`                | POST   | 기존 로그인: `{email}`. 신규: `{email,name,password}`. 지정 이메일·7일 만료·단일 사용 |
+| 경로                                       | 메서드 | 입력 / 결과                                                                                       |
+| ------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------- |
+| `/v1/auth/signup/email/request`            | POST   | `{email}` → 중복 검사 후 202 인증번호 발송 정보, 기존 이메일409                                   |
+| `/v1/auth/signup/email/verify`             | POST   | `{challengeId,code}` → 인증 완료·유효시각                                                         |
+| `/v1/auth/signup/email/status`             | GET    | 현재 브라우저 흐름의 인증 상태, 원문 번호 비공개                                                  |
+| `/v1/auth/signup`                          | POST   | `{email,password,name,companyName,emailVerificationId}` → 인증 증명 소비·창립 임원·회사·세션 생성 |
+| `/v1/auth/login`                           | POST   | `{email,password}` → 세션 교체                                                                    |
+| `/v1/auth/logout`                          | POST   | 세션 삭제·쿠키 만료                                                                               |
+| `/v1/auth/me`                              | GET    | 사용자·활성 회사·접근 가능한 스페이스                                                             |
+| `/v1/companies/:companyId/spaces`          | GET    | 접근 가능한 스페이스                                                                              |
+| 동일                                       | POST   | 관리자: `{name,color?,gameId?,memberIds?}`. 게임 선택은 필수 아님                                 |
+| `/v1/companies/:companyId/members`         | GET    | `cursor?,limit?,q?`로 구성원 조회                                                                 |
+| `/v1/companies/:companyId/members/:userId` | GET    | 같은 회사의 역할·팀·상태·스페이스 ID 사실                                                         |
+| 동일                                       | PATCH  | 관리자: `{role?,status?,teamName?,spaceIds?}`. 마지막 관리자 해제·비활성화 금지                   |
+| `/v1/companies/:companyId/invites`         | POST   | 관리자: `{email,role,teamName?,spaceIds?}` → `{id,token,expiresAt,delivery:'manual'}`             |
+| `/v1/invites/:token/accept`                | POST   | 기존 로그인: `{email}`. 신규: `{email,name,password}`. 지정 이메일·7일 만료·단일 사용             |
 
-역할 값은 `admin/member/leader/executive`, 상태는 `active/disabled`. 관리자 계정은 일반 업무 역할을 겸임하지 않는다. 초대 가능한 역할은 member/leader/executive다. 회원가입 비밀번호는 12–128자다. 기존 계정의 초대 수락은 로그인이 필요하다. 실제 이메일 발송·이메일 인증·비밀번호 재설정은 미연동이다.
+역할 값은 `admin/member/leader/executive`, 상태는 `active/disabled`. 관리자 계정은 일반 업무 역할을 겸임하지 않는다. 관리자 초대는 아래 최초 관리자 정책을 따른다. 회원가입 비밀번호는 12–128자다. 기존 계정의 초대 수락은 로그인이 필요하다. 초대 메일 자동 발송·비밀번호 재설정은 미연동이다. 신규 가입 이메일 인증 API와 Gmail SMTP 어댑터는 구현했으며 실제 외부 발송은 런타임 설정 후 확인해야 한다.
+
+## 가입 이메일 인증 (2026-12-03 승인)
+
+`006_signup_email_verification.sql`은 인증 흐름 테이블과 `users.email_verified_at`을 추가한다. 기존 사용자·초대 수락 사용자의 인증 여부를 추정하지 않고 기존 로그인도 막지 않는다. 새 signup은 같은 브라우저 쿠키·발송 ID·이메일에 결합된 유효 증명을 필수로 요구한다. 회원가입 트랜잭션에서 행을 잠그고 계정 생성과 증명 소비를 함께 커밋한다.
+
+- 인증번호 6자리/10분, 인증 완료 후 회사 생성은 30분, 재발송 60초. 새 번호는 이전 발송 ID를 대체한다. 실패 5회 이후 새 번호가 필요하다.
+- 발송 IP20회/15분·이메일5회/15분, 확인 IP60회/15분. 기존 로그인 버킷과 분리한다. 운영 프록시 원본 IP 설정은 기존 출시 차단 항목으로 남는다.
+- 번호는 HMAC-SHA256, 브라우저 흐름 쿠키는 SHA-256으로 저장한다. `EMAIL_VERIFICATION_HMAC_KEY`는 최소32자 런타임 비밀값이며 모든 Identity 인스턴스에서 같아야 한다. 일반 로그와 공개 API에 번호·메일 본문·키를 남기지 않는다.
+- SMTP 통신 중 DB 잠금을 유지하지 않는다. 발송 실패는 인증 완료로 처리하지 않으며 뒤늦은 응답은 새 발송 상태를 덮지 않는다.
+
+로컬 런처는 메모리 키와 `PB_LOCAL_MAILBOX=1`을 명시적으로 전달하고 **http://127.0.0.1:4030** 에 개발용 메일함을 연다. 최근10분·최대200건만 메모리에 보관하며 런처 종료 시 사라진다. 웹에서 인증번호를 요청하고 메일함의 번호를 입력한다. 실제 이메일로는 발송하지 않는다. `NODE_ENV=development`와 허용한 루프백 WEB_ORIGIN 이외에는 로컬 메일함을 켤 수 없다. 이 메일함은 개발 도구이며 외부 사용자 인증을 증명하지 않는다.
+
+실제 Gmail SMTP는 로컬 메일함 플래그를 끄고 런타임에 다음을 제공한다. 저장소나 채팅으로 비밀값을 전달하지 않는다.
+
+- `GMAIL_SENDER`: 실제 발신 Gmail 주소.
+- `GMAIL_APP_PASSWORD`: 2단계 인증 및 계정 정책이 허용할 때의 앱 비밀번호. 일반 Google 계정 비밀번호가 아니다.
+- 또는 `GMAIL_OAUTH_CLIENT_ID`, `GMAIL_OAUTH_CLIENT_SECRET`, `GMAIL_OAUTH_REFRESH_TOKEN`: Gmail 발송용 OAuth 설정. 두 방식이 모두 있으면 앱 비밀번호가 우선한다.
+- `EMAIL_VERIFICATION_HMAC_KEY`: 위 인증번호 해시용 서버 키.
+
+SMTP는 smtp.gmail.com:465/TLS, 인증서 검증, 시간 제한, debug off, 파일·URL 본문 접근 금지를 적용한다. 설정이 없거나 발송이 실패하면503이며 개발 메일함으로 자동 대체하지 않는다. 메일 공급자 수락과 실제 받은 편지함 도착은 다르다. Google 소셜 로그인은 별도 후속 기능이다.
+
+검사: `node apps/identity/scripts/check-email-verification.mjs`, `node apps/identity/scripts/check-email-storage.mjs` (소유 라벨이 있는 로컬 DB 한정), `NODE_PATH=/tmp/pb94-browser/node_modules node apps/web/scripts/check-email-ui.mjs`. API·브라우저 기존 가입 fixture도 공개 발송/확인 API와 로컬 메일함을 통해 인증한다. 프로덕션 인증 우회 플래그는 없다.
 
 ## SQL 적용과 오류
 

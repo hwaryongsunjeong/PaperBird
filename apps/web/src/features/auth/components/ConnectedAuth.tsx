@@ -1,9 +1,8 @@
 import { useRouter } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { api, ApiError } from '@/lib/api/client';
-import { registerCompany } from '@/features/auth/api/companySignup';
+import { api } from '@/lib/api/client';
 import { InviteAccept } from '@/features/auth/components/InviteAccept';
 import { inputClass } from '@/features/workspace/model/fields';
 export function ConnectedAuth({
@@ -28,7 +27,20 @@ export function ConnectedAuth({
   inviteToken: string;
 }) {
   const router = useRouter();
-  const [duplicateEmail, setDuplicateEmail] = useState(false);
+
+  if (signup)
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
+        <h1 className="text-2xl font-bold">이메일 인증 후 회사를 만들어요</h1>
+        <p>가입 화면에서 이메일 인증을 먼저 완료해 주세요.</p>
+        <Button asChild>
+          <Link href="/signup">회원가입 계속하기</Link>
+        </Button>
+        <Button variant="ghost" onClick={() => setSignup(false)}>
+          기존 계정으로 로그인
+        </Button>
+      </main>
+    );
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 p-6">
       <Link href="/login" className="text-sm text-muted-foreground">
@@ -48,29 +60,11 @@ export function ConnectedAuth({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (busy || (signup && duplicateEmail)) return;
+          if (busy) return;
           const data = new FormData(e.currentTarget);
           void run(async () => {
             if (signup) {
-              const created = await registerCompany(
-                {
-                  email: String(data.get('email')),
-                  password: String(data.get('password')),
-                  name: String(data.get('name')),
-                },
-                String(data.get('companyName')).trim(),
-              ).catch((error) => {
-                if (
-                  error instanceof ApiError &&
-                  error.code === 'ALREADY_EXISTS'
-                )
-                  setDuplicateEmail(true);
-                throw error;
-              });
-              await refreshAccount().catch(() => undefined);
-              router.push(
-                '/onboarding/administrator?company=' + created.companyId,
-              );
+              router.push('/signup');
               return;
             }
             await api('identity', '/auth/login', {
@@ -85,29 +79,6 @@ export function ConnectedAuth({
           });
         }}
       >
-        {signup && (
-          <>
-            <label className="block text-sm">
-              이름
-              <input
-                required
-                name="name"
-                autoComplete="name"
-                className={inputClass}
-              />
-            </label>
-            <label className="block text-sm">
-              회사 이름
-              <input
-                required
-                name="companyName"
-                maxLength={120}
-                placeholder="회사 이름을 입력해 주세요"
-                className={inputClass}
-              />
-            </label>
-          </>
-        )}
         <label className="block text-sm">
           이메일
           <input
@@ -116,7 +87,6 @@ export function ConnectedAuth({
             name="email"
             autoComplete="email"
             onChange={() => {
-              setDuplicateEmail(false);
               setError('');
             }}
             className={inputClass}
@@ -134,10 +104,7 @@ export function ConnectedAuth({
             className={inputClass}
           />
         </label>
-        <Button
-          className="w-full"
-          disabled={busy || (signup && duplicateEmail)}
-        >
+        <Button className="w-full" disabled={busy}>
           {signup ? '회사 만들기' : '로그인'}
         </Button>
       </form>
@@ -145,8 +112,11 @@ export function ConnectedAuth({
         variant="ghost"
         disabled={busy}
         onClick={() => {
-          setSignup(!signup);
-          setDuplicateEmail(false);
+          if (!signup) {
+            router.push('/signup');
+            return;
+          }
+          setSignup(false);
           setError('');
         }}
       >

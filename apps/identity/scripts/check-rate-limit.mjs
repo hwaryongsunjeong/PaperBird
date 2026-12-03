@@ -1,3 +1,4 @@
+import { verifyFixture } from './email-fixture.mjs';
 // Isolated local MySQL only. Uses random fixture keys, never exhausts a real IP bucket.
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -145,11 +146,17 @@ try {
   };
   await request('/auth/me');
   const email = `rate-${randomBytes(8).toString('hex')}@example.test`;
+  const emailVerificationId = await verifyFixture(async (p, m, b, status) => {
+    const r = await request(p, b);
+    assert.equal(r.status, status);
+    return r.data;
+  }, email);
   let pass = 'Rate-test-password-27';
   assert.equal(
     (
       await request('/auth/signup', {
         email,
+        emailVerificationId,
         password: pass,
         name: '제한 검사',
         companyName: '제한 검사 회사',

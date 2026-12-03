@@ -1,3 +1,4 @@
+import { verifyInPage } from '../../identity/scripts/email-fixture.mjs';
 // Local production UI and approved product-state APIs. Test credentials stay in memory.
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
@@ -44,6 +45,7 @@ try {
   await page.locator('[name=password]').fill(password);
   await page.locator('[name=confirm]').fill(password);
   await page.getByLabel('전체 동의', { exact: true }).check();
+  await verifyInPage(page);
   await page.locator('button[type=submit]').click();
   await page.locator('[name=company]').fill('제품 연결 ' + suffix);
   await page.getByRole('button', { name: '회사 만들기', exact: true }).click();

@@ -1,6 +1,11 @@
 'use client';
 import { createContext, useContext, useState, type ReactNode } from 'react';
-type SignupDraft = { name: string; email: string; password: string };
+type SignupDraft = {
+  name: string;
+  email: string;
+  password: string;
+  emailVerificationId: string;
+};
 const Context = createContext<{
   draft: SignupDraft | null;
   setDraft: (draft: SignupDraft | null) => void;
