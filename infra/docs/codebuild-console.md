@@ -38,7 +38,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 ## 1. 준비물과 역할
 
-두 CodeBuild 프로젝트에 `TF_ROOT=example`, `TF_VAR_aws_region=ap-northeast-1`, `TF_VAR_example=example`을 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. 실행할 때 `TF_ROOT`를 `foundation` 또는 `cluster`로 지정한다. `TF_VAR_example`은 자리표시자로, 일치하는 Terraform 변수가 없어 무시된다. 현재 환경은 하나이며 별도의 환경 선택값을 입력하지 않는다. 리전 변경은 환경변수뿐 아니라 backend·검증·state 및 AWS 리소스 이관을 함께 검토해야 한다. 운영 buildspec은 apply 시 root와 plan 파일명만 입력받는다.
+두 CodeBuild 프로젝트에 `TF_ROOT=example`, `TF_VAR_aws_region=ap-northeast-1`을 설정했고 apply 프로젝트에는 `PLAN_KEY=example`을 추가했다. 실행할 때 `TF_ROOT`를 `foundation` 또는 `cluster`로 지정한다. 현재 환경은 하나이며 별도의 환경 선택값을 입력하지 않는다. 리전 변경은 환경변수뿐 아니라 backend·검증·state 및 AWS 리소스 이관을 함께 검토해야 한다. 운영 buildspec은 apply 시 root와 plan 파일명만 입력받는다.
 
 1. AWS 루트 계정으로 콘솔에 로그인하고 리전을 **아시아 태평양(도쿄)**으로 선택한다. AWS 계정 ID는 콘솔 오른쪽 위 계정 메뉴에서 확인한다. ID나 자격 증명을 Git에 기록하거나 대화창에 보내지 않는다.
 2. 수동 생성한 Terraform state 버킷의 이름과 상태를 확인한다. 버전 관리, SSE-S3 암호화와 퍼블릭 액세스 차단이 필요하다. state·잠금과 결과물 보호 설정은 [Terraform 원격 state](./terraform-state.md)를 따른다.

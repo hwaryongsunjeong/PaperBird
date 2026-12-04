@@ -408,7 +408,7 @@
       min-height: 620px;
     }
     .documentStage input,
-    .documentStage textarea {
+    .documentStage textarea:not(.serverThreadCard textarea) {
       border: 0 !important;
     }
     .documentStage input {

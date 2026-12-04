@@ -9,6 +9,7 @@ import {
   Param,
   Body,
   Injectable,
+  HttpCode,
   type OnModuleInit,
   type OnModuleDestroy,
 } from '@nestjs/common';
@@ -187,6 +188,66 @@ export class CompanyAdministration implements OnModuleInit, OnModuleDestroy {
         [id, userId],
       );
   }
+  // Locks follow the company → invitation order used when issuing invitations.
+  async pendingInvitation(
+    db: Sql,
+    key: 'token_hash' | 'id',
+    value: string,
+    address?: string,
+  ) {
+    const [anchor] = await rows<{ company_id: string; email: string }>(
+      db,
+      `SELECT company_id,email FROM admin_invitations WHERE ${key}=?`,
+      [value],
+    );
+    if (!anchor || (address !== undefined && anchor.email !== address))
+      fail(410, 'INVITE_UNAVAILABLE', '만료되었거나 사용된 초대예요.');
+    const company = await this.company(db, anchor.company_id);
+    const [invite] = await rows<Invitation>(
+      db,
+      `SELECT * FROM admin_invitations WHERE ${key}=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>UTC_TIMESTAMP(3) FOR UPDATE`,
+      [value],
+    );
+    if (!invite)
+      fail(410, 'INVITE_UNAVAILABLE', '만료되었거나 사용된 초대예요.');
+    return { company, invite };
+  }
+  async join(db: Sql, company: Company, invite: Invitation, userId: string) {
+    const [member] = await rows<Membership>(
+      db,
+      'SELECT * FROM memberships WHERE company_id=? AND user_id=? FOR UPDATE',
+      [company.id, userId],
+    );
+    if (company.owner_user_id === userId)
+      fail(409, 'OWNER_ACCOUNT', '대표 계정은 관리자 초대 대상이 아니에요.');
+    if (member?.is_administrator)
+      fail(409, 'ALREADY_ADMIN', '이미 관리자 계정이에요.');
+    if (member)
+      await write(
+        db,
+        "UPDATE memberships SET role='admin',is_administrator=TRUE,employee_enabled=FALSE,employee_role=NULL,status='active',version=version+1 WHERE id=?",
+        [member.id],
+      );
+    else
+      await write(
+        db,
+        "INSERT INTO memberships(id,company_id,user_id,role,is_administrator,employee_enabled,employee_role) VALUES (?,?,?,'admin',TRUE,FALSE,NULL)",
+        [randomUUID(), company.id, userId],
+      );
+    await write(
+      db,
+      'UPDATE admin_invitations SET accepted_at=UTC_TIMESTAMP(3),token_cipher=NULL WHERE id=?',
+      [invite.id],
+    );
+    await write(
+      db,
+      'UPDATE companies SET administrator_initialized_at=COALESCE(administrator_initialized_at,UTC_TIMESTAMP(3)) WHERE id=?',
+      [company.id],
+    );
+    await this.audit(db, company.id, userId, userId, 'invite-accept', {
+      inviteId: invite.id,
+    });
+  }
   async invitation(
     db: Sql,
     companyId: string,
@@ -311,25 +372,37 @@ export class CompanyAdministrationController {
           name,
           email,
           password,
-          emailVerificationId: uuid,
+          emailVerificationId: uuid.optional(),
+          adminInvitationToken: tokenSchema.optional(),
           agreements,
         })
-        .strict(),
+        .strict()
+        .refine((v) => !v.emailVerificationId !== !v.adminInvitationToken),
       input,
     );
     await this.identity.throttle(req);
     const hashed = await hashPassword(b.password);
     const result = await transaction(this.identity.db, async (db) => {
-      const verified = await this.identity.emailVerification.consume(
-        db,
-        req,
-        b.emailVerificationId,
-        b.email,
-      );
+      // The invitation stays pending; joining happens only on explicit accept.
+      if (b.adminInvitationToken)
+        await this.service.pendingInvitation(
+          db,
+          'token_hash',
+          digest(b.adminInvitationToken),
+          b.email,
+        );
+      const verified = b.adminInvitationToken
+        ? null
+        : await this.identity.emailVerification.consume(
+            db,
+            req,
+            b.emailVerificationId!,
+            b.email,
+          );
       const id = randomUUID();
       await write(
         db,
-        'INSERT INTO users(id,email,name,password_hash,email_verified_at) VALUES (?,?,?,?,?)',
+        'INSERT INTO users(id,email,name,password_hash,email_verified_at) VALUES (?,?,?,?,COALESCE(?,UTC_TIMESTAMP(3)))',
         [id, b.email, b.name, hashed, verified],
       );
       await write(
@@ -719,45 +792,7 @@ export class CompanyAdministrationController {
           [userId, b.agreements.terms, b.agreements.privacy],
         );
       }
-      const [member] = await rows<Membership>(
-        db,
-        'SELECT * FROM memberships WHERE company_id=? AND user_id=? FOR UPDATE',
-        [company.id, userId],
-      );
-      if (company.owner_user_id === userId)
-        fail(409, 'OWNER_ACCOUNT', '대표 계정은 관리자 초대 대상이 아니에요.');
-      if (member?.is_administrator)
-        fail(409, 'ALREADY_ADMIN', '이미 관리자 계정이에요.');
-      if (member)
-        await write(
-          db,
-          "UPDATE memberships SET role='admin',is_administrator=TRUE,employee_enabled=FALSE,employee_role=NULL,status='active',version=version+1 WHERE id=?",
-          [member.id],
-        );
-      else
-        await write(
-          db,
-          "INSERT INTO memberships(id,company_id,user_id,role,is_administrator,employee_enabled,employee_role) VALUES (?,?,?,'admin',TRUE,FALSE,NULL)",
-          [randomUUID(), company.id, userId],
-        );
-      await write(
-        db,
-        'UPDATE admin_invitations SET accepted_at=UTC_TIMESTAMP(3),token_cipher=NULL WHERE id=?',
-        [invite.id],
-      );
-      await write(
-        db,
-        'UPDATE companies SET administrator_initialized_at=COALESCE(administrator_initialized_at,UTC_TIMESTAMP(3)) WHERE id=?',
-        [company.id],
-      );
-      await this.service.audit(
-        db,
-        company.id,
-        userId,
-        userId,
-        'invite-accept',
-        { inviteId: invite.id },
-      );
+      await this.service.join(db, company, invite, userId);
       return {
         companyId: company.id,
         session: await this.identity.session(db, req, userId),
@@ -765,6 +800,97 @@ export class CompanyAdministrationController {
     });
     this.identity.setSession(res, result.session);
     return { companyId: result.companyId, csrfToken: result.session.csrfToken };
+  }
+  @Post('admin-invitations/:secret/claim')
+  @HttpCode(200)
+  async claim(
+    @Req() req: Request,
+    @Param('secret') secret: string,
+    @Body() input: unknown,
+  ) {
+    parse(tokenSchema, secret);
+    await this.identity.mutation(req);
+    await this.identity.throttle(req);
+    parse(z.object({}).strict(), input);
+    const user = await this.signedUser(req);
+    await transaction(this.identity.db, async (db) => {
+      const { invite } = await this.service.pendingInvitation(
+        db,
+        'token_hash',
+        digest(secret),
+      );
+      if (invite.email !== user.email)
+        fail(
+          403,
+          'INVITE_EMAIL_MISMATCH',
+          '초대받은 이메일로 로그인해 주세요.',
+        );
+      // Holding the mailed link proves control of the invited address.
+      await write(
+        db,
+        'UPDATE users SET email_verified_at=COALESCE(email_verified_at,UTC_TIMESTAMP(3)) WHERE id=?',
+        [user.id],
+      );
+    });
+    return { claimed: true };
+  }
+  @Get('auth/invitations') async invitations(@Req() req: Request) {
+    const user = await this.signedUser(req);
+    const pending = await rows<{
+      id: string;
+      companyId: string;
+      company: string;
+      expiresAt: string;
+    }>(
+      this.identity.db,
+      'SELECT i.id,i.company_id AS companyId,c.name AS company,i.expires_at AS expiresAt FROM admin_invitations i JOIN companies c ON c.id=i.company_id JOIN users u ON u.email=i.email WHERE u.id=? AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>UTC_TIMESTAMP(3) AND c.policy_version=2 AND (c.owner_user_id IS NULL OR c.owner_user_id<>u.id) AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id AND m.user_id=u.id AND m.is_administrator=TRUE) ORDER BY i.created_at,i.id',
+      [user.id],
+    );
+    return {
+      invitations: pending.map((i) => ({
+        ...i,
+        expiresAt: new Date(i.expiresAt + 'Z').toISOString(),
+      })),
+    };
+  }
+  @Post('auth/invitations/:inviteId/accept')
+  @HttpCode(200)
+  async acceptListed(
+    @Req() req: Request,
+    @Param('inviteId') inviteId: string,
+    @Body() input: unknown,
+  ) {
+    parse(uuid, inviteId);
+    await this.identity.mutation(req);
+    await this.identity.throttle(req);
+    parse(z.object({}).strict(), input);
+    const user = await this.signedUser(req);
+    return transaction(this.identity.db, async (db) => {
+      const { company, invite } = await this.service.pendingInvitation(
+        db,
+        'id',
+        inviteId,
+        user.email,
+      );
+      const [account] = await rows<{ verified: string | null }>(
+        db,
+        'SELECT email_verified_at AS verified FROM users WHERE id=? FOR UPDATE',
+        [user.id],
+      );
+      if (!account?.verified)
+        fail(
+          403,
+          'EMAIL_UNVERIFIED',
+          '초대 메일의 링크로 이메일을 먼저 확인해 주세요.',
+        );
+      await this.service.join(db, company, invite, user.id);
+      return { companyId: company.id };
+    });
+  }
+  private async signedUser(req: Request) {
+    const user = await this.identity.user(req);
+    if (!user) fail(401, 'UNAUTHENTICATED', '로그인이 필요합니다.');
+    return user;
   }
   @Patch('companies/:id/administrators/:userId/employee-access') async access(
     @Req() req: Request,

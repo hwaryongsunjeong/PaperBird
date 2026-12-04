@@ -1,5 +1,38 @@
 # fullstack STATUS
 
+## 2026-12-04 #131 2라운드 PASS·비차단 지적 반영
+
+- Codex 재리뷰(`ctx_39162cd6e4bb`) PASS(Critical·High 0). 남은 Medium2·Low2를 반영했다: 전체 추가가 기존 참조자를 유지, 팀장이 아니게 된 리뷰어에게 확정·반려 숨김, 브라우저 검사의 참조자 2명 유지와 page error 단언.
+- 반영 후 web test95·format·lint·typecheck·build, `check-server-editor.mjs` 통과. 이 반영분은 Codex 재리뷰를 받지 않았고 PR의 새 세션 `/verify`가 남아 있다.
+
+## 2026-12-04 #131 PR 전 Codex 리뷰 1라운드 FAIL 반영
+
+- Codex 리뷰(`ctx_05cba4e95dfc`) FAIL: High1(긴 제목이 상단 조작을 밀어냄)·Medium2(반려 실패 시 사유 초기화, 참조자 100명 초과 선택)·Low1(선택·저장 연결 미검증). 네 건 모두 반영했다.
+- 반영 후 web test93·format·lint·typecheck·build, `check-server-editor.mjs` 통과. 긴 제목과 반려 사유 검사는 수정 전 빌드에서 실패를 확인했다. 101명 이상의 실제 구성원 화면은 만들지 않았고 선택 함수 단위 검사로 확인했다. [교훈](lessons/2026-12-04-real-route-design-parity.md)
+
+## 2026-12-04 로그인 문서 화면을 디자인 에디터 구성으로 복구 (#131)
+
+- 원인: #121부터 로그인 문서가 `/workspace`용 `ConnectedDocument`로 그려졌고 디자인 에디터는 샘플 화면에만 남았다. 오늘 변경 전 빌드와 현재 빌드의 문서 화면은 계산 스타일 차이 0건이었다.
+- 로그인 문서를 `ServerDocumentEditor`로 바꿨다: 상단 경로·상태·저장·검토 요청, 종이 카드, 리뷰어·참조자 선택 창, 템플릿·블록 목록, 검토자 읽기 화면, 새 문서 시작 화면. 코멘트 영역은 `ServerComments`로 분리해 `/workspace`와 공유한다. 우선순위는 서버 항목이 없어 표시하지 않는다. API·DB 변경 없음.
+- web test90·format·lint·typecheck·build 통과. 실제 로컬 서비스에서 Chrome 1728/1280/390: 새 문서 비저장 진입, 저장 유지, 블록·템플릿, 검토 요청→코멘트→반려→답글→재요청→확정, 초안 삭제, `/workspace` 저장 통과(page error 0). Safari/Firefox·화면낭독기·버전 충돌 UI 재현은 미확인이다.
+
+## 2026-12-04 #122·#123 PR 전 Codex 리뷰 PASS·지적 반영
+
+- Codex 리뷰(`ctx_8ad9e28e0fb0`) 1라운드 PASS(Critical·High 0). 유효한 Medium2·Low1을 반영했다: 대기 초대 상한 제거, 취소된 초대의 열린 편지 닫기·안내, 이메일 잠금 검사 보강. [교훈](lessons/2026-12-04-pending-list-snapshot.md)
+- 반영 후 web test86·Identity test21, 두 단위 format·lint·typecheck·build, 초대 API 검사6그룹, Chrome의 취소·신규·기존·모션 줄이기·랜딩 흐름 통과. 반영분은 Codex 재리뷰를 받지 않았으며 PR의 새 세션 `/verify`가 남아 있다. 기존 회사 관리 회귀 검사는 반영 전에 실행했다.
+
+## 2026-12-04 관리자 초대: 일반 가입과 홈 알림 수락 (#123)
+
+- 초대 링크에서 계정이 없으면 일반 회원가입(이메일 고정·`인증완료`, 이름 직접 입력), 있으면 안내 후 로그인으로 보낸다. 수락은 홈의 초대 알림에서 하며 GSAP 편지 연출과 건너뛰기, 모션 줄이기 정적 화면을 제공한다. [ADR](adr/ADR-123-invitation-signup.md)
+- Identity에 초대 토큰 가입, 링크 확인(claim), 대기 초대 조회·수락을 추가했다. DB 스키마 변경은 없다. 기존 토큰 수락 API는 유지한다. 계약 명세는 #124.
+- web test81·Identity test21, 두 단위 format·lint·typecheck·build 통과. 실제 로컬 서비스에서 `check-admin-invite-signup.mjs` 5그룹과 기존 `check-company-administration.mjs` 통과. Chrome 1280·390에서 신규·기존·다른 계정·모션 줄이기 흐름 통과(page error 0). Safari/Firefox·화면낭독기·Gmail 실제 발송은 미검증, 팀원 초대는 범위 밖이다.
+
+## 2026-12-04 로그인 전 홈 랜딩·회사 없는 계정의 빈 상태 (#122)
+
+- 로그아웃이 확인된 `/`는 랜딩을, 로그인 상태의 `/`는 대시보드를 보여준다. 세션 확인 중에는 로딩 표시를 유지한다. 대시보드의 로그아웃은 `/`로 이동하고, 랜딩 로고도 `/`를 가리킨다. 모바일 랜딩에서 숨겨져 있던 `로그인` 링크를 표시한다.
+- 회사가 없는 계정은 관리자 전용으로 판정하던 오류를 고쳤고 `회사 만들기`를 안내한다.
+- web test76·format·lint·typecheck·build 통과. 실행 중인 Identity/Document와 Chrome 1280·390에서 랜딩→로그인, 가입·건너뛰기 후 홈, 로그아웃, 재로그인과 새로고침 중 랜딩 미노출을 확인했다(page error 0). Safari/Firefox·랜딩 서버 렌더링은 범위 밖이다.
+
 ## 2026-12-03 회사 관리 최종 재리뷰 PASS·PR 준비
 
 - `8fd5214` 독립 Claude 재리뷰(`ctx_b83a91d309fc`) PASS, 모든 심각도 지적 0건. 잔여 Low2의 지연 조회 포커스와 목록 도착 전 이동/저장 잠금 해소를 확인했다.

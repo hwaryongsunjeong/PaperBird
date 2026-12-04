@@ -880,9 +880,6 @@
     margin-left: auto;
     gap: 14px;
   }
-  .marketingNavActions > a:first-child {
-    display: none;
-  }
   .welcomeHero {
     display: flex;
     flex-direction: column;

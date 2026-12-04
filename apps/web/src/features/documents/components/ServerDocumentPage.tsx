@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useProduct } from '@/features/workspace/model/ProductProvider';
 import { useConnectedWorkspace } from '@/features/workspace/model/useConnectedWorkspace';
 import { Workspace } from '@/features/workspace/components/UI';
-import { ConnectedDocument } from './ConnectedDocument';
+import { ChevronLeft } from 'lucide-react';
+import { ServerDocumentEditor } from './ServerDocumentEditor';
 import { api, type ServerDocument } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 export function ServerDocumentPage({
@@ -87,50 +88,82 @@ export function ServerDocumentPage({
     router,
     createRequested,
   ]);
+  const back = () => router.push(`/spaces/${space}/board`);
   return (
-    <Workspace title="문서 작성" space={space}>
-      <div className="serverDocumentPage">
-        {state.error && <p role="alert">{state.error}</p>}
-        {state.notice && <p role="status">{state.notice}</p>}
-        {state.restored && <p role="status">미저장 문서 초안을 복원했어요.</p>}
-        {state.doc ? (
-          <ConnectedDocument
-            state={state}
-            onBack={() => router.push(`/spaces/${space}/board`)}
-            design
-          />
-        ) : (
-          <>
-            <p role="status">
-              {state.busy
-                ? '문서를 불러오고 있어요.'
-                : id === 'new'
-                  ? '선택한 양식으로 새 초안을 만들까요? 페이지를 여는 것만으로 문서가 저장되지는 않아요.'
-                  : '문서를 선택해 주세요.'}
-            </p>
-            {id === 'new' && (
-              <Button
-                disabled={createRequested || state.busy}
-                onClick={() => setCreateRequested(true)}
-              >
-                초안 만들기
-              </Button>
-            )}
-            {id === 'new' && createRequested && state.error && (
-              <p>
-                생성 결과를 확인하지 못했어요. 중복 생성을 피하려면 보드에서
-                문서를 먼저 확인해 주세요.
-              </p>
-            )}
-            <Button
-              variant="outline"
-              onClick={() => router.push(`/spaces/${space}/board`)}
+    <Workspace
+      title={state.doc && !state.canEdit ? '문서 열람' : '문서 작성'}
+      space={space}
+    >
+      {state.error && (
+        <p className="writeSaveError" role="alert">
+          {state.error}
+        </p>
+      )}
+      {state.restored && (
+        <p className="serverRestored" role="status">
+          미저장 문서 초안을 복원했어요.
+        </p>
+      )}
+      {state.doc ? (
+        <ServerDocumentEditor key={state.doc.id} state={state} onBack={back} />
+      ) : (
+        <>
+          <div className="actions editorActions">
+            <button
+              type="button"
+              className="writeBack"
+              aria-label="보드로 돌아가기"
+              onClick={back}
             >
-              보드로 돌아가기
-            </Button>
-          </>
-        )}
-      </div>
+              <ChevronLeft size={18} />
+            </button>
+            <div className="writeBreadcrumb">
+              <span>보드</span>
+              <span>/</span>
+              <strong>{id === 'new' ? '새 보고서' : '문서'}</strong>
+            </div>
+            <div className="writeHeaderActions" />
+          </div>
+          <div className="serverStart">
+            <article className="paper">
+              <h2>
+                {id === 'new' ? '새 보고서를 시작할까요?' : '문서를 여는 중'}
+              </h2>
+              <p role="status">
+                {state.busy
+                  ? '문서를 불러오고 있어요.'
+                  : id === 'new'
+                    ? '선택한 양식으로 새 초안을 만들까요? 페이지를 여는 것만으로 문서가 저장되지는 않아요.'
+                    : '문서를 선택해 주세요.'}
+              </p>
+              {id === 'new' && createRequested && state.error && (
+                <p>
+                  생성 결과를 확인하지 못했어요. 중복 생성을 피하려면 보드에서
+                  문서를 먼저 확인해 주세요.
+                </p>
+              )}
+              <div className="actions">
+                <Button variant="outline" onClick={back}>
+                  보드로 돌아가기
+                </Button>
+                {id === 'new' && (
+                  <Button
+                    disabled={createRequested || state.busy}
+                    onClick={() => setCreateRequested(true)}
+                  >
+                    초안 만들기
+                  </Button>
+                )}
+              </div>
+            </article>
+          </div>
+        </>
+      )}
+      {state.notice && (
+        <p className="writeToast" role="status">
+          {state.notice}
+        </p>
+      )}
     </Workspace>
   );
 }

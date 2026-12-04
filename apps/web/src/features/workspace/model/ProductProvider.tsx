@@ -22,6 +22,7 @@ import {
 import { sessionKey } from '@/lib/api/query-client';
 import type { Profile } from '@/features/account/model/settingsModel';
 import { Button } from '@/components/ui/button';
+import { Welcome } from '@/features/marketing/components/Welcome';
 
 export const statusLabel = {
   draft: '작성한 문서',
@@ -118,6 +119,8 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   const user = account?.user;
   const resources = useProductResources(account, path, !preview);
   if (preview) return children;
+  // Home is the public landing until the session is confirmed as anonymous.
+  if (path === '/' && account && !user) return <Welcome />;
   if (!user || resources.missingSpace)
     return (
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 p-8">
