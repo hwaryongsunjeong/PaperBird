@@ -1,38 +1,53 @@
 'use client';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Mail } from 'lucide-react';
 import { useSession } from '@/features/auth/api/session';
 import { api } from '@/lib/api/client';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import { AuthBrand } from '@/features/auth/components/AuthControls';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { FormField } from '@/components/common/FormField';
+import { inviteOptions } from '../api/invitations';
 import '@/styles/company-management.css';
-type Invite = {
-  companyId: string;
-  company: string;
-  email: string;
-  existingAccount: boolean;
-  state: string;
-};
+
 export function AdminInviteAccept() {
   const { token } = useParams<{ token: string }>(),
     session = useSession(),
     router = useRouter();
-  const query = useQuery({
-    queryKey: ['admin-invite', token],
-    queryFn: () => api<Invite>('identity', '/admin-invitations/' + token),
-    retry: false,
-  });
+  const query = useQuery(inviteOptions(token));
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const invite = query.data,
-    matching = session.account?.user?.email === invite?.email;
-  const login = '/login?adminInvite=' + encodeURIComponent(token);
+    user = session.account?.user,
+    matching = !!user && user.email === invite?.email,
+    param = encodeURIComponent(token);
+  const csrf = session.account?.csrfToken;
+  const claimed = useRef(false);
+  // A matching signed-in account moves on to the invitation on its home.
+  const claim = useCallback(async () => {
+    setError('');
+    try {
+      await api('identity', `/admin-invitations/${token}/claim`, {
+        method: 'POST',
+        csrf,
+        body: {},
+      });
+      router.replace('/');
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : '초대를 확인하지 못했어요.',
+      );
+    }
+  }, [token, csrf, router]);
+  const ready = matching && invite?.state === 'pending';
+  useEffect(() => {
+    if (!ready || claimed.current) return;
+    claimed.current = true;
+    void Promise.resolve().then(claim);
+  }, [ready, claim]);
+
   return (
     <Layout>
       <Panel>
@@ -41,7 +56,7 @@ export function AdminInviteAccept() {
           <br />
           운영할 당신을 초대해요.
         </h2>
-        <p>관리자 계정으로 팀과 스페이스를 준비하세요.</p>
+        <p>초대를 수락하면 팀과 스페이스를 관리할 수 있어요.</p>
       </Panel>
       <Right>
         <section className="companyAccept">
@@ -80,7 +95,7 @@ export function AdminInviteAccept() {
                   </div>
                 ) : !session.account ? (
                   <p role="status">계정 확인 중…</p>
-                ) : session.account.user && !matching ? (
+                ) : user && !matching ? (
                   <div className="companyEmpty">
                     <p>현재 다른 계정으로 로그인되어 있어요.</p>
                     <Button
@@ -92,10 +107,9 @@ export function AdminInviteAccept() {
                         try {
                           await api('identity', '/auth/logout', {
                             method: 'POST',
-                            csrf: session.account!.csrfToken,
+                            csrf,
                           });
                           await session.refresh();
-                          if (invite.existingAccount) router.push(login);
                         } catch (error) {
                           setError(
                             error instanceof Error
@@ -107,134 +121,43 @@ export function AdminInviteAccept() {
                         }
                       }}
                     >
-                      {busy
-                        ? '계정 변경 중…'
-                        : invite.existingAccount
-                          ? '로그아웃하고 계정 변경'
-                          : '로그아웃하고 가입하기'}
+                      {busy ? '계정 변경 중…' : '로그아웃하고 계정 변경'}
                     </Button>
                   </div>
-                ) : invite.existingAccount && !matching ? (
-                  <Button asChild>
-                    <Link href={login}>로그인하고 초대 수락</Link>
-                  </Button>
-                ) : (
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (busy) return;
-                      const form = e.currentTarget,
-                        data = new FormData(form);
-                      if (
-                        !matching &&
-                        data.get('password') !== data.get('confirm')
-                      ) {
-                        setError('비밀번호가 일치하지 않아요.');
-                        return;
-                      }
-                      setBusy(true);
-                      setError('');
-                      try {
-                        await api(
-                          'identity',
-                          '/admin-invitations/' + token + '/accept',
-                          {
-                            method: 'POST',
-                            csrf: session.account!.csrfToken,
-                            body: matching
-                              ? {}
-                              : {
-                                  password: data.get('password'),
-                                  passwordConfirmation: data.get('confirm'),
-                                  agreements: {
-                                    terms: '2026-12-03',
-                                    privacy: '2026-12-03',
-                                  },
-                                },
-                          },
-                        );
-                        form.reset();
-                        await session.refresh().catch(() => undefined);
-                        router.push(
-                          '/companies/' + invite.companyId + '/employees',
-                        );
-                      } catch (error) {
-                        setError(
-                          error instanceof Error
-                            ? error.message
-                            : '등록하지 못했어요.',
-                        );
-                        void query.refetch();
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                  >
-                    {!matching && (
-                      <>
-                        <FormField
-                          id="admin-password"
-                          label="비밀번호"
-                          required
-                        >
-                          <Input
-                            id="admin-password"
-                            aria-label="비밀번호"
-                            name="password"
-                            type="password"
-                            autoComplete="new-password"
-                            minLength={12}
-                            maxLength={128}
-                            placeholder="12자 이상, 영문과 숫자"
-                            required
-                            disabled={busy}
-                          />
-                        </FormField>
-                        <FormField
-                          id="admin-confirm"
-                          label="비밀번호 확인"
-                          required
-                        >
-                          <Input
-                            id="admin-confirm"
-                            aria-label="비밀번호 확인"
-                            name="confirm"
-                            type="password"
-                            autoComplete="new-password"
-                            required
-                            disabled={busy}
-                          />
-                        </FormField>
-                        <label className="companyAgreement">
-                          <input type="checkbox" required disabled={busy} />
-                          <span>
-                            <Link href="/terms" target="_blank">
-                              이용약관
-                            </Link>{' '}
-                            및{' '}
-                            <Link href="/privacy" target="_blank">
-                              개인정보 수집·이용
-                            </Link>
-                            에 동의합니다.
-                          </span>
-                        </label>
-                      </>
+                ) : matching ? (
+                  <div className="companyEmpty">
+                    <p role="status">홈에서 초대를 확인할 수 있게 준비해요.</p>
+                    {error && (
+                      <Button onClick={() => void claim()}>다시 시도</Button>
                     )}
-                    <Button disabled={busy}>
-                      {busy
-                        ? '등록 중…'
-                        : matching
-                          ? '초대 수락'
-                          : '관리자 계정 만들기'}
+                  </div>
+                ) : invite.existingAccount ? (
+                  <div className="companyEmpty">
+                    <h2>이미 계정이 있어요</h2>
+                    <p>로그인하면 홈에서 초대를 수락할 수 있어요.</p>
+                    <Button asChild>
+                      <Link href={'/login?adminInvite=' + param}>
+                        로그인하기
+                      </Link>
                     </Button>
-                  </form>
+                  </div>
+                ) : (
+                  <div className="companyEmpty">
+                    <h2>먼저 계정을 만들어 주세요</h2>
+                    <p>가입을 마치면 홈에서 초대를 수락할 수 있어요.</p>
+                    <Button asChild>
+                      <Link href={'/signup?adminInvite=' + param}>
+                        회원가입하기
+                      </Link>
+                    </Button>
+                  </div>
                 )}
               </>
             )
           )}
           {error && (
             <p role="alert" className="companyError">
-              {error} <Link href={login}>로그인으로 확인</Link>
+              {error}
             </p>
           )}
         </section>

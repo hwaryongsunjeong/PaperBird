@@ -675,7 +675,7 @@ function AppFrameShell({
                 className="text-red-300 data-[variant=destructive]:text-red-300 focus:bg-[#423a45]"
               >
                 <Link
-                  href="/login"
+                  href="/"
                   onClick={async (event) => {
                     if (!product) return;
                     event.preventDefault();
@@ -686,7 +686,7 @@ function AppFrameShell({
                         csrf: product.account.csrfToken,
                       });
                       await session.refresh();
-                      router.push('/login');
+                      router.push('/');
                     } catch (error) {
                       setLogoutError(
                         error instanceof Error

@@ -26,3 +26,5 @@
 - [공유 양식은 조회 스페이스가 아니라 종류와 ID로 구분한다](2026-12-03-shared-catalog-search.md) — L3
 - [팝업 닫힘과 비동기 결과 렌더링의 포커스를 따로 처리한다](2026-12-03-invitation-result-focus.md) — L3
 - [역할 호환 필드와 재시도 결과를 실제 저장 왕복으로 검사한다](2026-12-03-permission-compatibility-idempotency.md) — L3
+- [서버 렌더링의 disabled 단언은 하이드레이션 전 상태에서 항상 통과한다](2026-12-04-ssr-disabled-assertion.md) — L3
+- [대기 목록의 선택 항목과 개수 상한은 실제 도달 가능성으로 검사한다](2026-12-04-pending-list-snapshot.md) — L3

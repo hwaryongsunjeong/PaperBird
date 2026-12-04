@@ -47,7 +47,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
         본문으로 건너뛰기
       </a>
       <header className="marketingHeader">
-        <Link href="/welcome" className="marketingBrand">
+        <Link href="/" className="marketingBrand">
           <Image
             width={320}
             height={320}
@@ -81,7 +81,7 @@ export function MarketingShell({ children }: { children: ReactNode }) {
       <main id="public-content">{children}</main>
       <footer className="marketingFooter">
         <div>
-          <Link href="/welcome" className="marketingBrand">
+          <Link href="/" className="marketingBrand">
             <Image
               width={320}
               height={320}
