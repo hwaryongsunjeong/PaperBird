@@ -411,7 +411,11 @@ export function usePageGuide() {
   return () => {
     active.current?.destroy();
     const trigger = document.activeElement as HTMLElement | null;
-    const steps: DriveStep[] = hints(path).flatMap(
+    const route =
+      path === '/' && document.querySelector('.welcomeCopy')
+        ? '/welcome'
+        : path;
+    const steps: DriveStep[] = hints(route).flatMap(
       ([selector, title, description]) => {
         const element = document.querySelector(selector);
         return element && element.getBoundingClientRect().width > 0

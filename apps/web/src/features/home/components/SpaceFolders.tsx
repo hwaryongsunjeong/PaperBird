@@ -16,6 +16,7 @@ export function SpaceFolders({
   const product = useProduct();
   const canCreate =
     !product || product.account.companies?.some(canManageCompany);
+  const noCompany = !!product && !product.account.companies?.length;
   const [localPins, setPins] = useStored<string[]>(
     sample ? 'folder-pins-preview' : 'folder-pins',
     sample ? ['demo'] : [],
@@ -125,11 +126,18 @@ export function SpaceFolders({
               <path d="M20 5H135L160 30H480Q495 30 495 48V190Q495 205 480 205H20Q5 205 5 190V20Q5 5 20 5Z" />
             </svg>
             <h2>
-              {canCreate
-                ? '스페이스를 생성하세요'
-                : '참여 중인 스페이스가 없어요'}
+              {noCompany
+                ? '아직 소속된 회사가 없어요'
+                : canCreate
+                  ? '스페이스를 생성하세요'
+                  : '참여 중인 스페이스가 없어요'}
             </h2>
-            {canCreate ? (
+            {noCompany ? (
+              <Link href="/onboarding/company">
+                <Plus size={14} />
+                회사 만들기
+              </Link>
+            ) : canCreate ? (
               <Link href="/spaces/new">
                 <Plus size={14} />
                 스페이스 만들기

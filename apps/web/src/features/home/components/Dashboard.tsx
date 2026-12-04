@@ -48,8 +48,10 @@ export function Dashboard({
         })
       : allDocuments
   ).slice(0, 5);
+  const companies = product?.account.companies ?? [];
+  const noCompany = !!product && companies.length === 0;
   const managementOnly =
-    !!product && product.account.companies?.every((c) => c.role === 'admin');
+    companies.length > 0 && companies.every((c) => c.role === 'admin');
   const awaitingSpace = !!product && !managementOnly && spaces.length === 0;
   const base = '/spaces/' + (spaces[0]?.id || 'local');
   return (
@@ -108,13 +110,17 @@ export function Dashboard({
                 <h3>
                   {managementOnly
                     ? '회사의 작업 공간을 관리해요'
-                    : awaitingSpace
-                      ? '참여할 스페이스를 기다리고 있어요'
-                      : '문서를 작성해 보러 가요!'}
+                    : noCompany
+                      ? '회사에 참여하면 시작할 수 있어요'
+                      : awaitingSpace
+                        ? '참여할 스페이스를 기다리고 있어요'
+                        : '문서를 작성해 보러 가요!'}
                 </h3>
                 <p>
                   {managementOnly ? (
                     '관리자 계정에서는 일반 문서 본문이 표시되지 않아요. 구성원과 스페이스를 관리할 수 있어요.'
+                  ) : noCompany ? (
+                    '회사를 만들거나 초대를 수락하면 이곳에서 문서를 작성하고 확인할 수 있어요.'
                   ) : awaitingSpace ? (
                     '관리자에게 스페이스 참여를 요청해 주세요. 참여하면 이곳에서 문서를 작성하고 확인할 수 있어요.'
                   ) : product ? (
