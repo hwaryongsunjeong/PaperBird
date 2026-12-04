@@ -1,75 +1,79 @@
-.serverDocumentPage {
-  min-height: 0;
+/* Server-only additions on top of the designed editor (editor.css). */
+.serverStart {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.serverDocumentEditor {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  flex: 1;
-  overflow: hidden;
-}
-.serverEditorSplit {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  min-height: 0;
-  flex: 1;
-  gap: 24px;
+  place-items: start center;
+  padding: 40px 16px;
+  overflow: auto;
 }
-.serverDocumentStage,
-.serverDocumentSidebar {
-  min-width: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 16px 24px;
+.pb-workspace-styles-surface .serverStart article.paper {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  padding: 40px 28px;
+  border-radius: 22px;
+  text-align: center;
 }
-.serverDocumentStage > * + * {
-  margin-top: 24px;
+.serverStart p {
+  color: var(--pb-text-muted);
+  word-break: keep-all;
 }
-.serverDocumentSidebar {
-  border-left: 1px solid var(--pb-border, #ececf0);
+.serverRestored {
+  margin: 12px 20px 0;
+  color: var(--pb-text-muted);
 }
-.serverDocumentSidebar [data-slot='tabs-list'] {
-  position: sticky;
-  top: 0;
-  z-index: 5;
+.serverHistory,
+.serverThreadCard {
+  width: min(820px, calc(100% - 32px));
+  margin: 16px auto 0;
+}
+.serverHistory p {
+  margin: 8px 0;
+}
+.serverThreadCard {
+  margin-bottom: 32px;
+  padding: 20px 24px;
+  border-radius: 18px;
   background: white;
-  border-radius: 0;
-  margin-bottom: 20px;
+}
+.serverThreadCard > section,
+.serverViewComments > section {
+  border-top: 0;
+  padding-top: 0;
+}
+.serverViewComments {
+  overflow-y: auto;
+}
+.serverDeleteDraft {
+  justify-self: start;
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--pb-text-muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pb-workspace-styles-surface button.writeBack {
+  cursor: pointer;
+}
+.serverStart h2,
+.serverStart p {
+  margin: 0;
+}
+.serverStart .actions {
+  margin-top: 10px;
+}
+.pb-workspace-styles-surface .serverThreadCard article,
+.pb-workspace-styles-surface .serverViewComments article {
+  border: 1px solid var(--pb-border);
+}
+.pb-workspace-styles-surface .serverThreadCard textarea,
+.pb-workspace-styles-surface .serverViewComments textarea {
   width: 100%;
-}
-.serverDocumentStage .paperbird-editor {
-  min-height: 360px;
-}
-.serverDocumentStage .paperbird-editor [data-formatting-toolbar] {
-  top: 0;
-}
-@media (max-width: 1100px) {
-  .serverEditorSplit {
-    grid-template-columns: minmax(0, 1fr) 290px;
-    gap: 8px;
-  }
-}
-@media (max-width: 760px) {
-  .serverDocumentPage,
-  .serverDocumentEditor {
-    overflow: auto;
-  }
-  .serverEditorSplit {
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-  }
-  .serverDocumentStage,
-  .serverDocumentSidebar {
-    overflow: visible;
-  }
-  .serverDocumentSidebar {
-    border-left: 0;
-    border-top: 1px solid #ececf0;
-    padding-top: 16px;
-  }
+  min-height: 96px;
+  padding: 12px;
+  border: 1px solid var(--pb-border);
+  border-radius: 12px;
 }
