@@ -50,3 +50,6 @@ Document 스냅샷 이벤트와 Qdrant 적재 필드의 교차 트랙 협의는 
 - 웹 CI/CD: 담당자 요청에 따라 workflow와 인프라 Dockerfile을 함께 준비했다. Node 26.13.1 멀티스테이지 빌드와 develop에 웹 변경이 반영될 때의 검사·ARM ECR 게시를 구성한다. PR에서는 실행하지 않는다. GitHub Actions 실제 실행과 ECR 게시·OIDC 접근 거부 검증은 PR에서 확인해야 한다.
 - 웹 이미지 게시 run `46881331769`는 OIDC subject가 GitHub의 immutable 형식과 달라 역할 획득 단계에서 실패했다. 대상 저장소·develop 범위는 유지하면서 subject에 owner·repository ID를 반영하는 수정과 재검증이 필요하다.
 - #51: 담당자가 VPC `10.0.0.0/16`, 1a·1c·1d, AZ별 private `/20`·public/DB `/24`, 1c NAT 1개를 결정했다. 네트워크와 Parameter Store 전달 코드를 준비하고 있으며 실제 plan·apply와 클러스터 root 읽기는 미검증이다.
+- #51/#47: 첫 네트워크 apply는 EIP·SSM 조회 권한 누락으로 부분 실패했다. 실제 자원과 state를 대조하고 담당자 승인으로 tainted 표시를 복구한 뒤 NAT·라우팅을 수동 apply했다. 1c NAT와 route table, 네트워크 파라미터 및 cluster plan 성공을 확인했다. 실제 노드 통신은 후속 검증이다.
+- CodeBuild plan·apply 프로젝트에서 사용하지 않는 `TF_VAR_example`을 제거했다. 네트워크 보안 그룹은 EKS 구성에 맞춰 결정할 필요가 있다.
+- EKS·GitOps의 논의 중 결정과 미결정 항목을 [인프라 교훈](./lessons/2026-12-03-infra-eks-gitops-design-decisions.md)에 기록했다. 전체 계획 확정 및 EKS Terraform 구현은 아직 진행 전이다.
