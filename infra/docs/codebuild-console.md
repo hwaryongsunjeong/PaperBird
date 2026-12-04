@@ -395,6 +395,8 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 destroy 프로젝트를 콘솔에서 준비할 때는 **CodeBuild → Build projects → Create build project**에서 `paperbird-terraform-destroy`를 만든다. 기존 프로젝트와 동일한 GitHub Source 연결과 저장소, Linux 환경, `infra/operations/codebuild/buildspec.yml` 경로를 사용한다. 환경변수 `EXPECTED_ACCOUNT_ID`, `STATE_BUCKET`, `PLAN_BUCKET`, `TF_ROOT=example`, `IS_DESTROY=false`를 설정하고 프로젝트를 VPC에 연결한다. buildspec은 실제 소스 SHA가 현재 develop HEAD와 다르면 중단한다.
 
+세 프로젝트의 **Environment → Additional configuration → Timeout**을 60분으로 설정한다. 기존 plan·apply 프로젝트는 조회 시 10분이었고 60분으로 변경했다. EKS 생성과 삭제가 제한 시간을 넘으면 진행 중인 Terraform 실행이 중단될 수 있으므로 실제 소요 시간도 적용 후 확인한다.
+
 destroy 프로젝트는 cluster의 Terraform apply Access Entry와 기존 버킷 정책을 사용할 수 있도록 `paperbird-terraform-apply` 서비스 역할을 공유하는 방향이다. IAM 역할의 **Trust relationships → Edit trust policy**에서 기존 apply 프로젝트의 `aws:SourceArn`과 함께 destroy 프로젝트 ARN을 배열로 허용해야 한다. `aws:SourceAccount` 조건은 유지한다. 이 변경과 별도로 역할에 destroy 프로젝트의 CodeBuild 로그 그룹 쓰기, VPC 네트워크 인터페이스 관리, platform state와 잠금 접근 및 설치·삭제 자원 권한을 허용해야 한다. 기존 plan 역할에는 platform state·plan 경로를 추가한다. S3 state·plan 버킷 정책의 명시적 거부와 수명 주기도 platform 경로에 맞춰 확인한다. 실제 정책과 프로젝트는 아직 변경하지 않았다.
 
 새 `platform` root는 아직 운영 권한에 반영되지 않았다. 기존 state 버킷 정책은 루트와 기존 plan·apply 역할 이외를 거부하며 기존 IAM 정책과 plan 버킷의 overwrite 보호·보관 규칙은 foundation과 cluster 경로만 다룬다. platform state·lock 및 plan 경로, destroy 프로젝트의 역할 신뢰와 접근 경계를 정하고 정책을 변경·검증해야 실제 실행할 수 있다.
@@ -424,6 +426,8 @@ Velero 백업 확인에는 apply 역할의 IAM inline policy에 아래 권한을
 EKS의 private API를 사용하는 Terraform 프로젝트는 VPC에 연결해야 한다. foundation을 적용한 뒤 CodeBuild 프로젝트의 **Environment → VPC**에서 PaperBird VPC, private subnet과 `paperbird-terraform-codebuild` 보안 그룹을 선택한다. 이 보안 그룹 ID는 `/paperbird/network/terraform-codebuild-security-group-id` Parameter Store에도 게시된다. cluster Terraform은 해당 그룹에서 EKS 관리형 클러스터 보안 그룹으로 TCP 443을 허용한다. CodeBuild 서비스 역할의 네트워크 인터페이스 관련 권한과 실제 private API 접근은 별도로 준비·확인해야 한다. 아직 프로젝트 설정에 적용하지 않았다.
 
 최초 foundation plan에는 `TF_VAR_eks_developer_user_names`를 HCL 목록 형식(예: `["user-a","user-b","user-c","user-d"]`)으로 설정한다. 실제 이름은 기존 IAM 사용자 네 명으로 바꾼다. cluster plan에는 공통 허용 목록을 `TF_VAR_eks_public_access_cidrs`(예: `["203.0.113.10/32"]`)로 설정한다. 예시 IP를 실제 허용할 공인 IP로 바꾸며, plan과 apply 및 향후 Step Functions가 사용하는 CodeBuild 프로젝트의 입력값을 일치시킨다. `EXPECTED_ACCOUNT_ID`는 buildspec이 Terraform 입력으로 전달한다.
+
+현재 plan·apply 프로젝트에는 담당자가 지정한 `211.111.233.40/32`와 기존 IAM 사용자 `paperbird-user1`부터 `paperbird-user4`까지 설정했다. 다른 공인 IP가 필요해지면 두 프로젝트의 공통 목록을 함께 갱신하고 cluster plan을 확인한 뒤 적용한다. 이 설정만으로 EKS 접근이나 실제 Terraform 적용이 완료된 것은 아니다.
 
 복원 Job이 실패하면 Argo CD와 Velero의 실패 원인 및 이미 복원된 PV·PVC를 먼저 확인한다. 원인을 해결한 후 실패한 Restore와 Job의 재시도 방법을 상황에 맞게 결정한다. 데이터를 자동으로 삭제하거나 빈 PVC로 재시작하지 않는다. Step Functions를 강제 중단해 잠금이 남은 경우에는 실행과 CodeBuild가 모두 끝났는지 확인하고 잠금 객체의 소유자와 ETag를 확인한 후 해제한다.
 
