@@ -481,7 +481,9 @@ PR #109 병합 커밋 `d40ee4633dadfccd6c2bd3dff592c6698f14e9c6`으로 foundatio
 
 ## foundation EKS 권한 추가 기록
 
-foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read` 고객 관리형 정책을 만들고 CodeBuild plan·apply 역할에 연결했다. apply 역할에는 `foundation-eks-write` inline 정책을 추가했다. 두 정책의 문법은 IAM Access Analyzer로 확인했으며 IAM 시뮬레이션에서 지정된 자원 생성과 Step Functions 역할 전달 허용, 기존 개발자 사용자의 정책 변경 거부를 확인했다. 실제 apply는 아직 실행하지 않아 추가 권한이 필요할 수 있다.
+foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read` 고객 관리형 정책을 만들고 CodeBuild plan·apply 역할에 연결했다. apply 역할에는 `foundation-eks-write` inline 정책을 추가했다. 두 정책의 문법은 IAM Access Analyzer로 확인했고 IAM 시뮬레이션에서 주요 자원 생성과 Step Functions 역할 전달 허용, 기존 개발자 사용자 정책 변경 거부를 확인했다.
+
+담당자가 시작한 foundation apply `188e509e-7567-4a31-b311-3c7fcfcbeaec`는 일부 자원을 생성한 후 태그된 보안 그룹 규칙의 `ec2:AuthorizeSecurityGroupEgress`와 `states:ValidateStateMachineDefinition` 권한 부족으로 실패했다. state에서 tainted 자원은 없었다. 누락 권한을 보완하고 시뮬레이션했으며 새 plan과 수동 apply로 잔여 자원을 확인해야 한다. 기존 plan은 재사용하지 않는다.
 
 콘솔에서 복구할 때는 IAM → Policies → Create policy → JSON에 첫 번째 문서를 넣어 `paperbird-terraform-foundation-read`로 만들고 두 CodeBuild 역할의 Permissions에서 연결한다. IAM → Roles → `paperbird-terraform-apply` → Add permissions → Create inline policy → JSON에는 두 번째 문서를 넣어 `foundation-eks-write`로 저장한다. `<ACCOUNT_ID>`와 `<PAPERBIRD_VPC_ID>`를 실제 값으로 바꾼다. VPC ID는 Parameter Store `/paperbird/network/vpc-id`에서 확인한다. 리전이 바뀌면 ARN과 리전 조건을 함께 조정한다.
 
@@ -779,6 +781,29 @@ apply 전용 쓰기 정책:
         },
         "ArnEquals": {
           "ec2:Vpc": "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:vpc/<PAPERBIRD_VPC_ID>"
+        }
+      }
+    },
+    {
+      "Sid": "CreateTaggedEgressRule",
+      "Effect": "Allow",
+      "Action": "ec2:AuthorizeSecurityGroupEgress",
+      "Resource": "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:security-group-rule/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-northeast-1",
+          "aws:RequestTag/Project": "PaperBird"
+        }
+      }
+    },
+    {
+      "Sid": "ValidateWorkflowDefinition",
+      "Effect": "Allow",
+      "Action": "states:ValidateStateMachineDefinition",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-northeast-1"
         }
       }
     }

@@ -5,3 +5,4 @@
 - 원인: 생성 API 위주로 실행 역할 정책을 작성해 provider가 생성 직후 호출하는 조회 API를 빠뜨렸다. plan 성공은 생성 후 조회 권한까지 보장하지 않았다.
 - 복구: 누락 조회 권한을 추가하고 실제 객체·state·값을 대조한 뒤 담당자 승인으로 tainted 표시만 해제했다. 삭제 0개의 새 plan을 담당자가 수동 적용했다.
 - 예방: 새 리소스를 추가할 때 provider의 생성 후 읽기·태그 조회 API와 적용 역할 권한을 함께 검토한다. 실패 후에는 기존 plan을 재사용하지 않고 실제 자원과 state를 대조한 뒤 새 plan을 확인한다.
+- 후속 EKS foundation apply에서도 태그된 security-group-rule 리소스에 대한 egress 허용과 Step Functions 정의 검증 권한이 빠져 부분 실패했다. 보안 그룹과 규칙이 각각 IAM 리소스로 평가되고, provider가 생성 전에 별도 검증 API를 호출하는지까지 확인한다. 실패 후 state에는 tainted 자원이 없었으며 누락 권한을 보완하고 새 plan으로 복구한다.
