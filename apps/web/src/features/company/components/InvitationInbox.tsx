@@ -17,6 +17,7 @@ import {
   type PendingInvitation,
 } from '../api/invitations';
 import { InvitationLetter } from './InvitationLetter';
+import { openLetter } from '../model/openLetter';
 import '@/styles/invitation.css';
 
 // The letter flies in once per tab; afterwards the home alarm reopens it.
@@ -56,8 +57,12 @@ export function InvitationInbox({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const invitations = query.data?.invitations ?? [];
-  const open =
-    picked ?? invitations.find((invite) => !seen.includes(invite.id)) ?? null;
+  const open = openLetter(invitations, {
+    picked,
+    seen,
+    hold: busy || accepted,
+  });
+  const withdrawn = query.isSuccess && !!picked && !open;
 
   function remember(id: string) {
     const next = seen.includes(id) ? seen : [...seen, id];
@@ -109,6 +114,14 @@ export function InvitationInbox({
           <span>받은 초대를 확인하지 못했어요.</span>
           <Button variant="outline" onClick={() => void query.refetch()}>
             다시 확인
+          </Button>
+        </div>
+      )}
+      {withdrawn && (
+        <div className="inviteAlarm" role="alert">
+          <span>취소되었거나 만료된 초대예요.</span>
+          <Button variant="outline" onClick={() => setPicked(null)}>
+            확인
           </Button>
         </div>
       )}

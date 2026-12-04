@@ -1,5 +1,10 @@
 # fullstack STATUS
 
+## 2026-12-04 #122·#123 PR 전 Codex 리뷰 PASS·지적 반영
+
+- Codex 리뷰(`ctx_8ad9e28e0fb0`) 1라운드 PASS(Critical·High 0). 유효한 Medium2·Low1을 반영했다: 대기 초대 상한 제거, 취소된 초대의 열린 편지 닫기·안내, 이메일 잠금 검사 보강. [교훈](lessons/2026-12-04-pending-list-snapshot.md)
+- 반영 후 web test86·Identity test21, 두 단위 format·lint·typecheck·build, 초대 API 검사6그룹, Chrome의 취소·신규·기존·모션 줄이기·랜딩 흐름 통과. 반영분은 Codex 재리뷰를 받지 않았으며 PR의 새 세션 `/verify`가 남아 있다. 기존 회사 관리 회귀 검사는 반영 전에 실행했다.
+
 ## 2026-12-04 관리자 초대: 일반 가입과 홈 알림 수락 (#123)
 
 - 초대 링크에서 계정이 없으면 일반 회원가입(이메일 고정·`인증완료`, 이름 직접 입력), 있으면 안내 후 로그인으로 보낸다. 수락은 홈의 초대 알림에서 하며 GSAP 편지 연출과 건너뛰기, 모션 줄이기 정적 화면을 제공한다. [ADR](adr/ADR-123-invitation-signup.md)

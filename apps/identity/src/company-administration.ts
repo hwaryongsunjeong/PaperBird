@@ -843,7 +843,7 @@ export class CompanyAdministrationController {
       expiresAt: string;
     }>(
       this.identity.db,
-      'SELECT i.id,i.company_id AS companyId,c.name AS company,i.expires_at AS expiresAt FROM admin_invitations i JOIN companies c ON c.id=i.company_id JOIN users u ON u.email=i.email WHERE u.id=? AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>UTC_TIMESTAMP(3) AND c.policy_version=2 AND (c.owner_user_id IS NULL OR c.owner_user_id<>u.id) AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id AND m.user_id=u.id AND m.is_administrator=TRUE) ORDER BY i.created_at,i.id LIMIT 20',
+      'SELECT i.id,i.company_id AS companyId,c.name AS company,i.expires_at AS expiresAt FROM admin_invitations i JOIN companies c ON c.id=i.company_id JOIN users u ON u.email=i.email WHERE u.id=? AND u.email_verified_at IS NOT NULL AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>UTC_TIMESTAMP(3) AND c.policy_version=2 AND (c.owner_user_id IS NULL OR c.owner_user_id<>u.id) AND NOT EXISTS(SELECT 1 FROM memberships m WHERE m.company_id=c.id AND m.user_id=u.id AND m.is_administrator=TRUE) ORDER BY i.created_at,i.id',
       [user.id],
     );
     return {

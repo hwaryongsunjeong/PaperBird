@@ -150,7 +150,7 @@ PATCH는 현재 `version`(첫 저장은 0)과 변경할 `pinnedSpaces`, `favorit
 
 - `POST /v1/auth/register`: `{name,email,password,agreements:{terms:"2026-12-03",privacy:"2026-12-03"}}`에 `emailVerificationId` 또는 `adminInvitationToken` 중 정확히 하나를 더한다. 인증번호 증명을 소비하거나, 초대 메일의 대기 중 토큰과 이메일이 일치하면 인증 완료로 처리해 개인 계정·동의 이력·세션을 만든다. 회사는 생성하지 않고 초대도 소비하지 않는다. 사용·취소·만료·이메일 불일치는 `410 INVITE_UNAVAILABLE`.
 - `POST /v1/admin-invitations/{token}/claim`: 로그인한 계정의 이메일이 대기 중 초대와 같으면 이메일을 인증 완료로 기록한다(`200 {claimed:true}`). 다른 이메일은 `403 INVITE_EMAIL_MISMATCH`.
-- `GET /v1/auth/invitations`: 인증된 이메일의 대기 중 관리자 초대 `{invitations:[{id,companyId,company,expiresAt}]}`. 비로그인은 `401`, 이메일 미인증 계정은 빈 목록.
+- `GET /v1/auth/invitations`: 인증된 이메일의 대기 중 관리자 초대 전체 `{invitations:[{id,companyId,company,expiresAt}]}`. 비로그인은 `401`, 이메일 미인증 계정은 빈 목록.
 - `POST /v1/auth/invitations/{id}/accept`: 본인 이메일의 대기 중 초대를 수락해 `200 {companyId}`. 다른 계정·사용·취소·만료는 `410 INVITE_UNAVAILABLE`, 이메일 미인증은 `403 EMAIL_UNVERIFIED`.
 - `POST /v1/companies`: `{name,employeeRange:"1-5"|"6-10"|"11-15"|"16+",requestId}`. 생성자·이메일 생성권을 한 트랜잭션에서 기록한다. 같은 requestId와 본문은 같은 회사, 다른 본문은409. 이미 생성권을 썼다면 새 요청은409. 회사 삭제/이메일 변경을 생성권 초기화로 사용하지 않는다.
 - 대표 전용 관리자/초대/권한 API와 관리자 전용 직원/이동 API는 위 설계 표를 따른다. `GET /companies/:id/employee-management`는 일반 사원과 팀·공간 배정을 페이지로 반환한다. `GET administrators`는 관리자 `cursor`와 대기 초대 `inviteCursor`를 별도 처리하며 `nextCursor`/`invitesNextCursor`를 반환한다. UI는 둘 다 이어 읽는다.

@@ -168,6 +168,38 @@ assert.equal(
 );
 console.log('PASS existing verified account sees its invitation');
 
+// Twenty more companies invite the same address: none may become unreachable.
+const extra = `extra-${suffix}`;
+const founder = (await owner.request('/auth/me')).user.id;
+const fixtures = Array.from({ length: 20 }, () => ({
+  company: randomUUID(),
+  batch: randomUUID(),
+  invite: randomUUID(),
+}));
+try {
+  sql(
+    fixtures
+      .map(
+        (f, i) =>
+          `INSERT INTO companies(id,name,founder_user_id,policy_version) VALUES ('${f.company}','${extra}-${i}','${founder}',2);` +
+          `INSERT INTO admin_invite_batches(id,company_id,owner_user_id,request_id,request_hash) VALUES ('${f.batch}','${f.company}','${founder}','${randomUUID()}',SHA2('${f.batch}',256));` +
+          `INSERT INTO admin_invitations(id,batch_id,company_id,email,token_hash,expires_at,delivery_status) VALUES ('${f.invite}','${f.batch}','${f.company}','${address('existing')}',SHA2('${f.invite}',256),DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 1 DAY),'local');`,
+      )
+      .join('\n'),
+  );
+  assert.equal(
+    (await existing.request('/auth/invitations')).invitations.length,
+    21,
+    'every pending invitation must stay reachable',
+  );
+} finally {
+  const ids = (key) => fixtures.map((f) => `'${f[key]}'`).join(',');
+  sql(
+    `DELETE FROM admin_invitations WHERE id IN (${ids('invite')});DELETE FROM admin_invite_batches WHERE id IN (${ids('batch')});DELETE FROM companies WHERE id IN (${ids('company')});`,
+  );
+}
+console.log('PASS more than twenty pending invitations are all listed');
+
 sql(
   `UPDATE users SET email_verified_at=NULL WHERE email='${address('legacy')}';`,
 );
