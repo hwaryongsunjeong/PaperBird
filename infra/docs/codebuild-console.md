@@ -387,7 +387,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 클러스터 종료는 담당자가 수동 실행한 Step Functions에서 Velero 백업 성공을 확인한 뒤 platform state, cluster state 순서로 삭제하는 방향으로 설계한다. 쓰기 중지와 데이터 flush 자동화는 후속 개선으로 보류했다. 백업 실패 시 삭제하지 않는다. foundation과 data는 삭제 대상이 아니다.
 
-저장소 buildspec은 `paperbird-terraform-destroy` 프로젝트 분기를 포함한다. 이 프로젝트는 수동 생성·설정 대상이며 아직 운영에 적용되지 않았다. 기본 `IS_DESTROY`는 `false`다. Step Functions는 백업 성공 후 `IS_DESTROY=true`를 전달하고 `TF_ROOT`를 먼저 `platform`, 다음에 `cluster`로 지정한다. 각 빌드는 삭제 plan을 로그에 출력하고 같은 빌드에서 해당 plan을 적용한다. 이 변수는 실수를 줄이는 실행 확인값이며 권한 검사를 대신하지 않는다. 프로젝트의 GitHub source, 서비스 역할 신뢰 정책, state 권한 및 리소스별 삭제 권한은 별도로 설정해야 한다.
+저장소 buildspec은 `paperbird-terraform-destroy` 프로젝트 분기를 포함한다. 프로젝트는 생성했지만 실제 운영에 적용하거나 실행하지 않았다. 기본 `IS_DESTROY`는 `false`다. Step Functions는 백업 성공 후 `IS_DESTROY=true`를 전달하고 `TF_ROOT`를 먼저 `platform`, 다음에 `cluster`로 지정한다. 각 빌드는 삭제 plan을 로그에 출력하고 같은 빌드에서 해당 plan을 적용한다. 이 변수는 실수를 줄이는 실행 확인값이며 권한 검사를 대신하지 않는다. 리소스별 삭제 권한은 추가로 준비해야 한다.
 
 같은 destroy 프로젝트에서 `BACKUP_ONLY=true`와 `TF_ROOT=cluster`로 실행하면 Terraform 삭제 대신 Velero 백업을 생성한다. CLI 종료 코드 대신 Backup phase를 확인하고 백업 전후 PVC·PV 목록과 S3에 저장된 볼륨 결과를 대조한다. 프로젝트는 EKS private API 접근, `eks:DescribeCluster`, Velero Pod 실행 권한 및 Velero 버킷의 백업 결과 읽기 권한이 필요하다. 쿠버네티스 접근은 apply 역할의 기존 Access Entry를 사용하도록 계획한다. 빈 PVC 목록도 백업은 수행하며, 지원하지 않는 PVC나 목록 변경이 있으면 실패한다. 실제 권한과 백업 동작은 아직 검증하지 않았다.
 
@@ -397,9 +397,9 @@ destroy 프로젝트를 콘솔에서 준비할 때는 **CodeBuild → Build proj
 
 세 프로젝트의 **Environment → Additional configuration → Timeout**을 60분으로 설정한다. 기존 plan·apply 프로젝트는 조회 시 10분이었고 60분으로 변경했다. EKS 생성과 삭제가 제한 시간을 넘으면 진행 중인 Terraform 실행이 중단될 수 있으므로 실제 소요 시간도 적용 후 확인한다.
 
-destroy 프로젝트는 cluster의 Terraform apply Access Entry와 기존 버킷 정책을 사용할 수 있도록 `paperbird-terraform-apply` 서비스 역할을 공유하는 방향이다. IAM 역할의 **Trust relationships → Edit trust policy**에서 기존 apply 프로젝트의 `aws:SourceArn`과 함께 destroy 프로젝트 ARN을 배열로 허용해야 한다. `aws:SourceAccount` 조건은 유지한다. 이 변경과 별도로 역할에 destroy 프로젝트의 CodeBuild 로그 그룹 쓰기, VPC 네트워크 인터페이스 관리, platform state와 잠금 접근 및 설치·삭제 자원 권한을 허용해야 한다. 기존 plan 역할에는 platform state·plan 경로를 추가한다. S3 state·plan 버킷 정책의 명시적 거부와 수명 주기도 platform 경로에 맞춰 확인한다. 실제 정책과 프로젝트는 아직 변경하지 않았다.
+destroy 프로젝트는 cluster의 Terraform apply Access Entry와 기존 버킷 정책을 사용할 수 있도록 `paperbird-terraform-apply` 서비스 역할을 공유한다. IAM 역할의 **Trust relationships → Edit trust policy**에서 기존 apply 프로젝트의 `aws:SourceArn`과 함께 destroy 프로젝트 ARN을 배열로 허용했으며 `aws:SourceAccount` 조건은 유지했다. destroy 전용 로그 그룹과 역할의 로그 쓰기 권한도 추가했다. VPC 네트워크 인터페이스 관리 및 설치·삭제 자원 권한은 추가로 준비해야 한다.
 
-새 `platform` root는 아직 운영 권한에 반영되지 않았다. 기존 state 버킷 정책은 루트와 기존 plan·apply 역할 이외를 거부하며 기존 IAM 정책과 plan 버킷의 overwrite 보호·보관 규칙은 foundation과 cluster 경로만 다룬다. platform state·lock 및 plan 경로, destroy 프로젝트의 역할 신뢰와 접근 경계를 정하고 정책을 변경·검증해야 실제 실행할 수 있다.
+`platform` root의 state·lock 및 plan 경로를 기존 plan·apply IAM 정책에 추가하고, plan 덮어쓰기 거부와 15일 보관 규칙을 동일하게 확장했다. state 버킷 정책은 루트와 기존 plan·apply 역할 이외를 계속 거부한다. 실제 platform 실행과 접근 검증은 아직 남아 있다.
 
 구체적으로 두 역할의 기존 state IAM 정책에서 `ListState`의 prefix에 `platform/*`를, `ReadWriteState`와 `ProtectState`에 `<STATE_BUCKET>/platform/terraform.tfstate` ARN을, `StateLocks`에 `<STATE_BUCKET>/platform/terraform.tfstate.tflock` ARN을 추가한다. plan 역할의 plan 버킷 쓰기 범위와 apply 역할의 읽기 범위에도 각각 `platform/*`을 추가하고, plan 버킷의 조건 없는 덮어쓰기 거부 대상에 `platform/*.tfplan`을 추가한다. 기존 15일 보관 정책에도 platform prefix를 추가한다. 예시 정책의 `<STATE_BUCKET>`은 `arn:aws:s3:::실제버킷이름` 형식으로 치환한다.
 
