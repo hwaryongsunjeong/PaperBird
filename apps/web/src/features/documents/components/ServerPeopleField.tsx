@@ -4,6 +4,11 @@ import { Button } from '@/components/ui/button';
 import { UserAvatar } from '@/components/common/UserAvatar';
 import { WorkspaceDialog } from '@/features/workspace/components/WorkspaceDialog';
 import { roleLabel } from '@/features/workspace/model/ProductProvider';
+import {
+  referenceLimit,
+  selectAll,
+  togglePerson,
+} from '../model/peopleSelection';
 
 type Person = { id: string; name: string; role: string };
 
@@ -24,6 +29,7 @@ export function ServerPeopleField({
   onChange: (ids: string[]) => void;
 }) {
   const reviewer = kind === 'reviewer';
+  const limit = reviewer ? 1 : referenceLimit;
   const label = reviewer ? '리뷰어' : '참조자';
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -89,7 +95,14 @@ export function ServerPeopleField({
             <button
               type="button"
               className="writeSelectAll"
-              onClick={() => setDraft(choices.map((m) => m.id))}
+              onClick={() =>
+                setDraft(
+                  selectAll(
+                    choices.map((m) => m.id),
+                    limit,
+                  ),
+                )
+              }
             >
               전체 추가
             </button>
@@ -105,14 +118,13 @@ export function ServerPeopleField({
                   type={reviewer ? 'radio' : 'checkbox'}
                   name={'document-' + kind}
                   checked={draft.includes(member.id)}
+                  disabled={
+                    !reviewer &&
+                    draft.length >= limit &&
+                    !draft.includes(member.id)
+                  }
                   onChange={() =>
-                    setDraft(
-                      reviewer
-                        ? [member.id]
-                        : draft.includes(member.id)
-                          ? draft.filter((id) => id !== member.id)
-                          : [...draft, member.id],
-                    )
+                    setDraft(togglePerson(draft, member.id, limit))
                   }
                 />
                 <UserAvatar name={member.name} />
@@ -125,6 +137,11 @@ export function ServerPeopleField({
             ))}
             {!matches.length && <p>선택할 수 있는 사람이 없어요</p>}
           </div>
+          {!reviewer && choices.length > limit && (
+            <p role="status">
+              참조자는 {limit}명까지 지정할 수 있어요. ({draft.length}/{limit})
+            </p>
+          )}
           <div className="actions">
             <Button variant="outline" onClick={() => setOpen(false)}>
               취소

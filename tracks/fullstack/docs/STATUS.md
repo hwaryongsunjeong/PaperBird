@@ -1,5 +1,10 @@
 # fullstack STATUS
 
+## 2026-12-04 #131 PR 전 Codex 리뷰 1라운드 FAIL 반영
+
+- Codex 리뷰(`ctx_05cba4e95dfc`) FAIL: High1(긴 제목이 상단 조작을 밀어냄)·Medium2(반려 실패 시 사유 초기화, 참조자 100명 초과 선택)·Low1(선택·저장 연결 미검증). 네 건 모두 반영했다.
+- 반영 후 web test93·format·lint·typecheck·build, `check-server-editor.mjs` 통과. 긴 제목과 반려 사유 검사는 수정 전 빌드에서 실패를 확인했다. 101명 이상의 실제 구성원 화면은 만들지 않았고 선택 함수 단위 검사로 확인했다. [교훈](lessons/2026-12-04-real-route-design-parity.md)
+
 ## 2026-12-04 로그인 문서 화면을 디자인 에디터 구성으로 복구 (#131)
 
 - 원인: #121부터 로그인 문서가 `/workspace`용 `ConnectedDocument`로 그려졌고 디자인 에디터는 샘플 화면에만 남았다. 오늘 변경 전 빌드와 현재 빌드의 문서 화면은 계산 스타일 차이 0건이었다.

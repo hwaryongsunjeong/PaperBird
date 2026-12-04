@@ -77,6 +77,9 @@ export function ServerDocumentEditor({
     null,
   );
   const [reason, setReason] = useState('');
+  // The typed reason survives a failed request; it is dropped once the document
+  // leaves review or the reviewer cancels.
+  if (reason && doc && doc.status !== 'review') setReason('');
   if (!space || !doc || !account?.user) return null;
 
   const name = (id: string) =>
@@ -181,7 +184,13 @@ export function ServerDocumentEditor({
         </label>
       )}
       <div className="actions">
-        <Button variant="outline" onClick={() => setDialog(null)}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setReason('');
+            setDialog(null);
+          }}
+        >
           취소
         </Button>
         <Button
@@ -228,10 +237,7 @@ export function ServerDocumentEditor({
                   variant="outline"
                   className="docRejectButton"
                   disabled={busy}
-                  onClick={() => {
-                    setReason('');
-                    setDialog('reject');
-                  }}
+                  onClick={() => setDialog('reject')}
                 >
                   반려
                 </Button>
