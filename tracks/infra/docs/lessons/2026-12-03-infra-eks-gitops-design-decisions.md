@@ -1,5 +1,13 @@
 # EKS와 GitOps는 자원 수명·초기 설치·복구를 함께 설계한다
 
+> 백업·복구와 자식 동기화의 최신 결정은 [후속 기록](2026-12-03-infra-eks-backup-recovery-decisions.md)을 따른다. 아래 관련 내용은 논의 당시의 결정 이력이다.
+
+> EKS CloudWatch 로그의 보관 기간은 CloudWatch가 28일을 지원하지 않아 담당자가 30일로 변경했다.
+
+> 담당자는 Terraform으로 최초 생성하고 이후 Argo CD가 root 선언을 동기화하는 기존 `ignore_changes` 방식을 다시 확인했다. Terraform 관리라는 말만으로 이후 변경까지 Terraform 단독 소유로 해석하지 않는다.
+
+> 담당자는 Argo CD, Velero, AWS Load Balancer Controller의 Helm release를 최초 설치 이후에도 Terraform이 계속 관리한다고 재확인했다. 현재 코드에 지정된 chart 버전은 구현값이며, 이 재확인을 별도의 버전 확정 결정으로 해석하지 않는다. 실제 설치 및 호환성 검증은 남아 있다.
+
 - 날짜 / 관련 작업: 2026-12-03 / #52·#58·#63 및 EKS 구축 계획
 - 상황: EKS 구축을 논의하면서 Terraform과 Argo CD의 관리 경계, 관리자 접근, 비용 절감용 EKS 종료 후 복구를 함께 결정했다. 기존 아키텍처와 요약본을 먼저 확인하지 않고 최초 설치 계획이 없다고 말한 것은 잘못이었다.
 - 교훈: 작업 목록만 보고 자원별 설치 도구를 추측하지 않는다. 아키텍처의 root별 수명, 요약본의 namespace, 실제 운영 결정과 초기 설치·복구 순서를 함께 확인한다. 이미 결정된 내용과 아직 의견을 받지 못한 내용을 구분해 기록한다.
@@ -12,6 +20,7 @@
 - 기본 CPU 관리형 노드는 `ap-northeast-1c`의 ARM64 `t4g.xlarge` 온디맨드 1대다. CPU 크레딧은 Standard로 사용해 소진 시 성능 제한을 감수한다. 시스템 디스크는 gp3 40 GiB이며 업무 영속 볼륨과 분리한다. GPU는 별도 x86_64 노드다. 이후 확장과 실제 용량은 별도 확인한다.
 - EKS 워크로드의 AWS 인증은 Pod Identity를 우선하고 EKS용 IAM OIDC 공급자(IRSA)는 실제 필요가 확인되기 전까지 만들지 않는다. GitHub Actions의 ECR 게시용 OIDC는 별개다.
 - 인프라 관리자는 별도 `eks-admin-role`을 사용한다. 개발자는 `eks-developer-role`을 AssumeRole하며 Access Entry에는 역할 ARN을 등록한다. 현재 IAM 사용자 네 명이 해당 역할을 전환할 수 있도록 할 계획이다. 개발자에게 모든 namespace의 조회·로그 권한을 주되 Secret 열람과 직접 생성·수정·삭제는 제외한다. 업무 리소스 변경은 GitOps로 한다.
+- AWS 루트 사용자는 IAM 역할을 AssumeRole할 수 없다. 인프라 담당자는 별도의 `paperbird-eks-admin` IAM 사용자를 foundation에서 만들고 그 사용자에만 `eks-admin-role` 전환 권한을 부여하기로 했다. 사용자 자격 증명은 Terraform 코드에 넣지 않는다.
 - EKS 컨트롤 플레인 로그 다섯 종류를 CloudWatch에 보내고 28일 보관한다. 실제 수집·저장 비용은 별도다.
 
 ### Terraform·Argo CD 경계

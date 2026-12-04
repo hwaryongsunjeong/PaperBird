@@ -18,16 +18,34 @@ phases:
         [[ "$STATE_BUCKET" != "$PLAN_BUCKET" ]] || { echo 'Plan and state buckets must differ' >&2; exit 1; }
         [[ "$CODEBUILD_BUILD_ID" =~ ^[a-zA-Z0-9_-]+:[0-9a-f-]{36}$ ]] || { echo 'Invalid build ID' >&2; exit 1; }
         # 2. 두 프로젝트 모두 TF_ROOT로 root를 선택한다. apply의 PLAN_KEY는 UUID 또는 파일명만 받는다.
-        case "$TF_ROOT" in foundation|cluster) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
+        case "$TF_ROOT" in foundation|cluster|platform) ;; *) echo 'Invalid Terraform root' >&2; exit 1 ;; esac
         case "${CODEBUILD_BUILD_ID%%:*}" in
           paperbird-terraform-plan)
             action=plan
             ;;
           paperbird-terraform-apply)
-            action=apply
-            : "${PLAN_KEY:?}"
-            [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || { echo 'Invalid plan filename' >&2; exit 1; }
-            export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
+            if [[ "${VERIFY_START:-false}" == true ]]; then
+              action=verify
+              [[ "$TF_ROOT" == platform ]] || { echo 'Start verification requires platform root' >&2; exit 1; }
+            else
+              action=apply
+              : "${PLAN_KEY:?}"
+              [[ "$PLAN_KEY" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\.tfplan)?$ ]] || { echo 'Invalid plan filename' >&2; exit 1; }
+              export PLAN_KEY="${PLAN_KEY%.tfplan}.tfplan"
+            fi
+            ;;
+          paperbird-terraform-destroy)
+            if [[ "${CLEANUP_VOLUMES:-false}" == true ]]; then
+              action=cleanup
+              [[ "$TF_ROOT" == cluster && "${IS_DESTROY:-false}" == true ]] || { echo 'Cleanup requires cluster root and IS_DESTROY=true' >&2; exit 1; }
+            elif [[ "${BACKUP_ONLY:-false}" == true ]]; then
+              action=backup
+              [[ "$TF_ROOT" == cluster ]] || { echo 'Backup requires the cluster root' >&2; exit 1; }
+            else
+              action=destroy
+              [[ "${IS_DESTROY:-false}" == true ]] || { echo 'Destroy requires IS_DESTROY=true' >&2; exit 1; }
+              [[ "$TF_ROOT" == cluster || "$TF_ROOT" == platform ]] || { echo 'Destroy is limited to platform and cluster roots' >&2; exit 1; }
+            fi
             ;;
           *) echo 'Unexpected CodeBuild project' >&2; exit 1 ;;
         esac
@@ -43,6 +61,25 @@ phases:
         for variable in ${!TF_CLI_ARGS@}; do unset "$variable"; done
         unset TF_CLI_CONFIG_FILE TF_PLUGIN_CACHE_DIR
         export TF_WORKSPACE=default
+
+        if [[ "$action" == cleanup ]]; then
+          python3 "$repo_dir/infra/operations/codebuild/ebs_cleanup.py"
+          exit 0
+        fi
+
+        if [[ "$action" == backup || "$action" == verify ]]; then
+          kubectl_dir=$(mktemp -d)
+          curl --fail --silent --show-error --location https://s3.us-west-2.amazonaws.com/amazon-eks/1.36.2/2026-07-05/bin/linux/amd64/kubectl --output "$kubectl_dir/kubectl"
+          echo "485546d8b76a97f01f63c36716b6412a87a89c6eed3d4495041660ff6b6b62d4  $kubectl_dir/kubectl" | sha256sum --check >/dev/null
+          chmod +x "$kubectl_dir/kubectl"
+          export PATH="$kubectl_dir:$PATH"
+          if [[ "$action" == backup ]]; then
+            python3 "$repo_dir/infra/operations/codebuild/velero-backup.py"
+          else
+            python3 "$repo_dir/infra/operations/codebuild/verify-start.py"
+          fi
+          exit 0
+        fi
 
         # 4. 두 빌드가 같은 절대 경로와 고정 Terraform 버전을 사용하도록 준비한다.
         work_dir=$(mktemp -d)
@@ -95,6 +132,16 @@ phases:
         mkdir "$execution_dir/source"
         tar -C "$repo_dir" --exclude='./.git' -cf - . | tar -C "$execution_dir/source" -xf -
         "$terraform" -chdir="$root" init -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="allowed_account_ids=[\"$EXPECTED_ACCOUNT_ID\"]" >"$work_dir/init.log" 2>&1 || save_failure init
+        # 종료 실행은 같은 빌드에서 삭제 plan을 출력하고 그 plan을 적용한다.
+        if [[ "$action" == destroy ]]; then
+          "$terraform" -chdir="$root" plan -destroy -no-color -out="$execution_dir/destroy.tfplan" >"$work_dir/plan.log" 2>&1 || save_failure plan
+          "$terraform" -chdir="$root" show -no-color "$execution_dir/destroy.tfplan" >"$work_dir/show.log" 2>&1 || save_failure show
+          cat "$work_dir/show.log"
+          "$terraform" -chdir="$root" apply -no-color "$execution_dir/destroy.tfplan" >"$work_dir/apply.log" 2>&1 || save_failure apply
+          cat "$work_dir/apply.log"
+          printf 'destroy_succeeded commit=%s root=%s\n' "$APPROVED_COMMIT" "$TF_ROOT"
+          exit 0
+        fi
         # 7. apply는 선택한 저장 plan만 적용한다. 재계획하거나 자동으로 다른 plan을 고르지 않는다.
         if [[ "$action" == apply ]]; then
           "$terraform" -chdir="$root" apply -no-color "$execution_dir/plan.tfplan" >"$work_dir/apply.log" 2>&1 || save_failure apply

@@ -2,6 +2,8 @@
 
 ## 현재 상태
 
+- EKS 작업 브랜치에 foundation의 IAM·Velero 버킷·종료/재기동 Step Functions, cluster의 EKS·CPU 노드·관리형 애드온, platform의 Helm release·root Application과 복원 Job을 준비했다. 세 Terraform root의 구문 검증과 백업·복원·상태 기계 모의 검사를 통과했다. AWS 권한·CodeBuild 설정, 실제 plan·apply와 백업·복구 전체 경로는 미검증이므로 관련 이슈는 열린 상태다. 기존 IAM 사용자 네 명은 `eks_developer_user_names` 입력으로 지정한다.
+
 - [인프라 저장소 목표 구조](../../../infra/README.md)와 영역별 역할 문서화 (#32)
 - [RAG 인덱서](../../../apps/rag/README.md)의 담당 경로를 MSA 규칙에 명시했다.
 - [AWS·EKS, Terraform, GitOps, CI/CD 작업 계획](./platform-plan.md)을 정리했다. Terraform 실행은 CodeBuild, 이미지 빌드·게시는 배포 단위별 GitHub Actions, EKS 배포는 Argo CD를 기준으로 계획한다.
