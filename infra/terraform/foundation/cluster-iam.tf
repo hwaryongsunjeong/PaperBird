@@ -71,15 +71,43 @@ resource "aws_iam_role_policy_attachment" "eks_addon" {
   policy_arn = each.value
 }
 
+resource "aws_iam_user" "eks_admin" {
+  name = "paperbird-eks-admin"
+}
+
 resource "aws_iam_role" "eks_admin" {
   name = "eks-admin-role"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Principal = { AWS = "arn:aws:iam::${var.expected_account_id}:root" }
+      Principal = { AWS = aws_iam_user.eks_admin.arn }
       Action    = "sts:AssumeRole"
-      Condition = { ArnEquals = { "aws:PrincipalArn" = "arn:aws:iam::${var.expected_account_id}:root" } }
+    }]
+  })
+}
+
+resource "aws_iam_user_policy" "eks_admin_assume" {
+  name = "paperbird-eks-admin-assume"
+  user = aws_iam_user.eks_admin.name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      { Effect = "Allow", Action = "sts:AssumeRole", Resource = aws_iam_role.eks_admin.arn },
+      { Effect = "Allow", Action = "eks:DescribeCluster", Resource = "arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/paperbird" }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "eks_admin_describe" {
+  name = "paperbird-eks-admin-describe"
+  role = aws_iam_role.eks_admin.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "eks:DescribeCluster"
+      Resource = "arn:aws:eks:${var.aws_region}:${var.expected_account_id}:cluster/paperbird"
     }]
   })
 }

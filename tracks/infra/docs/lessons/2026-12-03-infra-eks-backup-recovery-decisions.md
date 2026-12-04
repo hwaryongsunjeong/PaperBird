@@ -9,4 +9,5 @@
 - 복원 순서 제어, 정확한 백업 대상과 완료 판정, IAM·네트워크, Terraform plan 전달 및 실패 시 재실행은 구현 전에 상세 설계한다. 복원 과정과 데이터 정합성을 이미 검증했다고 가정하지 않는다.
 - Velero v1.18.2의 `backup create --wait`는 실패 상태에서도 명령이 정상 종료될 수 있다. Step Functions의 삭제 조건은 CLI 종료 코드만 사용하지 않고 Backup phase와 필수 볼륨의 결과를 확인한다.
 - Velero v1.18.2 `volumeinfo`의 `pvInfo`에는 EBS volumeHandle이 없다. 테스트에 가상의 필드를 넣으면 실제 정상 백업을 실패로 오판하는 결함을 놓친다. PVC·PV 이름과 CSI snapshot 결과를 실제 스키마로 대조하고, EBS 볼륨 ID 변경은 백업 전후 Kubernetes inventory로 확인한다.
+- 담당자는 스냅샷 복원이 새 EBS를 생성하므로 백업 확인 후 원본 EBS를 삭제하기로 했다. 원본 EBS와 로드밸런서의 안전한 정리·실패 복구는 구현과 실제 검증이 필요하다.
 - 복원 시작 여부는 Argo CD가 실행하는 Kubernetes Job으로 판단하는 방향을 담당자가 수용했다. Step Functions가 Argo CD 설정을 직접 변경하는 방식은 사용하지 않는다. 백업 없음과 조회·동기화 실패를 구분하고 완료 Job의 삭제·재실행 기준은 확정하지 않았다.

@@ -101,7 +101,24 @@ resource "aws_sfn_state_machine" "eks_stop" {
         }
         ResultPath = null
         Catch      = [{ ErrorEquals = ["States.ALL"], ResultPath = "$.error", Next = "ReleaseOnFailure" }]
-        Next       = "ReleaseLock"
+        Next       = "CleanupVolumes"
+      }
+      CleanupVolumes = {
+        Type       = "Task"
+        Resource   = "arn:${data.aws_partition.current.partition}:states:::codebuild:startBuild.sync"
+        ResultPath = null
+        Parameters = {
+          ProjectName       = "paperbird-terraform-destroy"
+          "SourceVersion.$" = "$.backup.Build.ResolvedSourceVersion"
+          EnvironmentVariablesOverride = [
+            { Name = "TF_ROOT", Value = "cluster", Type = "PLAINTEXT" },
+            { Name = "CLEANUP_VOLUMES", Value = "true", Type = "PLAINTEXT" },
+            { Name = "IS_DESTROY", Value = "true", Type = "PLAINTEXT" },
+            { Name = "BACKUP_BUILD_ID", "Value.$" = "States.ArrayGetItem(States.StringSplit($.backup.Build.Id, ':'), 1)", Type = "PLAINTEXT" }
+          ]
+        }
+        Catch = [{ ErrorEquals = ["States.ALL"], ResultPath = "$.error", Next = "ReleaseOnFailure" }]
+        Next  = "ReleaseLock"
       }
       ReleaseLock = {
         Type       = "Task"

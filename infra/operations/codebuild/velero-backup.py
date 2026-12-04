@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import time
 
+from ebs_cleanup import validate_snapshots
+
 
 def run(*args):
     return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True).stdout
@@ -39,6 +41,7 @@ def pvc_inventory():
 def verify_volume_info(inventory, volume_info):
     expected = {claim: volume[0] for claim, volume in inventory.items()}
     completed = {}
+    snapshots = {}
     for item in volume_info:
         claim = (item.get("pvcNamespace"), item.get("pvcName"))
         snapshot = item.get("csiSnapshotInfo") or {}
@@ -49,17 +52,24 @@ def verify_volume_info(inventory, volume_info):
             if claim in completed:
                 raise RuntimeError("Duplicate backup volume result")
             completed[claim] = item.get("pvName")
+            snapshots[claim] = snapshot["snapshotHandle"]
     if completed != expected:
         raise RuntimeError("Backup volume results do not match the PVC inventory")
+    return snapshots
 
 
 def main():
     region = os.environ.get("TF_VAR_aws_region", "ap-northeast-1")
+    os.environ["AWS_DEFAULT_REGION"] = region
     build_id = os.environ["CODEBUILD_BUILD_ID"].split(":", 1)[1]
     backup_name = f"pvc-data-{build_id}"
     with tempfile.TemporaryDirectory(prefix="paperbird-backup-") as tmp:
         os.environ["KUBECONFIG"] = str(pathlib.Path(tmp) / "kubeconfig")
         run("aws", "eks", "update-kubeconfig", "--name", "paperbird", "--region", region)
+        services = kubectl_json("get", "services", "--all-namespaces")["items"]
+        ingresses = kubectl_json("get", "ingresses", "--all-namespaces")["items"]
+        if ingresses or any(service.get("spec", {}).get("type") == "LoadBalancer" for service in services):
+            raise RuntimeError("LoadBalancer/Ingress cleanup is not implemented; refusing shutdown")
         before = pvc_inventory()
         bsl = kubectl_json("-n", "velero", "get", "backupstoragelocation", "default")
         if bsl.get("status", {}).get("phase") != "Available":
@@ -83,6 +93,7 @@ def main():
             time.sleep(5)
         if before != pvc_inventory():
             raise RuntimeError("PVC inventory changed during backup")
+        snapshots = {}
         if before:
             key = f"backups/{backup_name}/{backup_name}-volumeinfo.json.gz"
             volume_file = pathlib.Path(tmp) / "volumeinfo.json.gz"
@@ -91,7 +102,17 @@ def main():
                 volume_info = json.load(stream)
             # Velero volumeinfo에는 EBS volumeHandle이 없다. PVC/PV 이름과
             # 스냅샷 결과를 대조하고 EBS ID 변경은 전후 inventory에서 감지한다.
-            verify_volume_info(before, volume_info)
+            snapshots = verify_volume_info(before, volume_info)
+        manifest = {"backup": backup_name, "volumes": [
+            {"volume_id": volume_id, "snapshot_id": snapshots[claim]}
+            for claim, (_, volume_id) in before.items()
+        ]}
+        validate_snapshots(manifest["volumes"], os.environ["EXPECTED_ACCOUNT_ID"])
+        manifest_file = pathlib.Path(tmp) / "cleanup.json"
+        manifest_file.write_text(json.dumps(manifest), encoding="utf-8")
+        run("aws", "s3api", "put-object", "--bucket", bucket,
+            "--key", f"metadata/cleanup/{build_id}.json", "--body", str(manifest_file),
+            "--if-none-match", "*", "--server-side-encryption", "AES256")
         print(f"Velero backup completed and verified: {backup_name}")
 
 

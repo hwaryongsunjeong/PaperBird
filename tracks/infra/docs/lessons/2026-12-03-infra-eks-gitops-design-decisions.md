@@ -20,6 +20,7 @@
 - 기본 CPU 관리형 노드는 `ap-northeast-1c`의 ARM64 `t4g.xlarge` 온디맨드 1대다. CPU 크레딧은 Standard로 사용해 소진 시 성능 제한을 감수한다. 시스템 디스크는 gp3 40 GiB이며 업무 영속 볼륨과 분리한다. GPU는 별도 x86_64 노드다. 이후 확장과 실제 용량은 별도 확인한다.
 - EKS 워크로드의 AWS 인증은 Pod Identity를 우선하고 EKS용 IAM OIDC 공급자(IRSA)는 실제 필요가 확인되기 전까지 만들지 않는다. GitHub Actions의 ECR 게시용 OIDC는 별개다.
 - 인프라 관리자는 별도 `eks-admin-role`을 사용한다. 개발자는 `eks-developer-role`을 AssumeRole하며 Access Entry에는 역할 ARN을 등록한다. 현재 IAM 사용자 네 명이 해당 역할을 전환할 수 있도록 할 계획이다. 개발자에게 모든 namespace의 조회·로그 권한을 주되 Secret 열람과 직접 생성·수정·삭제는 제외한다. 업무 리소스 변경은 GitOps로 한다.
+- AWS 루트 사용자는 IAM 역할을 AssumeRole할 수 없다. 인프라 담당자는 별도의 `paperbird-eks-admin` IAM 사용자를 foundation에서 만들고 그 사용자에만 `eks-admin-role` 전환 권한을 부여하기로 했다. 사용자 자격 증명은 Terraform 코드에 넣지 않는다.
 - EKS 컨트롤 플레인 로그 다섯 종류를 CloudWatch에 보내고 28일 보관한다. 실제 수집·저장 비용은 별도다.
 
 ### Terraform·Argo CD 경계

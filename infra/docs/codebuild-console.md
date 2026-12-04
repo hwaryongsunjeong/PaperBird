@@ -403,7 +403,7 @@ destroy 프로젝트는 cluster의 Terraform apply Access Entry와 기존 버킷
 
 구체적으로 두 역할의 기존 state IAM 정책에서 `ListState`의 prefix에 `platform/*`를, `ReadWriteState`와 `ProtectState`에 `<STATE_BUCKET>/platform/terraform.tfstate` ARN을, `StateLocks`에 `<STATE_BUCKET>/platform/terraform.tfstate.tflock` ARN을 추가한다. plan 역할의 plan 버킷 쓰기 범위와 apply 역할의 읽기 범위에도 각각 `platform/*`을 추가하고, plan 버킷의 조건 없는 덮어쓰기 거부 대상에 `platform/*.tfplan`을 추가한다. 기존 15일 보관 정책에도 platform prefix를 추가한다. 예시 정책의 `<STATE_BUCKET>`은 `arn:aws:s3:::실제버킷이름` 형식으로 치환한다.
 
-Velero 백업 확인에는 apply 역할의 IAM inline policy에 아래 권한을 추가한다. `<ACCOUNT_ID>`와 `<VELERO_BUCKET>`은 실제 값으로 바꾸며 리전을 바꾸면 EKS ARN도 함께 변경한다. Kubernetes `exec` 권한은 cluster의 apply Access Entry로 부여한다.
+Velero 백업 확인에는 apply 역할의 IAM inline policy에 아래 권한이 필요하다. 현재 계정에 `velero-backup-and-cleanup` 정책으로 추가했다. 콘솔에서 직접 설정한다면 `<ACCOUNT_ID>`와 `<VELERO_BUCKET>`을 실제 값으로 바꾸며 리전을 바꾸면 ARN도 함께 변경한다. Kubernetes `exec` 권한은 cluster의 apply Access Entry로 부여한다.
 
 ```json
 {
@@ -418,16 +418,40 @@ Velero 백업 확인에는 apply 역할의 IAM inline policy에 아래 권한을
       "Effect": "Allow",
       "Action": "s3:GetObject",
       "Resource": "arn:aws:s3:::<VELERO_BUCKET>/backups/*/*-volumeinfo.json.gz"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::<VELERO_BUCKET>/metadata/cleanup/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:ap-northeast-1:<ACCOUNT_ID>:parameter/paperbird/velero/bucket"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["ec2:DescribeSnapshots", "ec2:DescribeVolumes"],
+      "Resource": "*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ec2:DeleteVolume",
+      "Resource": "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:volume/*"
     }
   ]
 }
 ```
+
+종료 자동화는 이번 백업의 스냅샷·원본 볼륨 목록을 `metadata/cleanup/<백업 빌드 UUID>.json`에 조건부 저장한다. 백업 전에 LoadBalancer Service나 Ingress가 있으면 안전한 정리 경로가 구현될 때까지 종료를 중단한다. 백업 후 EKS 삭제가 성공하면 동일 destroy 프로젝트가 `CLEANUP_VOLUMES=true`, `IS_DESTROY=true`, `BACKUP_BUILD_ID=<백업 빌드 UUID>`로 스냅샷 소유·완료·원본 일치와 볼륨 분리를 다시 확인한 후 원본 EBS를 삭제한다. 일부 삭제에 실패하면 같은 입력으로 재실행하며 이미 없는 볼륨은 완료로 취급한다. 최초 실제 적용과 삭제 검증은 아직 수행하지 않았다.
 
 EKS의 private API를 사용하는 Terraform 프로젝트는 VPC에 연결해야 한다. foundation을 적용한 뒤 CodeBuild 프로젝트의 **Environment → VPC**에서 PaperBird VPC, private subnet과 `paperbird-terraform-codebuild` 보안 그룹을 선택한다. 이 보안 그룹 ID는 `/paperbird/network/terraform-codebuild-security-group-id` Parameter Store에도 게시된다. cluster Terraform은 해당 그룹에서 EKS 관리형 클러스터 보안 그룹으로 TCP 443을 허용한다. CodeBuild 서비스 역할의 네트워크 인터페이스 관련 권한과 실제 private API 접근은 별도로 준비·확인해야 한다. 아직 프로젝트 설정에 적용하지 않았다.
 
 최초 foundation plan에는 `TF_VAR_eks_developer_user_names`를 HCL 목록 형식(예: `["user-a","user-b","user-c","user-d"]`)으로 설정한다. 실제 이름은 기존 IAM 사용자 네 명으로 바꾼다. cluster plan에는 공통 허용 목록을 `TF_VAR_eks_public_access_cidrs`(예: `["203.0.113.10/32"]`)로 설정한다. 예시 IP를 실제 허용할 공인 IP로 바꾸며, plan과 apply 및 향후 Step Functions가 사용하는 CodeBuild 프로젝트의 입력값을 일치시킨다. `EXPECTED_ACCOUNT_ID`는 buildspec이 Terraform 입력으로 전달한다.
 
 현재 plan·apply 프로젝트에는 담당자가 지정한 `211.111.233.40/32`와 기존 IAM 사용자 `paperbird-user1`부터 `paperbird-user4`까지 설정했다. 다른 공인 IP가 필요해지면 두 프로젝트의 공통 목록을 함께 갱신하고 cluster plan을 확인한 뒤 적용한다. 이 설정만으로 EKS 접근이나 실제 Terraform 적용이 완료된 것은 아니다.
+
+foundation 적용 후 `paperbird-eks-admin` IAM 사용자가 생성된다. 역할 전환 권한은 해당 사용자에만 주며 Terraform은 로그인 비밀번호나 액세스 키를 만들지 않는다. 담당자는 IAM 콘솔의 해당 사용자에서 필요한 로그인 방식을 별도로 설정한 후 `eks-admin-role`을 전환해 사용한다. 사용자 생성과 로그인·역할 전환은 아직 검증하지 않았다.
 
 복원 Job이 실패하면 Argo CD와 Velero의 실패 원인 및 이미 복원된 PV·PVC를 먼저 확인한다. 원인을 해결한 후 실패한 Restore와 Job의 재시도 방법을 상황에 맞게 결정한다. 데이터를 자동으로 삭제하거나 빈 PVC로 재시작하지 않는다. Step Functions를 강제 중단해 잠금이 남은 경우에는 실행과 CodeBuild가 모두 끝났는지 확인하고 잠금 객체의 소유자와 ETag를 확인한 후 해제한다.
 
