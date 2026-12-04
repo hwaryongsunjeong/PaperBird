@@ -11,7 +11,7 @@ import time
 
 
 def run(*args):
-    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True).stdout
 
 
 def kubectl_json(*args):
@@ -34,6 +34,21 @@ def pvc_inventory():
             raise RuntimeError(f"PVC is not backed by EBS CSI: {namespace}/{name}")
         inventory[(namespace, name)] = (volume_name, csi["volumeHandle"])
     return inventory
+
+
+def verify_volume_info(inventory, volume_info):
+    expected = {claim: volume[0] for claim, volume in inventory.items()}
+    completed = {}
+    for item in volume_info:
+        claim = (item.get("pvcNamespace"), item.get("pvcName"))
+        snapshot = item.get("csiSnapshotInfo") or {}
+        if (item.get("backupMethod") == "CSISnapshot" and not item.get("skipped")
+                and item.get("result") == "succeeded" and snapshot.get("snapshotHandle")):
+            if claim in completed:
+                raise RuntimeError("Duplicate backup volume result")
+            completed[claim] = item.get("pvName")
+    if completed != expected:
+        raise RuntimeError("Backup volume results do not match the PVC inventory")
 
 
 def main():
@@ -72,16 +87,9 @@ def main():
             run("aws", "s3api", "get-object", "--bucket", bucket, "--key", key, str(volume_file))
             with gzip.open(volume_file, "rt", encoding="utf-8") as stream:
                 volume_info = json.load(stream)
-            completed = {}
-            for item in volume_info:
-                key = (item.get("pvcNamespace"), item.get("pvcName"))
-                snapshot = item.get("csiSnapshotInfo") or {}
-                pv_info = item.get("pvInfo") or {}
-                if (item.get("backupMethod") == "CSISnapshot" and not item.get("skipped")
-                        and item.get("result") == "succeeded" and snapshot.get("snapshotHandle")):
-                    completed[key] = (item.get("pvName"), pv_info.get("volumeHandle"))
-            if completed != before:
-                raise RuntimeError("Backup volume results do not match the PVC inventory")
+            # Velero volumeinfo에는 EBS volumeHandle이 없다. PVC/PV 이름과
+            # 스냅샷 결과를 대조하고 EBS ID 변경은 전후 inventory에서 감지한다.
+            verify_volume_info(before, volume_info)
         print(f"Velero backup completed and verified: {backup_name}")
 
 

@@ -10,7 +10,7 @@ import time
 
 
 def run(*args):
-    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True).stdout
 
 
 def main():

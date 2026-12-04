@@ -1,0 +1,36 @@
+import importlib.util
+import pathlib
+import unittest
+
+
+SCRIPT = pathlib.Path(__file__).resolve().parents[3] / "infra/operations/codebuild/velero-backup.py"
+spec = importlib.util.spec_from_file_location("velero_backup", SCRIPT)
+backup = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(backup)
+
+
+class VolumeInfoTest(unittest.TestCase):
+    def setUp(self):
+        self.inventory = {("paperbird", "data"): ("pvc-123", "vol-123")}
+        self.result = {
+            "pvcName": "data", "pvcNamespace": "paperbird", "pvName": "pvc-123",
+            "backupMethod": "CSISnapshot", "skipped": False, "result": "succeeded",
+            "csiSnapshotInfo": {"snapshotHandle": "snap-123"},
+            "pvInfo": {"reclaimPolicy": "Delete", "labels": {}},
+        }
+
+    def test_velero_result_without_volume_handle(self):
+        backup.verify_volume_info(self.inventory, [self.result])
+
+    def test_failure_and_wrong_pv_are_rejected(self):
+        for field, value in (("result", "failed"), ("pvName", "pvc-other")):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                backup.verify_volume_info(self.inventory, [{**self.result, field: value}])
+
+    def test_duplicate_result_is_rejected(self):
+        with self.assertRaises(RuntimeError):
+            backup.verify_volume_info(self.inventory, [self.result, self.result])
+
+
+if __name__ == "__main__":
+    unittest.main()

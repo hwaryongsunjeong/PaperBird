@@ -44,6 +44,8 @@ Kubernetes·Helm provider의 클러스터 생성 전 초기화 의존성을 피�
 - 동일한 Restore 선언의 최초 설치 분기와 클러스터 재생성 후 재실행, 실패 재시도 및 app-of-apps health를 확인한다. root self-heal이 임시 차단을 되돌리지 않아야 한다.
 - snapshot 백업 시 PVC/PV 리소스 필터가 CSI 관련 리소스를 포함하고 복원 대상에 대응하는지 확인한다. 종료 전 정합성 확보를 보류했으므로 애플리케이션 일관성은 보장되지 않는다.
 - 종료 시 Helm release의 Kubernetes API 접근과 finalizer, controller가 만든 NLB 정리, EBS 및 백업의 수명과 Terraform state 순서를 검토한다.
+- 현재 종료 흐름은 Kubernetes가 만든 원본 EBS와 NLB 정리를 구현하지 않았다. 데이터 워크로드나 로드밸런서를 운영하기 전, 원본 볼륨 수명 결정과 컨트롤러가 살아 있는 동안의 정리 순서를 확정하고 검증한다.
+- AWS 루트 사용자는 IAM 역할을 AssumeRole할 수 없으므로 기존 `eks-admin-role`의 루트 전용 신뢰 설정은 사용할 수 없다. 인프라 담당자의 IAM 사용자 또는 연합 역할을 지정해 관리자 접근 경로를 고친 뒤 적용한다.
 - Step Functions의 실행 IAM, CodeBuild의 AWS·Kubernetes 권한, API 네트워크 경로와 배포된 SHA 고정을 정한다. 담당자 승인으로 plan 역할에는 Helm release 조회를 위해 `argocd`, `velero`, `kube-system`의 Secret get·list RBAC를 선언했다. 실제 권한과 Helm 조회는 미검증이다. 직접 EKS 연동은 public endpoint 제약이 있으므로 기존 CodeBuild VPC 경로를 포함해 검토한다.
 - 실행을 강제 중지하거나 잠금 해제 API가 실패하면 잠금이 남을 수 있다. 실행 이력 및 연결된 CodeBuild가 모두 종료됐는지 먼저 확인한 뒤 잠금 소유자·ETag를 대조해 수동 해제한다. 아직 자동 만료나 강제 해제 기능은 없다.
 - ESO 외 Secret의 원본과 복구 경로, Route 53·CloudFront 인증서와 ingress 설정은 별도 설계한다.
