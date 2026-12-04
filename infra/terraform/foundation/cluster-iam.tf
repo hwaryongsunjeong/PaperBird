@@ -155,20 +155,6 @@ resource "aws_iam_role" "eks_developer" {
   })
 }
 
-resource "aws_iam_user_policy" "eks_developer_assume" {
-  for_each = var.eks_developer_user_names
-  name     = "paperbird-eks-developer-assume"
-  user     = each.value
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "sts:AssumeRole"
-      Resource = aws_iam_role.eks_developer.arn
-    }]
-  })
-}
-
 resource "aws_iam_role_policy" "eks_developer_describe" {
   name = "paperbird-eks-describe"
   role = aws_iam_role.eks_developer.id
