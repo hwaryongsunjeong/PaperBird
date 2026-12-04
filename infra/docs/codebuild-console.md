@@ -483,7 +483,7 @@ PR #109 병합 커밋 `d40ee4633dadfccd6c2bd3dff592c6698f14e9c6`으로 foundatio
 
 foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read` 고객 관리형 정책을 만들고 CodeBuild plan·apply 역할에 연결했다. apply 역할에는 `foundation-eks-write` inline 정책을 추가했다. 두 정책의 문법은 IAM Access Analyzer로 확인했고 IAM 시뮬레이션에서 주요 자원 생성과 Step Functions 역할 전달 허용, 기존 개발자 사용자 정책 변경 거부를 확인했다.
 
-담당자가 시작한 foundation apply `188e509e-7567-4a31-b311-3c7fcfcbeaec`는 일부 자원을 생성한 후 태그된 보안 그룹 규칙의 `ec2:AuthorizeSecurityGroupEgress`와 `states:ValidateStateMachineDefinition` 권한 부족으로 실패했다. state에서 tainted 자원은 없었다. 누락 권한을 보완하고 시뮬레이션했으며 새 plan과 수동 apply로 잔여 자원을 확인해야 한다. 기존 plan은 재사용하지 않는다.
+담당자가 시작한 foundation apply `188e509e-7567-4a31-b311-3c7fcfcbeaec`는 일부 자원을 생성한 후 태그된 보안 그룹 규칙의 `ec2:AuthorizeSecurityGroupEgress`와 `states:ValidateStateMachineDefinition` 권한 부족으로 실패했다. state에서 tainted 자원은 없었다. 재계획에서도 plan 역할의 `states:ValidateStateMachineDefinition`이 빠져 실패해, 해당 권한을 plan·apply 공통 읽기 정책으로 옮겼다. 누락 권한을 보완하고 새 plan과 수동 apply로 잔여 자원을 확인해야 한다. 기존 plan은 재사용하지 않는다.
 
 콘솔에서 복구할 때는 IAM → Policies → Create policy → JSON에 첫 번째 문서를 넣어 `paperbird-terraform-foundation-read`로 만들고 두 CodeBuild 역할의 Permissions에서 연결한다. IAM → Roles → `paperbird-terraform-apply` → Add permissions → Create inline policy → JSON에는 두 번째 문서를 넣어 `foundation-eks-write`로 저장한다. `<ACCOUNT_ID>`와 `<PAPERBIRD_VPC_ID>`를 실제 값으로 바꾼다. VPC ID는 Parameter Store `/paperbird/network/vpc-id`에서 확인한다. 리전이 바뀌면 ARN과 리전 조건을 함께 조정한다.
 
@@ -494,15 +494,16 @@ foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read`
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ReadManagedRoles",
+      "Sid": "ManageSpecifiedRoles",
       "Effect": "Allow",
       "Action": [
-        "iam:GetRole",
-        "iam:GetRolePolicy",
-        "iam:ListRolePolicies",
-        "iam:ListAttachedRolePolicies",
-        "iam:ListRoleTags",
-        "iam:ListInstanceProfilesForRole"
+        "iam:CreateRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy"
       ],
       "Resource": [
         "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-cluster",
@@ -519,63 +520,98 @@ foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read`
       ]
     },
     {
-      "Sid": "ReadAdministrator",
+      "Sid": "AttachApprovedPolicies",
       "Effect": "Allow",
       "Action": [
-        "iam:GetUser",
-        "iam:ListUserTags",
-        "iam:GetUserPolicy",
-        "iam:ListUserPolicies"
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy"
+      ],
+      "Resource": [
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-cluster",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-node",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-vpc-cni",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-ebs-csi",
+        "arn:aws:iam::<ACCOUNT_ID>:role/eks-admin-role",
+        "arn:aws:iam::<ACCOUNT_ID>:role/eks-developer-role",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-load-balancer-controller",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-velero",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-velero-restore-check",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-start-workflow",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-stop-workflow"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "iam:PolicyARN": [
+            "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+            "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+            "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly",
+            "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+            "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ManageAdministratorUser",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateUser",
+        "iam:TagUser",
+        "iam:UntagUser",
+        "iam:PutUserPolicy",
+        "iam:DeleteUserPolicy"
       ],
       "Resource": "arn:aws:iam::<ACCOUNT_ID>:user/paperbird-eks-admin"
     },
     {
-      "Sid": "ReadManagedPolicies",
+      "Sid": "PassWorkflowRoles",
       "Effect": "Allow",
-      "Action": [
-        "iam:GetPolicy",
-        "iam:GetPolicyVersion"
-      ],
+      "Action": "iam:PassRole",
       "Resource": [
-        "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
-        "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
-        "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly",
-        "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
-        "arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy"
-      ]
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-start-workflow",
+        "arn:aws:iam::<ACCOUNT_ID>:role/paperbird-eks-stop-workflow"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "states.amazonaws.com"
+        }
+      }
     },
     {
-      "Sid": "VeleroBucketRead",
+      "Sid": "CreateVeleroBucket",
       "Effect": "Allow",
       "Action": [
-        "s3:GetBucket*",
-        "s3:GetAccelerateConfiguration",
-        "s3:GetLifecycleConfiguration",
-        "s3:GetReplicationConfiguration",
-        "s3:GetEncryptionConfiguration",
-        "s3:ListBucket",
-        "s3:ListTagsForResource"
+        "s3:CreateBucket",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketTagging",
+        "s3:TagResource"
       ],
       "Resource": "arn:aws:s3:::paperbird-velero-<ACCOUNT_ID>"
     },
     {
-      "Sid": "ReadEksParameters",
+      "Sid": "ManageEksParameters",
       "Effect": "Allow",
       "Action": [
-        "ssm:GetParameter",
-        "ssm:ListTagsForResource"
+        "ssm:PutParameter",
+        "ssm:AddTagsToResource",
+        "ssm:RemoveTagsFromResource",
+        "ssm:DeleteParameter"
       ],
       "Resource": [
         "arn:aws:ssm:ap-northeast-1:<ACCOUNT_ID>:parameter/paperbird/eks/*",
-        "arn:aws:ssm:ap-northeast-1:<ACCOUNT_ID>:parameter/paperbird/velero/*"
+        "arn:aws:ssm:ap-northeast-1:<ACCOUNT_ID>:parameter/paperbird/velero/*",
+        "arn:aws:ssm:ap-northeast-1:<ACCOUNT_ID>:parameter/paperbird/network/terraform-codebuild-security-group-id"
       ]
     },
     {
-      "Sid": "ReadWorkflows",
+      "Sid": "ManageWorkflows",
       "Effect": "Allow",
       "Action": [
-        "states:DescribeStateMachine",
-        "states:ListTagsForResource"
+        "states:CreateStateMachine",
+        "states:UpdateStateMachine",
+        "states:TagResource",
+        "states:UntagResource"
       ],
       "Resource": [
         "arn:aws:states:ap-northeast-1:<ACCOUNT_ID>:stateMachine:paperbird-eks-start",
@@ -583,14 +619,24 @@ foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read`
       ]
     },
     {
-      "Sid": "ReadRegionalFoundation",
+      "Sid": "ManageEksLogGroup",
       "Effect": "Allow",
       "Action": [
-        "ec2:DescribeSecurityGroups",
-        "ec2:DescribeSecurityGroupRules",
-        "logs:DescribeLogGroups"
+        "logs:CreateLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:TagLogGroup"
       ],
-      "Resource": "*",
+      "Resource": "arn:aws:logs:ap-northeast-1:<ACCOUNT_ID>:log-group:/aws/eks/paperbird/cluster*"
+    },
+    {
+      "Sid": "CreateSecurityGroupInVpc",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": [
+        "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:vpc/<PAPERBIRD_VPC_ID>",
+        "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:security-group/*"
+      ],
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "ap-northeast-1"
@@ -598,13 +644,34 @@ foundation EKS plan의 리소스에 맞춰 `paperbird-terraform-foundation-read`
       }
     },
     {
-      "Sid": "ReadEksLogTags",
+      "Sid": "ManageVpcEgressRules",
       "Effect": "Allow",
       "Action": [
-        "logs:ListTagsForResource",
-        "logs:ListTagsLogGroup"
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:ModifySecurityGroupRules"
       ],
-      "Resource": "arn:aws:logs:ap-northeast-1:<ACCOUNT_ID>:log-group:/aws/eks/paperbird/cluster*"
+      "Resource": "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-northeast-1"
+        },
+        "ArnEquals": {
+          "ec2:Vpc": "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:vpc/<PAPERBIRD_VPC_ID>"
+        }
+      }
+    },
+    {
+      "Sid": "CreateTaggedEgressRule",
+      "Effect": "Allow",
+      "Action": "ec2:AuthorizeSecurityGroupEgress",
+      "Resource": "arn:aws:ec2:ap-northeast-1:<ACCOUNT_ID>:security-group-rule/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "ap-northeast-1",
+          "aws:RequestTag/Project": "PaperBird"
+        }
+      }
     }
   ]
 }
