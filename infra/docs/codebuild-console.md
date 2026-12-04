@@ -4,7 +4,7 @@
 
 > 빌드 로그 결정: 현재 IAM 사용자 네 명과 루트가 CodeBuild plan·apply 로그를 읽을 수 있다. `paperbird-usergroup`의 기존 `ReadOnlyAccess`에 대한 로그 차단 정책을 제거했고 네 사용자의 읽기 허용을 IAM 시뮬레이션으로 확인했다. 새 IAM 사용자가 생기면 Terraform 로그 접근은 별도로 제한한다. 새 buildspec의 결과 출력은 운영 프로젝트에 적용했고 plan 로그에서 확인했다.
 
-이 문서는 인프라 담당자가 AWS 콘솔에서 GitHub 연결, IAM 역할, CodeBuild 프로젝트를 직접 만들고 수동 실행하는 절차다. Terraform state 버킷은 담당자가 수동 생성하고, Terraform 자체는 `foundation`·`cluster` root를 사용한다. 실제 리소스에 대한 `apply`는 사람이 수동으로 승인·실행하며 이 문서의 CodeBuild plan이 자동 실행하지 않는다.
+이 문서는 인프라 담당자가 AWS 콘솔에서 GitHub 연결, IAM 역할, CodeBuild 프로젝트를 직접 만들고 실행하는 절차다. Terraform state 버킷은 담당자가 수동 생성하고, Terraform은 `foundation`·`cluster`·`platform` root를 사용한다. 최초 설치의 plan과 apply는 사람이 수동 실행한다. 이후 종료·재기동은 담당자가 Step Functions를 수동 시작하면 정해진 순서로 실행한다.
 
 ## 현재 상태와 전환 상태
 
@@ -385,7 +385,47 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 
 아키텍처의 우선안은 웹·API 상시, GPU 시간제다. 예산 초과 시 전체 컴퓨팅을 시간제로 전환하면서 EKS를 삭제할 수 있다. RDS·업무 S3·백업·Parameter Store·원격 state·CodeBuild 복구 기반은 유지한다. 초기 종료·복구 흐름은 사람이 Step Functions를 수동 시작하는 설계이며 예약 실행은 초기 범위 밖이다. [아키텍처 종료·복구](../../tracks/infra/docs/references/PaperBird-Architecture-v0.1.md)
 
-클러스터 종료는 단순히 전체 Terraform을 `destroy`하는 작업이 아니다. 신규 작업 통제, 큐·데이터 flush, T0 및 필요한 백업·볼륨 보존, GitOps·로드밸런서 정리와 백업 성공 확인을 선행하고, 조건이 충족되면 **cluster state 범위의 삭제 plan**을 생성해 담당자가 확인·수동 적용하는 경로를 설계한다. foundation이나 향후 data state에 대한 삭제 plan을 비용 절감용으로 간주하지 않는다. 복구 시 영구 자원과 백업을 확인하고 cluster 재생성, 저장 볼륨 재연결 또는 복원, 플랫폼·서비스 복구와 검증 후 트래픽을 연다. 아직 cluster 삭제 실행 경로·안전 조건·Step Functions 연동은 구현하거나 실제 시험하지 않았다.
+클러스터 종료는 담당자가 수동 실행한 Step Functions에서 Velero 백업 성공을 확인한 뒤 platform state, cluster state 순서로 삭제하는 방향으로 설계한다. 쓰기 중지와 데이터 flush 자동화는 후속 개선으로 보류했다. 백업 실패 시 삭제하지 않는다. foundation과 data는 삭제 대상이 아니다.
+
+저장소 buildspec은 `paperbird-terraform-destroy` 프로젝트 분기를 포함한다. 이 프로젝트는 수동 생성·설정 대상이며 아직 운영에 적용되지 않았다. 기본 `IS_DESTROY`는 `false`다. Step Functions는 백업 성공 후 `IS_DESTROY=true`를 전달하고 `TF_ROOT`를 먼저 `platform`, 다음에 `cluster`로 지정한다. 각 빌드는 삭제 plan을 로그에 출력하고 같은 빌드에서 해당 plan을 적용한다. 이 변수는 실수를 줄이는 실행 확인값이며 권한 검사를 대신하지 않는다. 프로젝트의 GitHub source, 서비스 역할 신뢰 정책, state 권한 및 리소스별 삭제 권한은 별도로 설정해야 한다.
+
+같은 destroy 프로젝트에서 `BACKUP_ONLY=true`와 `TF_ROOT=cluster`로 실행하면 Terraform 삭제 대신 Velero 백업을 생성한다. CLI 종료 코드 대신 Backup phase를 확인하고 백업 전후 PVC·PV 목록과 S3에 저장된 볼륨 결과를 대조한다. 프로젝트는 EKS private API 접근, `eks:DescribeCluster`, Velero Pod 실행 권한 및 Velero 버킷의 백업 결과 읽기 권한이 필요하다. 쿠버네티스 접근은 apply 역할의 기존 Access Entry를 사용하도록 계획한다. 빈 PVC 목록도 백업은 수행하며, 지원하지 않는 PVC나 목록 변경이 있으면 실패한다. 실제 권한과 백업 동작은 아직 검증하지 않았다.
+
+재기동 state machine은 기존 `paperbird-terraform-plan`과 `paperbird-terraform-apply` 프로젝트를 재사용한다. cluster plan → cluster apply → platform plan → platform apply → 복원 Job·root health 확인 순서이며, 각 plan 빌드 ID에서 `PLAN_KEY`를 추출하고 최초 plan의 소스 SHA를 다음 빌드에 전달한다. state machine은 담당자가 수동 실행하며 실제 AWS 전체 경로는 미검증이다.
+
+destroy 프로젝트를 콘솔에서 준비할 때는 **CodeBuild → Build projects → Create build project**에서 `paperbird-terraform-destroy`를 만든다. 기존 프로젝트와 동일한 GitHub Source 연결과 저장소, Linux 환경, `infra/operations/codebuild/buildspec.yml` 경로를 사용한다. 환경변수 `EXPECTED_ACCOUNT_ID`, `STATE_BUCKET`, `PLAN_BUCKET`, `TF_ROOT=example`, `IS_DESTROY=false`를 설정하고 프로젝트를 VPC에 연결한다. buildspec은 실제 소스 SHA가 현재 develop HEAD와 다르면 중단한다.
+
+destroy 프로젝트는 cluster의 Terraform apply Access Entry와 기존 버킷 정책을 사용할 수 있도록 `paperbird-terraform-apply` 서비스 역할을 공유하는 방향이다. IAM 역할의 **Trust relationships → Edit trust policy**에서 기존 apply 프로젝트의 `aws:SourceArn`과 함께 destroy 프로젝트 ARN을 배열로 허용해야 한다. `aws:SourceAccount` 조건은 유지한다. 이 변경과 별도로 역할에 destroy 프로젝트의 CodeBuild 로그 그룹 쓰기, VPC 네트워크 인터페이스 관리, platform state와 잠금 접근 및 설치·삭제 자원 권한을 허용해야 한다. 기존 plan 역할에는 platform state·plan 경로를 추가한다. S3 state·plan 버킷 정책의 명시적 거부와 수명 주기도 platform 경로에 맞춰 확인한다. 실제 정책과 프로젝트는 아직 변경하지 않았다.
+
+새 `platform` root는 아직 운영 권한에 반영되지 않았다. 기존 state 버킷 정책은 루트와 기존 plan·apply 역할 이외를 거부하며 기존 IAM 정책과 plan 버킷의 overwrite 보호·보관 규칙은 foundation과 cluster 경로만 다룬다. platform state·lock 및 plan 경로, destroy 프로젝트의 역할 신뢰와 접근 경계를 정하고 정책을 변경·검증해야 실제 실행할 수 있다.
+
+구체적으로 두 역할의 기존 state IAM 정책에서 `ListState`의 prefix에 `platform/*`를, `ReadWriteState`와 `ProtectState`에 `<STATE_BUCKET>/platform/terraform.tfstate` ARN을, `StateLocks`에 `<STATE_BUCKET>/platform/terraform.tfstate.tflock` ARN을 추가한다. plan 역할의 plan 버킷 쓰기 범위와 apply 역할의 읽기 범위에도 각각 `platform/*`을 추가하고, plan 버킷의 조건 없는 덮어쓰기 거부 대상에 `platform/*.tfplan`을 추가한다. 기존 15일 보관 정책에도 platform prefix를 추가한다. 예시 정책의 `<STATE_BUCKET>`은 `arn:aws:s3:::실제버킷이름` 형식으로 치환한다.
+
+Velero 백업 확인에는 apply 역할의 IAM inline policy에 아래 권한을 추가한다. `<ACCOUNT_ID>`와 `<VELERO_BUCKET>`은 실제 값으로 바꾸며 리전을 바꾸면 EKS ARN도 함께 변경한다. Kubernetes `exec` 권한은 cluster의 apply Access Entry로 부여한다.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "eks:DescribeCluster",
+      "Resource": "arn:aws:eks:ap-northeast-1:<ACCOUNT_ID>:cluster/paperbird"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::<VELERO_BUCKET>/backups/*/*-volumeinfo.json.gz"
+    }
+  ]
+}
+```
+
+EKS의 private API를 사용하는 Terraform 프로젝트는 VPC에 연결해야 한다. foundation을 적용한 뒤 CodeBuild 프로젝트의 **Environment → VPC**에서 PaperBird VPC, private subnet과 `paperbird-terraform-codebuild` 보안 그룹을 선택한다. 이 보안 그룹 ID는 `/paperbird/network/terraform-codebuild-security-group-id` Parameter Store에도 게시된다. cluster Terraform은 해당 그룹에서 EKS 관리형 클러스터 보안 그룹으로 TCP 443을 허용한다. CodeBuild 서비스 역할의 네트워크 인터페이스 관련 권한과 실제 private API 접근은 별도로 준비·확인해야 한다. 아직 프로젝트 설정에 적용하지 않았다.
+
+최초 foundation plan에는 `TF_VAR_eks_developer_user_names`를 HCL 목록 형식(예: `["user-a","user-b","user-c","user-d"]`)으로 설정한다. 실제 이름은 기존 IAM 사용자 네 명으로 바꾼다. cluster plan에는 공통 허용 목록을 `TF_VAR_eks_public_access_cidrs`(예: `["203.0.113.10/32"]`)로 설정한다. 예시 IP를 실제 허용할 공인 IP로 바꾸며, plan과 apply 및 향후 Step Functions가 사용하는 CodeBuild 프로젝트의 입력값을 일치시킨다. `EXPECTED_ACCOUNT_ID`는 buildspec이 Terraform 입력으로 전달한다.
+
+복원 Job이 실패하면 Argo CD와 Velero의 실패 원인 및 이미 복원된 PV·PVC를 먼저 확인한다. 원인을 해결한 후 실패한 Restore와 Job의 재시도 방법을 상황에 맞게 결정한다. 데이터를 자동으로 삭제하거나 빈 PVC로 재시작하지 않는다. Step Functions를 강제 중단해 잠금이 남은 경우에는 실행과 CodeBuild가 모두 끝났는지 확인하고 잠금 객체의 소유자와 ETag를 확인한 후 해제한다.
 
 새 buildspec에서는 담당자가 같은 `develop` SHA에서 생성해 확인한 저장 plan을 수동 apply한다. CodeBuild에서 사람이 실행 버튼을 누르더라도 실제 Terraform 실행 주체는 프로젝트의 서비스 역할이다. 저장 plan을 인자로 사용하면 Terraform이 별도의 재계산이나 승인 질문 없이 해당 plan을 적용한다. state가 변경돼 plan을 사용할 수 없으면 새로 plan한다. 실제 리소스 변경 권한은 해당 자원에 맞게 준비해야 한다. 현재 운영 프로젝트는 저장 plan buildspec과 plan 버킷을 사용한다. [Terraform apply](https://developer.hashicorp.com/terraform/cli/commands/apply)
 
@@ -394,7 +434,7 @@ PR #106 병합 SHA `c44c782c655329edc4298a6ac23a5a4539d70a46` 확인 후 두 프
 3. `TF_ROOT`를 plan의 root로, `PLAN_KEY`를 plan 로그의 UUID 또는 `UUID.tfplan` 파일명으로 지정한다. 두 프로젝트의 `TF_ROOT` 기본값은 `example`이므로 매 실행 시 유효한 root를 입력한다. 나머지 plan 식별 정보는 자동 검증한다.
 4. **Start build**를 누르면 지정된 저장 plan을 검증해 적용한다. Build details의 상태·SHA와 Build logs의 적용 결과를 확인한다. 진단 사본은 `plan-diagnostics/<root>/<빌드 UUID>/apply.log`에 저장한다. 성공 후 진단 업로드가 실패할 수도 있으므로 재실행 전 state와 실제 자원을 확인한다.
 
-`foundation` 변경을 먼저 plan·apply하고 완료와 실제 결과를 확인한 다음 `cluster`를 진행한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. 두 root는 서로 다른 state이므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
+최초 설치는 `foundation` → `cluster` → `platform` 순으로 각각 plan·apply하고 결과를 확인한다. 같은 root에 다른 plan이나 apply가 실행 중이면 완료될 때까지 다음 빌드를 시작하지 않는다. S3 backend의 `.tflock`은 같은 state를 사용하는 Terraform 작업을 보호하며, 잠금 충돌이 발생하면 소유 작업의 상태를 확인한다. 원인을 확인하기 전에 강제 잠금 해제하거나 반복 apply하지 않는다. root마다 state가 다르므로 이 잠금이 root 사이의 실행 순서를 보장하지는 않는다.
 
 apply 실패 또는 결과 저장 실패 시 재실행 전 AWS 실자원과 state를 대조한다. 일부 자원이 생성됐거나 state가 갱신됐을 수 있으므로 기존 plan의 결과를 그대로 가정하지 않고 새로운 plan을 확인한다. plan과 apply 사이에 `develop`이 바뀌면 새 SHA로 다시 plan한다.
 

@@ -9,6 +9,17 @@ variable "expected_account_id" {
   }
 }
 
+variable "eks_public_access_cidrs" {
+  description = "관리자와 개발자가 공통으로 사용하는 EKS API 공인 IP 허용 목록"
+  type        = list(string)
+
+  validation {
+    condition     = length(var.eks_public_access_cidrs) > 0 && alltrue([for cidr in var.eks_public_access_cidrs : can(cidrhost(cidr, 0)) && cidr != "0.0.0.0/0" && cidr != "::/0"])
+    error_message = "최소 한 개의 제한된 CIDR을 지정해야 합니다."
+  }
+}
+
+
 variable "aws_region" {
   description = "이 root가 사용할 AWS 리전. 대상 리전을 변경할 때 검증 기준도 함께 갱신한다."
   type        = string

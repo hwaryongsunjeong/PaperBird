@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Create a Velero backup and fail unless every bound PVC has a successful snapshot."""
+
+import gzip
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import time
+
+
+def run(*args):
+    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+
+
+def kubectl_json(*args):
+    return json.loads(run("kubectl", *args, "-o", "json"))
+
+
+def pvc_inventory():
+    claims = kubectl_json("get", "pvc", "--all-namespaces")["items"]
+    volumes = {item["metadata"]["name"]: item for item in kubectl_json("get", "pv")["items"]}
+    inventory = {}
+    for claim in claims:
+        name = claim["metadata"]["name"]
+        namespace = claim["metadata"]["namespace"]
+        volume_name = claim.get("spec", {}).get("volumeName")
+        volume = volumes.get(volume_name)
+        if claim.get("status", {}).get("phase") != "Bound" or volume is None:
+            raise RuntimeError(f"PVC is not bound: {namespace}/{name}")
+        csi = volume.get("spec", {}).get("csi", {})
+        if csi.get("driver") != "ebs.csi.aws.com" or not csi.get("volumeHandle"):
+            raise RuntimeError(f"PVC is not backed by EBS CSI: {namespace}/{name}")
+        inventory[(namespace, name)] = (volume_name, csi["volumeHandle"])
+    return inventory
+
+
+def main():
+    region = os.environ.get("TF_VAR_aws_region", "ap-northeast-1")
+    build_id = os.environ["CODEBUILD_BUILD_ID"].split(":", 1)[1]
+    backup_name = f"pvc-data-{build_id}"
+    with tempfile.TemporaryDirectory(prefix="paperbird-backup-") as tmp:
+        os.environ["KUBECONFIG"] = str(pathlib.Path(tmp) / "kubeconfig")
+        run("aws", "eks", "update-kubeconfig", "--name", "paperbird", "--region", region)
+        before = pvc_inventory()
+        bsl = kubectl_json("-n", "velero", "get", "backupstoragelocation", "default")
+        if bsl.get("status", {}).get("phase") != "Available":
+            raise RuntimeError("Velero backup storage location is not available")
+        bucket = bsl["spec"]["objectStorage"]["bucket"]
+        prefix = bsl["spec"]["objectStorage"].get("prefix", "")
+        if prefix:
+            raise RuntimeError("Unexpected Velero storage prefix")
+        run("kubectl", "-n", "velero", "exec", "deployment/velero", "--", "/velero",
+            "backup", "create", backup_name, "--from-schedule", "pvc-data")
+        deadline = time.monotonic() + 1500
+        while True:
+            backup = kubectl_json("-n", "velero", "get", "backup", backup_name)
+            phase = backup.get("status", {}).get("phase", "")
+            if phase == "Completed":
+                break
+            if phase in {"Failed", "PartiallyFailed", "FailedValidation"}:
+                raise RuntimeError(f"Velero backup failed: {phase}")
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Timed out waiting for Velero backup")
+            time.sleep(5)
+        if before != pvc_inventory():
+            raise RuntimeError("PVC inventory changed during backup")
+        if before:
+            key = f"backups/{backup_name}/{backup_name}-volumeinfo.json.gz"
+            volume_file = pathlib.Path(tmp) / "volumeinfo.json.gz"
+            run("aws", "s3api", "get-object", "--bucket", bucket, "--key", key, str(volume_file))
+            with gzip.open(volume_file, "rt", encoding="utf-8") as stream:
+                volume_info = json.load(stream)
+            completed = {}
+            for item in volume_info:
+                key = (item.get("pvcNamespace"), item.get("pvcName"))
+                snapshot = item.get("csiSnapshotInfo") or {}
+                pv_info = item.get("pvInfo") or {}
+                if (item.get("backupMethod") == "CSISnapshot" and not item.get("skipped")
+                        and item.get("result") == "succeeded" and snapshot.get("snapshotHandle")):
+                    completed[key] = (item.get("pvName"), pv_info.get("volumeHandle"))
+            if completed != before:
+                raise RuntimeError("Backup volume results do not match the PVC inventory")
+        print(f"Velero backup completed and verified: {backup_name}")
+
+
+if __name__ == "__main__":
+    main()
