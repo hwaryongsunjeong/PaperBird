@@ -451,6 +451,8 @@ EKS의 private API를 사용하는 Terraform 프로젝트는 VPC에 연결해야
 
 현재 plan·apply 프로젝트에는 담당자가 지정한 `211.111.233.40/32`와 기존 IAM 사용자 `paperbird-user1`부터 `paperbird-user4`까지 설정했다. 다른 공인 IP가 필요해지면 두 프로젝트의 공통 목록을 함께 갱신하고 cluster plan을 확인한 뒤 적용한다. 이 설정만으로 EKS 접근이나 실제 Terraform 적용이 완료된 것은 아니다.
 
+foundation plan이 이 네 사용자를 조회할 수 있도록 plan 역할에 `eks-developer-users-read` inline 정책을 추가했다. `iam:GetUser` 대상은 이 네 IAM 사용자 ARN으로 제한한다. EKS 및 다른 리소스의 나머지 읽기·생성·삭제 권한은 실제 plan과 적용 전에 별도 확인이 필요하다.
+
 foundation 적용 후 `paperbird-eks-admin` IAM 사용자가 생성된다. 역할 전환 권한은 해당 사용자에만 주며 Terraform은 로그인 비밀번호나 액세스 키를 만들지 않는다. 담당자는 IAM 콘솔의 해당 사용자에서 필요한 로그인 방식을 별도로 설정한 후 `eks-admin-role`을 전환해 사용한다. 사용자 생성과 로그인·역할 전환은 아직 검증하지 않았다.
 
 복원 Job이 실패하면 Argo CD와 Velero의 실패 원인 및 이미 복원된 PV·PVC를 먼저 확인한다. 원인을 해결한 후 실패한 Restore와 Job의 재시도 방법을 상황에 맞게 결정한다. 데이터를 자동으로 삭제하거나 빈 PVC로 재시작하지 않는다. Step Functions를 강제 중단해 잠금이 남은 경우에는 실행과 CodeBuild가 모두 끝났는지 확인하고 잠금 객체의 소유자와 ETag를 확인한 후 해제한다.
