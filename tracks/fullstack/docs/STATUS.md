@@ -1,5 +1,21 @@
 # fullstack STATUS
 
+## 2026-12-04 #131 2라운드 PASS·비차단 지적 반영
+
+- Codex 재리뷰(`ctx_39162cd6e4bb`) PASS(Critical·High 0). 남은 Medium2·Low2를 반영했다: 전체 추가가 기존 참조자를 유지, 팀장이 아니게 된 리뷰어에게 확정·반려 숨김, 브라우저 검사의 참조자 2명 유지와 page error 단언.
+- 반영 후 web test95·format·lint·typecheck·build, `check-server-editor.mjs` 통과. 이 반영분은 Codex 재리뷰를 받지 않았고 PR의 새 세션 `/verify`가 남아 있다.
+
+## 2026-12-04 #131 PR 전 Codex 리뷰 1라운드 FAIL 반영
+
+- Codex 리뷰(`ctx_05cba4e95dfc`) FAIL: High1(긴 제목이 상단 조작을 밀어냄)·Medium2(반려 실패 시 사유 초기화, 참조자 100명 초과 선택)·Low1(선택·저장 연결 미검증). 네 건 모두 반영했다.
+- 반영 후 web test93·format·lint·typecheck·build, `check-server-editor.mjs` 통과. 긴 제목과 반려 사유 검사는 수정 전 빌드에서 실패를 확인했다. 101명 이상의 실제 구성원 화면은 만들지 않았고 선택 함수 단위 검사로 확인했다. [교훈](lessons/2026-12-04-real-route-design-parity.md)
+
+## 2026-12-04 로그인 문서 화면을 디자인 에디터 구성으로 복구 (#131)
+
+- 원인: #121부터 로그인 문서가 `/workspace`용 `ConnectedDocument`로 그려졌고 디자인 에디터는 샘플 화면에만 남았다. 오늘 변경 전 빌드와 현재 빌드의 문서 화면은 계산 스타일 차이 0건이었다.
+- 로그인 문서를 `ServerDocumentEditor`로 바꿨다: 상단 경로·상태·저장·검토 요청, 종이 카드, 리뷰어·참조자 선택 창, 템플릿·블록 목록, 검토자 읽기 화면, 새 문서 시작 화면. 코멘트 영역은 `ServerComments`로 분리해 `/workspace`와 공유한다. 우선순위는 서버 항목이 없어 표시하지 않는다. API·DB 변경 없음.
+- web test90·format·lint·typecheck·build 통과. 실제 로컬 서비스에서 Chrome 1728/1280/390: 새 문서 비저장 진입, 저장 유지, 블록·템플릿, 검토 요청→코멘트→반려→답글→재요청→확정, 초안 삭제, `/workspace` 저장 통과(page error 0). Safari/Firefox·화면낭독기·버전 충돌 UI 재현은 미확인이다.
+
 ## 2026-12-04 #122·#123 PR 전 Codex 리뷰 PASS·지적 반영
 
 - Codex 리뷰(`ctx_8ad9e28e0fb0`) 1라운드 PASS(Critical·High 0). 유효한 Medium2·Low1을 반영했다: 대기 초대 상한 제거, 취소된 초대의 열린 편지 닫기·안내, 이메일 잠금 검사 보강. [교훈](lessons/2026-12-04-pending-list-snapshot.md)
