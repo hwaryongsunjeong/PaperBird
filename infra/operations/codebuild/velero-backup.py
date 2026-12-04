@@ -43,7 +43,9 @@ def verify_volume_info(inventory, volume_info):
         claim = (item.get("pvcNamespace"), item.get("pvcName"))
         snapshot = item.get("csiSnapshotInfo") or {}
         if (item.get("backupMethod") == "CSISnapshot" and not item.get("skipped")
-                and item.get("result") == "succeeded" and snapshot.get("snapshotHandle")):
+                and item.get("result") in (None, "succeeded")
+                and snapshot.get("driver") == "ebs.csi.aws.com"
+                and snapshot.get("ReadyToUse") is True and snapshot.get("snapshotHandle")):
             if claim in completed:
                 raise RuntimeError("Duplicate backup volume result")
             completed[claim] = item.get("pvName")

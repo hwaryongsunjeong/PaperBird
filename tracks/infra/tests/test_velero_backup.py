@@ -14,8 +14,8 @@ class VolumeInfoTest(unittest.TestCase):
         self.inventory = {("paperbird", "data"): ("pvc-123", "vol-123")}
         self.result = {
             "pvcName": "data", "pvcNamespace": "paperbird", "pvName": "pvc-123",
-            "backupMethod": "CSISnapshot", "skipped": False, "result": "succeeded",
-            "csiSnapshotInfo": {"snapshotHandle": "snap-123"},
+            "backupMethod": "CSISnapshot", "skipped": False,
+            "csiSnapshotInfo": {"snapshotHandle": "snap-123", "driver": "ebs.csi.aws.com", "ReadyToUse": True},
             "pvInfo": {"reclaimPolicy": "Delete", "labels": {}},
         }
 
@@ -30,6 +30,11 @@ class VolumeInfoTest(unittest.TestCase):
     def test_duplicate_result_is_rejected(self):
         with self.assertRaises(RuntimeError):
             backup.verify_volume_info(self.inventory, [self.result, self.result])
+
+    def test_snapshot_must_be_ready(self):
+        result = {**self.result, "csiSnapshotInfo": {**self.result["csiSnapshotInfo"], "ReadyToUse": False}}
+        with self.assertRaises(RuntimeError):
+            backup.verify_volume_info(self.inventory, [result])
 
 
 if __name__ == "__main__":
