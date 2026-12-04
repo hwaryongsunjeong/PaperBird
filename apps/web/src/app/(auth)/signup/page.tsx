@@ -5,7 +5,10 @@ import { useSession } from '@/features/auth/api/session';
 import { AccountSteps } from '@/features/auth/components/AccountSteps';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { inviteOptions } from '@/features/company/api/invitations';
+import '@/styles/invitation.css';
 import { Layout, Panel, Right } from '@/components/common/AuthLayout';
 import {
   AuthBrand,
@@ -59,8 +62,18 @@ export default function Signup() {
       confirm: '',
     },
   );
-  const values = { ...saved, ...edited };
-  const verification = useEmailVerification(values.email);
+  // An invitation link already proves its address, so that field is fixed.
+  const token = useSearchParams().get('adminInvite') ?? '';
+  const invitation = useQuery({ ...inviteOptions(token), enabled: !!token });
+  const invite = invitation.data;
+  const usable = invite?.state === 'pending' && !invite.existingAccount;
+  const values = {
+    ...saved,
+    ...edited,
+    ...(token ? { email: invite?.email ?? '' } : {}),
+  };
+  const verification = useEmailVerification(token ? undefined : values.email);
+  const verified = token ? usable : verification.verified;
   const [seen, setSeen] = useState<
     Partial<Record<'name' | 'email' | 'password' | 'confirm', boolean>>
   >({});
@@ -106,13 +119,7 @@ export default function Signup() {
           noValidate
           onSubmit={async (e) => {
             e.preventDefault();
-            if (
-              busy ||
-              !ready ||
-              !verification.verified ||
-              !agreements[0] ||
-              !agreements[1]
-            )
+            if (busy || !ready || !verified || !agreements[0] || !agreements[1])
               return;
             const invalid = fields.find(([id]) => errors[id]);
             setSeen({ name: true, email: true, password: true, confirm: true });
@@ -147,7 +154,11 @@ export default function Signup() {
                   name: values.name.trim(),
                   email: values.email.trim(),
                   password: values.password,
-                  emailVerificationId: verification.proof!.challengeId!,
+                  ...(token
+                    ? { adminInvitationToken: token }
+                    : {
+                        emailVerificationId: verification.proof!.challengeId!,
+                      }),
                   agreements: { terms: '2026-12-03', privacy: '2026-12-03' },
                 },
               });
@@ -182,10 +193,37 @@ export default function Signup() {
             <AuthBrand />
             <AccountSteps current={1} />
             <h1>회원가입</h1>
+            {token && invite && (
+              <p className="pb-signup-invite-note">
+                <b>{invite.company}</b> 초대로 가입해요. 가입 후 홈에서 초대를
+                수락할 수 있어요.
+              </p>
+            )}
+            {token &&
+              (invitation.error || (invite && !usable) ? (
+                <p className="authFormError" role="alert">
+                  {invite?.existingAccount ? (
+                    <>
+                      이미 계정이 있어요.{' '}
+                      <TextLink
+                        href={'/login?adminInvite=' + encodeURIComponent(token)}
+                      >
+                        로그인하기
+                      </TextLink>
+                    </>
+                  ) : (
+                    <>
+                      사용할 수 없는 초대 링크예요.{' '}
+                      <TextLink href="/signup">초대 없이 가입하기</TextLink>
+                    </>
+                  )}
+                </p>
+              ) : null)}
           </header>
           {fields.map(([id, label, placeholder, type, autoComplete]) => {
+            const fixed = id === 'email' && !!token;
             const error =
-              id === 'email' && verification.error
+              id === 'email' && !token && verification.error
                 ? verification.duplicate
                   ? '이미 가입한 이메일이에요.'
                   : verification.error
@@ -216,7 +254,7 @@ export default function Signup() {
                     placeholder={placeholder}
                     autoComplete={autoComplete}
                     required
-                    disabled={!ready || verification.busy || busy}
+                    disabled={fixed || !ready || verification.busy || busy}
                     aria-invalid={!!error}
                     aria-describedby={
                       error || id === 'password' ? id + '-message' : undefined
@@ -233,8 +271,9 @@ export default function Signup() {
                     <button
                       type="button"
                       className="pb-signup-verify-button"
-                      data-verified={verification.verified}
+                      data-verified={verified}
                       disabled={
+                        !!token ||
                         !ready ||
                         !!errors.email ||
                         verification.busy ||
@@ -273,10 +312,10 @@ export default function Signup() {
                           className="animate-spin"
                           aria-hidden
                         />
-                      ) : verification.verified ? (
+                      ) : verified ? (
                         <Check size={14} aria-hidden />
                       ) : null}
-                      {verification.verified
+                      {verified
                         ? '인증완료'
                         : verification.busy
                           ? '확인 중'
@@ -343,7 +382,7 @@ export default function Signup() {
             disabled={
               !ready ||
               busy ||
-              !verification.verified ||
+              !verified ||
               Object.values(errors).some(Boolean) ||
               !agreements[0] ||
               !agreements[1]

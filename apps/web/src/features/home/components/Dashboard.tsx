@@ -13,6 +13,7 @@ import { useHomeSpaces } from '@/features/home/model/useHomeSpaces';
 import { SpaceFolders } from '@/features/home/components/SpaceFolders';
 import { MonthCalendar } from '@/features/home/components/MonthCalendar';
 import { OmokSpaceDialog } from '@/features/home/components/OmokSpaceDialog';
+import { InvitationInbox } from '@/features/company/components/InvitationInbox';
 import '@/styles/home-v3.css';
 export type HomeState = 'default' | 'empty' | 'no-report';
 export function Dashboard({
@@ -61,6 +62,13 @@ export function Dashboard({
           어서오세요, {product?.account.user?.name || profile.name || '이승열'}
           님
         </h1>
+        {product?.account.user && (
+          <InvitationInbox
+            key={product.account.user.id}
+            userId={product.account.user.id}
+            csrf={product.account.csrfToken}
+          />
+        )}
         {product && <AdministratorSetupNotice account={product.account} />}
         <SpaceFolders spaces={spaces} sample={sample} />
         <div className="homeV3Columns">
