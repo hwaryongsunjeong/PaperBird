@@ -98,6 +98,7 @@ export function ServerPeopleField({
               onClick={() =>
                 setDraft(
                   selectAll(
+                    draft,
                     choices.map((m) => m.id),
                     limit,
                   ),

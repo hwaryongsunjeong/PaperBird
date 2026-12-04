@@ -38,7 +38,7 @@ function render(
       member('peer', '참조 동료', 'member'),
     ],
     doc: current,
-    space: { id: 'space', name: '공간' },
+    space: { id: 'space', name: '공간', role: extra.role ?? 'leader' },
     canEdit:
       viewer === current.authorId &&
       ['draft', 'rejected'].includes(current.status),
@@ -116,4 +116,13 @@ it('검토 중인 문서를 리뷰어가 열면 읽기 카드와 코멘트, 확�
   expect(button(html, '확정')).toBeDefined();
   expect(button(html, '반려')).toBeDefined();
   expect(html).not.toContain('aria-label="문서 제목"');
+});
+
+it('팀장이 아니게 된 리뷰어에게는 확정·반려를 보여주지 않는다', () => {
+  const html = render(
+    { status: 'review', reviewerId: 'lead' },
+    { viewer: 'lead', role: 'member' },
+  );
+  expect(button(html, '확정')).toBeUndefined();
+  expect(button(html, '반려')).toBeUndefined();
 });

@@ -1,7 +1,13 @@
 /** Matches the Document API limit on reference ids. */
 export const referenceLimit = 100;
 
-export const selectAll = (ids: string[], limit: number) => ids.slice(0, limit);
+/** Keeps everyone already chosen and fills only the remaining places. */
+export const selectAll = (selected: string[], ids: string[], limit: number) => [
+  ...selected,
+  ...ids
+    .filter((id) => !selected.includes(id))
+    .slice(0, Math.max(0, limit - selected.length)),
+];
 
 export function togglePerson(selected: string[], id: string, limit: number) {
   if (limit === 1) return [id];

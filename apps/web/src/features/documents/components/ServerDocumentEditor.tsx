@@ -86,8 +86,11 @@ export function ServerDocumentEditor({
     id === account.user!.id
       ? account.user!.name
       : (members.find((m) => m.id === id)?.name ?? '구성원');
+  // Same rule as the Document API: the assigned reviewer who still leads here.
   const reviewing =
-    doc.status === 'review' && doc.reviewerId === account.user.id;
+    doc.status === 'review' &&
+    doc.reviewerId === account.user.id &&
+    space.role === 'leader';
   const templateName =
     state.templates.find((t) => t.id === doc.templateId)?.name ?? '템플릿 없음';
   const others = members.filter(

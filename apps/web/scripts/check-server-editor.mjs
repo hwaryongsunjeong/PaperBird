@@ -88,6 +88,18 @@ try {
     name: '검토 팀장',
     password,
   });
+  const peer = await b.newContext();
+  const peerEmail = `ed-peer-${run}@example.test`;
+  const peerInvite = await call(admin, `/companies/${companyId}/invites`, {
+    email: peerEmail,
+    role: 'member',
+    spaceIds: [spaceId],
+  });
+  await call(peer, `/invites/${peerInvite.token}/accept`, {
+    email: peerEmail,
+    name: '참조 동료',
+    password,
+  });
   const out = process.env.PB_UI_OUT || '/tmp/pb-server-editor',
     errors = [];
   mkdirSync(out, { recursive: true });
@@ -157,6 +169,7 @@ try {
   );
   await p.getByRole('button', { name: '검토 팀장 리뷰어 제거' }).waitFor();
   await p.getByRole('button', { name: '검토 팀장 참조자 제거' }).waitFor();
+  await p.getByRole('button', { name: '참조 동료 참조자 제거' }).waitFor();
   assert((await p.locator('.bn-editor').innerText()).includes('본문 첫 문장'));
   assert.equal(await p.getByText('우선순위').count(), 0);
   await p.waitForTimeout(800);
@@ -325,6 +338,7 @@ try {
   await p.waitForURL('**/board');
   assert.equal((await docs()).length, 1);
   console.log('PASS 390 넘침 없음, 초안 삭제');
+  assert.deepEqual(errors, [], 'page errors');
   console.log('pageerrors', errors);
 } finally {
   await b.close();

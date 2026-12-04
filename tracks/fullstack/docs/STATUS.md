@@ -1,5 +1,10 @@
 # fullstack STATUS
 
+## 2026-12-04 #131 2라운드 PASS·비차단 지적 반영
+
+- Codex 재리뷰(`ctx_39162cd6e4bb`) PASS(Critical·High 0). 남은 Medium2·Low2를 반영했다: 전체 추가가 기존 참조자를 유지, 팀장이 아니게 된 리뷰어에게 확정·반려 숨김, 브라우저 검사의 참조자 2명 유지와 page error 단언.
+- 반영 후 web test95·format·lint·typecheck·build, `check-server-editor.mjs` 통과. 이 반영분은 Codex 재리뷰를 받지 않았고 PR의 새 세션 `/verify`가 남아 있다.
+
 ## 2026-12-04 #131 PR 전 Codex 리뷰 1라운드 FAIL 반영
 
 - Codex 리뷰(`ctx_05cba4e95dfc`) FAIL: High1(긴 제목이 상단 조작을 밀어냄)·Medium2(반려 실패 시 사유 초기화, 참조자 100명 초과 선택)·Low1(선택·저장 연결 미검증). 네 건 모두 반영했다.
