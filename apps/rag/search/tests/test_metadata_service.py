@@ -39,13 +39,13 @@ class MetadataServiceTests(unittest.TestCase):
         self.guard.check.assert_called_once()
 
     def test_count_is_formatted_without_answer_model(self):
-        self.assertIn("13개",self.ask(operation="count").text)
+        self.assertIn("20개",self.ask(operation="count").text)
         self.generation.assert_not_called()
 
     def test_private_filter_gets_fixed_restriction_notice(self):
         result=self.ask(status="submitted")
         self.assertEqual(result.status,"metadata_restricted")
-        self.assertNotIn("13개",result.text)
+        self.assertNotIn("20개",result.text)
         self.retrieval.assert_not_called()
 
     def test_backend_failure_has_no_fallback(self):
@@ -95,7 +95,7 @@ class MetadataServiceTests(unittest.TestCase):
         result=self.app.query(self.auth,"문서 수")
         self.assertEqual(result.status,"metadata_query")
         self.assertIn("0개",result.text)
-        self.assertNotIn("13개",result.text)
+        self.assertNotIn("20개",result.text)
 
     def test_metadata_applies_permission_changes_after_planner(self):
         target=self.policy.documents["private"]

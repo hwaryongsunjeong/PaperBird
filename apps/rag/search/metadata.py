@@ -76,6 +76,8 @@ def date_range(query, now):
 
 
 def lookup_metadata(policy,auth,query,now=None):
+    # Imported here: evidence_selection imports contracts, which imports this module.
+    from evidence_selection import title_fragment_matches
     user=policy.user(auth)
     if not user:return MetadataResult(status="unauthorized")
     # Policy v1.3 forbids status/team/version/reviewer/summary disclosure through metadata.
@@ -95,7 +97,7 @@ def lookup_metadata(policy,auth,query,now=None):
     selected=[]
     for doc in policy.documents.values():
         if not policy.metadata_allowed(auth,doc) or doc.absa:continue
-        if query.title and query.title.casefold() not in doc.title.casefold():continue
+        if query.title and not title_fragment_matches(query.title,doc.title):continue
         if authors is not None and not set(authors).intersection(doc.author_ids):continue
         if creators is not None and doc.creator_id not in creators:continue
         if bounds:

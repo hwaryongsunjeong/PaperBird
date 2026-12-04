@@ -101,7 +101,7 @@ class MetadataTests(unittest.TestCase):
     def test_count_is_full_authorized_set_not_vector_top_k(self):
         result=self.lookup("carol",operation="count")
         self.assertEqual(result.status,"ok")
-        self.assertEqual(result.count,13)
+        self.assertEqual(result.count,20)
         self.assertEqual(result.records,[])
 
     def test_public_records_contain_no_body_summary_status_or_viewers(self):

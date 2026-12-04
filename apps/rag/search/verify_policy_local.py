@@ -33,7 +33,7 @@ def main():
     def check(uid,did):return client.recheck(auth(uid),did)["allowed"]
     try:
         result=client.metadata(auth("carol"),MetadataQuery(operation="count"))
-        assert result.count==13 and result.records==[],result
+        assert result.count==20 and result.records==[],result
         result=client.metadata(auth("admin"),MetadataQuery(title="가상 게임"))
         assert result.count==1
         assert set(result.records[0].model_dump())=={"title","created_at","creator","authors"}

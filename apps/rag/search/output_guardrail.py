@@ -185,7 +185,9 @@ class OutputGuardrail:
             if not text:
                 return self.blocked(auth,record,"OUTPUT_EMPTY_AFTER_CLEANUP")
             text=self.sanitize(text)
-            if novel_numbers(text,draft.sources):
+            # A cited document's date or total may sit in another chunk the model also read.
+            cited={source.document_id for source in draft.sources}
+            if novel_numbers(text,[source for source in context if source.document_id in cited]):
                 return self.notice(auth,"insufficient_evidence")
             # Prepare output first; nothing leaves this function before the fresh final gate.
             response=CheckedResponse(request_id=auth.request_id,status="answered",text=text,cited_chunk_ids=ids,sources=chips)

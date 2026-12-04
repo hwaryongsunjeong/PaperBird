@@ -15,7 +15,7 @@ import pymysql
 from check_fixtures import load_fixtures
 from contracts import AuditEvent, AuthContext, Evidence, SearchPlan, ContentRequest
 from content_backend import read_named_content
-from evidence_selection import ContentResult, RETRIEVAL_PROFILE, select_topic_evidence, check_complete_targets, body_hash
+from evidence_selection import ContentResult, RETRIEVAL_PROFILE, select_topic_evidence, keyword_scores, check_complete_targets, body_hash
 from acl_batch import BatchCheckRequest, validate_batch
 from retrieval import CpuMiniLM, RetrievalResult, chunk_text
 from policy_backend import seed_policy, identity_context, document_context
@@ -24,6 +24,7 @@ from metadata import MetadataQuery, lookup_metadata
 
 QDRANT = "http://127.0.0.1:16333"
 COLLECTION = "omoki_local_minilm_v2"
+SEARCH_POOL = 500
 API = "http://127.0.0.1:18081"
 
 
@@ -204,8 +205,12 @@ def search(auth, plan, encoder, backend=backend_call):
         conditions = [{"key":"workspace_id","match":{"value":auth.workspace_id}}, {"key":"readable_user_ids","match":{"value":auth.user_id}}, {"key":"retrieval_profile","match":{"value":RETRIEVAL_PROFILE}}]
         if plan.report_type:
             conditions.append({"key":"report_type","match":{"value":plan.report_type}})
-        result = qrequest("POST", f"/collections/{COLLECTION}/points/query", json={"query":encoder.encode([plan.query])[0].tolist(),"filter":{"must":conditions},"limit":20,"with_payload":True})
+        result = qrequest("POST", f"/collections/{COLLECTION}/points/query", json={"query":encoder.encode([plan.query])[0].tolist(),"filter":{"must":conditions},"limit":SEARCH_POOL,"with_payload":True})
         points=result["result"]["points"]
+        # Keyword match over the same pre-filtered pool; beyond SEARCH_POOL only vector rank applies.
+        chunks=[Evidence.model_validate({k:p["payload"][k] for k in Evidence.model_fields}) for p in points]
+        keywords=dict(zip((c.chunk_id for c in chunks),keyword_scores(plan.query,chunks),strict=True))
+        points=sorted(points,key=lambda p:-(p["score"]+keywords[p["payload"]["chunk_id"]]))[:20]
         ids=BatchCheckRequest(document_ids=[point["payload"]["document_id"] for point in points]).document_ids
         states=validate_batch(backend("/document/check-many",auth,document_ids=ids),ids) if ids else {}
         scored = []
@@ -219,7 +224,7 @@ def search(auth, plan, encoder, backend=backend_call):
                 audit(auth, "retrieval_validation_failed", "STALE_CHUNK", payload["document_id"])
                 return RetrievalResult(status="unavailable")
             scored.append((Evidence.model_validate({k:payload[k] for k in Evidence.model_fields}),point["score"]))
-        evidence=select_topic_evidence(scored,plan.query)
+        evidence=select_topic_evidence(scored,plan.query,keywords)
         return RetrievalResult(status="ready" if evidence else "no_evidence", evidence=evidence)
     except Exception:
         audit(auth, "acl_check_failed", "DEPENDENCY_UNAVAILABLE")
